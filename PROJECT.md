@@ -6,7 +6,7 @@
 
 새 세션은 이 요약부터 "미정 사항"까지 읽고 작업을 시작한다. 아래 설계 절은 작업에 필요한 부분만 찾아 읽는다(작성 원칙의 "토큰 절약 작업 방식" 참고).
 
-- 브랜치·원격: 작업 브랜치 `codex/baccarat-api`(`codex/baccarat-engine`에서 분기, 미푸시). `codex/baccarat-engine`은 2026-10-31 origin에 푸시. 비공개 GitHub `https://github.com/yoonsung157/VoiceDeal`(origin). `main` 브랜치는 아직 없다.
+- 브랜치·원격: 작업 브랜치 `codex/baccarat-api`(`codex/baccarat-engine`에서 분기, 2026-10-31 origin에 푸시). `codex/baccarat-engine`은 2026-10-31 origin에 푸시. 비공개 GitHub `https://github.com/yoonsung157/VoiceDeal`(origin). `main` 브랜치는 아직 없다.
 - 완료: 프로젝트 골격, 로컬 PostgreSQL 18.6(`%USERPROFILE%/.voicedeal/postgresql-18`, `scripts/local-db.ps1`), 승인 DB 스키마 `V1__create_core_schema.sql`과 제약 통합 테스트 12개, 바카라 순수 규칙·정산 엔진(단위 테스트 40개), 바카라 게임 시작 API·칩 트랜잭션(실제 PostgreSQL 통합 테스트 14개).
 - 진행 중: 한국어 PTT 음성 시제품 — 구현·자동 테스트 완료, 실제 마이크 한국어 인식 시험만 남음.
 - 최근 변경: 사용자 생성·초기 지급, 무료 충전, 바카라 게임 시작(접수~정산 한 트랜잭션), 요청 ID 재전송·결과 조회 API를 dev 프로필 임시 사용자 식별(`X-Dev-User-Id`)로 구현했다(2026-10-31).
@@ -374,7 +374,7 @@ VoiceDeal/
 
 ### 2026-10-31
 
-- 다음 할 일 2번(이전 번호) 게임 시작 API와 칩 트랜잭션 통합을 완료했다. 사용자 식별은 사용자 확인 후 dev 프로필 임시 헤더 `X-Dev-User-Id` 방식으로 정했다. `codex/baccarat-api` 브랜치에서 작업했고 푸시하지 않았다.
+- 다음 할 일 2번(이전 번호) 게임 시작 API와 칩 트랜잭션 통합을 완료했다. 사용자 식별은 사용자 확인 후 dev 프로필 임시 헤더 `X-Dev-User-Id` 방식으로 정했다. `codex/baccarat-api` 브랜치에서 작업했고 사용자 요청으로 origin에 푸시했다.
 - 이 PC에 로컬 DB가 없어(이전 기록의 DB는 다른 PC) 사용자 승인 후 README 절차대로 PostgreSQL 18.6 ZIP을 받아 `init`·`verify`·`test-db`를 실행했다. 앱 도구 셸에서 `init`이 `pg_ctl start` 뒤 출력 대기로 멈춰 중단 후 다시 실행했고, 재실행은 기존 클러스터를 유지한 채 계정·DB 생성을 마쳤다(스크립트 변경 없음).
 - `mvnw verify` 67개 통과, 건너뜀 0(바카라 단위 40, skeleton 컨텍스트 1, DB 제약 통합 12, 게임 통합 14). 테스트 임시 스키마 잔여 0개. dev 프로필 jar를 8081로 실행해 사용자 생성 → 뱅커 1,000칩 승리 → 1,950칩 지급·잔액 10,950, 헤더 없음 401을 확인하고 종료했다. 이 확인으로 개발 DB `voicedeal`에 V1이 적용되었고 시험 사용자 1명(smoke)이 남아 있다.
 - 다음 할 일을 음성 실기기 시험, 바카라 화면·버튼 흐름, 음성 명령 해석·베팅 연결의 3개로 갱신했다.
