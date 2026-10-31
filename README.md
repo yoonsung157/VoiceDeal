@@ -87,6 +87,19 @@ cd backend
 ./mvnw.cmd verify
 ```
 
-현재 백엔드 컨텍스트 테스트는 `skeleton` 프로필을 사용하므로 실제 PostgreSQL 통합 테스트가 아닙니다. 실제 연결 검증은 `local-db.ps1 verify`와 기본 프로필 실행 후 `/actuator/health`, Flyway 로그·이력 테이블을 확인합니다. 업무 테이블은 아직 없습니다.
+백엔드 컨텍스트 테스트는 `skeleton` 프로필을 사용하므로 실제 PostgreSQL 통합 테스트가 아닙니다. 실제 연결 검증은 `local-db.ps1 verify`와 기본 프로필 실행 후 `/actuator/health`, Flyway 로그·이력 테이블을 확인합니다.
+
+### DB 스키마·제약 통합 테스트
+
+`CoreSchemaMigrationTest`는 Flyway 마이그레이션을 실제 PostgreSQL에 적용하고 잔액·중복 요청·중복 지급 등의 제약을 확인합니다. 개발 DB `voicedeal`이 아닌 별도 `voicedeal_test` DB에 매번 임시 스키마를 만들고 끝나면 그 스키마만 삭제합니다. `TEST_DB_URL`이 없으면 건너뛰므로 DB 없이도 `verify`는 통과합니다.
+
+```powershell
+./scripts/local-db.ps1 test-db
+./scripts/local-db.ps1 test-env
+cd backend
+./mvnw.cmd verify
+```
+
+`test-db`는 처음 한 번 테스트 DB를 만들며 기존 DB는 그대로 둡니다. `test-env`는 `env`와 마찬가지로 현재 PowerShell 프로세스에만 환경변수를 설정합니다.
 
 작업용 Java와 Maven 다운로드·캐시는 `.tools/`에 둘 수 있으며 Git에 포함하지 않습니다. 이 폴더는 재현에 필수인 소스가 아니므로 다른 환경에서는 Java 21을 별도로 준비합니다.

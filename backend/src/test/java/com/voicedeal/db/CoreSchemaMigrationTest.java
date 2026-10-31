@@ -1,0 +1,303 @@
+package com.voicedeal.db;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Savepoint;
+import java.sql.Statement;
+import java.util.UUID;
+
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+
+/**
+ * Applies the real migrations to a throwaway schema in the voicedeal_test database
+ * (scripts/local-db.ps1 test-db, test-env). Skipped when TEST_DB_URL is not set.
+ */
+@EnabledIfEnvironmentVariable(named = "TEST_DB_URL", matches = ".+")
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class CoreSchemaMigrationTest {
+
+	private final String url = System.getenv("TEST_DB_URL");
+	private final String user = System.getenv("TEST_DB_USER");
+	private final String password = System.getenv("TEST_DB_PASSWORD");
+	private final String schema = "vd_test_" + UUID.randomUUID().toString().replace("-", "");
+	private Connection connection;
+
+	private Flyway flyway() {
+		return Flyway.configure().dataSource(url, user, password).schemas(schema).createSchemas(true).load();
+	}
+
+	@BeforeAll
+	void migrate() {
+		assertThat(flyway().migrate().migrationsExecuted).isEqualTo(1);
+	}
+
+	@AfterAll
+	void dropSchema() throws SQLException {
+		try (Connection admin = DriverManager.getConnection(url, user, password); Statement statement = admin.createStatement()) {
+			statement.execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
+		}
+	}
+
+	@BeforeEach
+	void open() throws SQLException {
+		connection = DriverManager.getConnection(url, user, password);
+		connection.setAutoCommit(false);
+		try (Statement statement = connection.createStatement()) {
+			statement.execute("SET search_path TO " + schema);
+		}
+	}
+
+	@AfterEach
+	void rollback() throws SQLException {
+		connection.rollback();
+		connection.close();
+	}
+
+	@Test
+	void rerunAppliesNothing() {
+		assertThat(flyway().migrate().migrationsExecuted).isZero();
+		// applied() also lists Flyway's own schema-creation marker, so check the version instead.
+		assertThat(flyway().info().current().getVersion().getVersion()).isEqualTo("1");
+		assertThat(flyway().info().pending()).isEmpty();
+	}
+
+	@Test
+	void rejectsNegativeBalanceAndBlankNickname() throws SQLException {
+		long userId = insertUser(0);
+		assertRejected("UPDATE users SET chip_balance = -1 WHERE id = " + userId, "users_chip_balance_non_negative");
+		assertRejected("INSERT INTO users (nickname) VALUES ('   ')", "users_nickname_not_blank");
+	}
+
+	@Test
+	void rejectsDuplicateRequestIdPerUserOnly() throws SQLException {
+		long first = insertUser(0);
+		long second = insertUser(0);
+		UUID requestId = UUID.randomUUID();
+		insertRequest(first, requestId);
+		insertRequest(second, requestId);
+		assertRejected(() -> insertRequest(first, requestId), "action_requests_user_request");
+		assertRejected("INSERT INTO action_requests (user_id, request_id, action_type, request_hash, response_body) "
+				+ "VALUES (" + first + ", gen_random_uuid(), 'TOP_UP', 'NOT-A-HASH', '{}')", "action_requests_request_hash");
+	}
+
+	@Test
+	void allowsOnlyOneInitialGrantPerUser() throws SQLException {
+		long userId = insertUser(10_000);
+		insertTransaction(userId, insertRequest(userId, UUID.randomUUID()), null, "INITIAL_GRANT", 10_000, 10_000);
+		long again = insertRequest(userId, UUID.randomUUID());
+		assertRejected(() -> insertTransaction(userId, again, null, "INITIAL_GRANT", 10_000, 20_000),
+				"chip_transactions_single_initial_grant");
+	}
+
+	@Test
+	void allowsOneDebitAndOneResolutionPerBet() throws SQLException {
+		long userId = insertUser(10_000);
+		long betId = insertBet(userId, 1_000);
+		long start = insertRequest(userId, UUID.randomUUID());
+		insertTransaction(userId, start, betId, "BET_DEBIT", -1_000, 9_000);
+		insertTransaction(userId, start, betId, "SETTLEMENT", 2_000, 11_000);
+
+		long retry = insertRequest(userId, UUID.randomUUID());
+		assertRejected(() -> insertTransaction(userId, retry, betId, "BET_DEBIT", -1_000, 10_000),
+				"chip_transactions_single_bet_debit");
+		assertRejected(() -> insertTransaction(userId, retry, betId, "REFUND", 1_000, 12_000),
+				"chip_transactions_single_bet_resolution");
+		assertRejected(() -> insertTransaction(userId, start, insertBet(userId, 100), "SETTLEMENT", 200, 11_200),
+				"chip_transactions_request_type");
+	}
+
+	@Test
+	void enforcesTransactionSignAndBetLink() throws SQLException {
+		long userId = insertUser(10_000);
+		long betId = insertBet(userId, 100);
+		long request = insertRequest(userId, UUID.randomUUID());
+		assertRejected(() -> insertTransaction(userId, request, betId, "BET_DEBIT", 100, 9_900), "chip_transactions_amount_sign");
+		assertRejected(() -> insertTransaction(userId, request, null, "TOP_UP", 0, 10_000), "chip_transactions_amount_sign");
+		assertRejected(() -> insertTransaction(userId, request, null, "SETTLEMENT", 200, 10_200), "chip_transactions_bet_required");
+		assertRejected(() -> insertTransaction(userId, request, betId, "TOP_UP", 10_000, 20_000), "chip_transactions_bet_required");
+		assertRejected(() -> insertTransaction(userId, request, null, "TOP_UP", 10_000, -1), "chip_transactions_balance_after_non_negative");
+	}
+
+	@Test
+	void enforcesBaccaratStakeRulesAndOneBetPerRound() throws SQLException {
+		long userId = insertUser(10_000);
+		long playerId = insertPlayer(insertSession(), userId, 1);
+		long roundId = insertRound(sessionOf(playerId));
+		for (long invalid : new long[] { 0, 99, 150, 10_100 }) {
+			assertRejected(() -> insertBet(roundId, playerId, invalid), "bets_stake_amount");
+		}
+		insertBet(roundId, playerId, 10_000);
+		assertRejected(() -> insertBet(roundId, playerId, 100), "bets_round_player");
+	}
+
+	@Test
+	void enforcesBetStatusConsistency() throws SQLException {
+		long betId = insertBet(insertUser(10_000), 100);
+		assertRejected("UPDATE bets SET status = 'SETTLED' WHERE id = " + betId, "bets_status_outcome");
+		assertRejected("UPDATE bets SET status = 'SETTLED', outcome = 'VOID', payout_amount = 0, settled_at = now() WHERE id = " + betId,
+				"bets_status_outcome");
+		assertRejected("UPDATE bets SET status = 'REFUNDED', outcome = 'PUSH', payout_amount = 100, settled_at = now() WHERE id = " + betId,
+				"bets_status_outcome");
+		assertRejected("UPDATE bets SET status = 'SETTLED', outcome = 'WIN', payout_amount = -1, settled_at = now() WHERE id = " + betId,
+				"bets_payout_non_negative");
+		execute("UPDATE bets SET status = 'SETTLED', outcome = 'LOSE', payout_amount = 0, settled_at = now() WHERE id = " + betId);
+	}
+
+	@Test
+	void enforcesSessionAndRoundTimestamps() throws SQLException {
+		long sessionId = insertSession();
+		assertRejected("UPDATE game_sessions SET status = 'CLOSED' WHERE id = " + sessionId, "game_sessions_closed_at");
+		assertRejected("INSERT INTO game_sessions (game_type, status) VALUES ('BLACKJACK', 'OPEN')", "game_sessions_game_type");
+		long roundId = insertRound(sessionId);
+		assertRejected("UPDATE game_rounds SET status = 'SETTLED' WHERE id = " + roundId, "game_rounds_settled_at");
+		assertRejected("UPDATE game_rounds SET settled_at = now() WHERE id = " + roundId, "game_rounds_settled_at");
+		assertRejected("INSERT INTO game_rounds (session_id, round_no, rules_snapshot, status) VALUES (" + sessionId
+				+ ", 1, '{}', 'IN_PROGRESS')", "game_rounds_session_round");
+		execute("UPDATE game_rounds SET status = 'VOID', settled_at = now() WHERE id = " + roundId);
+	}
+
+	@Test
+	void allowsOneActivePlayerPerSeatAndUser() throws SQLException {
+		long sessionId = insertSession();
+		long first = insertUser(0);
+		long firstSeat = insertPlayer(sessionId, first, 1);
+		assertRejected(() -> insertPlayer(sessionId, insertUser(0), 1), "session_players_active_seat");
+		assertRejected(() -> insertPlayer(sessionId, first, 2), "session_players_active_user");
+		assertRejected(() -> insertPlayer(sessionId, insertUser(0), 0), "session_players_seat_positive");
+		execute("UPDATE session_players SET left_at = now() WHERE id = " + firstSeat);
+		insertPlayer(sessionId, first, 1);
+	}
+
+	@Test
+	void enforcesBaccaratResultShape() throws SQLException {
+		long roundId = insertRound(insertSession());
+		String twoCards = "'[{\"suit\":\"S\",\"rank\":\"A\"},{\"suit\":\"H\",\"rank\":\"9\"}]'";
+		String oneCard = "'[{\"suit\":\"S\",\"rank\":\"A\"}]'";
+		String fourCards = "'[1,2,3,4]'";
+		String insert = "INSERT INTO baccarat_results (round_id, player_cards, banker_cards, player_score, banker_score, winner) VALUES (" + roundId + ", ";
+		assertRejected(insert + oneCard + ", " + twoCards + ", 0, 0, 'TIE')", "baccarat_results_player_cards");
+		assertRejected(insert + twoCards + ", " + fourCards + ", 0, 0, 'TIE')", "baccarat_results_banker_cards");
+		assertRejected(insert + twoCards + ", " + twoCards + ", 10, 0, 'PLAYER')", "baccarat_results_player_score");
+		assertRejected(insert + twoCards + ", " + twoCards + ", 0, 0, 'NONE')", "baccarat_results_winner");
+		execute(insert + twoCards + ", " + twoCards + ", 0, 0, 'TIE')");
+	}
+
+	@Test
+	void foreignKeysDoNotCascadeDeletes() throws SQLException {
+		long userId = insertUser(10_000);
+		insertTransaction(userId, insertRequest(userId, UUID.randomUUID()), null, "INITIAL_GRANT", 10_000, 10_000);
+		// Several tables reference users; whichever FK PostgreSQL checks first must block the delete.
+		assertRejected("DELETE FROM users WHERE id = " + userId, "violates foreign key constraint");
+	}
+
+	// Fixtures
+
+	private long insertUser(long balance) throws SQLException {
+		return queryId("INSERT INTO users (nickname, chip_balance) VALUES ('tester', " + balance + ") RETURNING id");
+	}
+
+	private long insertSession() throws SQLException {
+		return queryId("INSERT INTO game_sessions (game_type, status) VALUES ('BACCARAT', 'OPEN') RETURNING id");
+	}
+
+	private long insertPlayer(long sessionId, long userId, int seat) throws SQLException {
+		return queryId("INSERT INTO session_players (session_id, user_id, seat_no) VALUES (" + sessionId + ", " + userId + ", " + seat + ") RETURNING id");
+	}
+
+	private long sessionOf(long playerId) throws SQLException {
+		return queryId("SELECT session_id FROM session_players WHERE id = " + playerId);
+	}
+
+	private long insertRound(long sessionId) throws SQLException {
+		return queryId("INSERT INTO game_rounds (session_id, round_no, status, rules_snapshot) VALUES (" + sessionId
+				+ ", 1, 'IN_PROGRESS', '{\"game\":\"BACCARAT\",\"rulesVersion\":1}') RETURNING id");
+	}
+
+	private long insertBet(long roundId, long playerId, long stake) throws SQLException {
+		return queryId("INSERT INTO bets (round_id, session_player_id, target, stake_amount, status) VALUES (" + roundId + ", " + playerId + ", 'BANKER', "
+				+ stake + ", 'ACCEPTED') RETURNING id");
+	}
+
+	/** New session, seat and round for the user, then one accepted bet. */
+	private long insertBet(long userId, long stake) throws SQLException {
+		long playerId = insertPlayer(insertSession(), userId, 1);
+		return insertBet(insertRound(sessionOf(playerId)), playerId, stake);
+	}
+
+	private long insertRequest(long userId, UUID requestId) throws SQLException {
+		try (PreparedStatement statement = connection.prepareStatement("INSERT INTO action_requests (user_id, request_id, action_type, request_hash, response_body) "
+				+ "VALUES (?, ?, 'BACCARAT_START', repeat('a', 64), '{}') RETURNING id")) {
+			statement.setLong(1, userId);
+			statement.setObject(2, requestId);
+			return single(statement);
+		}
+	}
+
+	private long insertTransaction(long userId, long requestId, Long betId, String type, long amount, long balanceAfter) throws SQLException {
+		try (PreparedStatement statement = connection.prepareStatement("INSERT INTO chip_transactions (user_id, action_request_id, bet_id, type, amount, balance_after) "
+				+ "VALUES (?, ?, ?, ?, ?, ?) RETURNING id")) {
+			statement.setLong(1, userId);
+			statement.setLong(2, requestId);
+			statement.setObject(3, betId);
+			statement.setString(4, type);
+			statement.setLong(5, amount);
+			statement.setLong(6, balanceAfter);
+			return single(statement);
+		}
+	}
+
+	private long queryId(String sql) throws SQLException {
+		try (PreparedStatement statement = connection.prepareStatement(sql)) {
+			return single(statement);
+		}
+	}
+
+	private static long single(PreparedStatement statement) throws SQLException {
+		try (ResultSet result = statement.executeQuery()) {
+			assertThat(result.next()).isTrue();
+			return result.getLong(1);
+		}
+	}
+
+	private void execute(String sql) throws SQLException {
+		try (Statement statement = connection.createStatement()) {
+			statement.execute(sql);
+		}
+	}
+
+	// A failed statement aborts the transaction, so each rejection is isolated in a savepoint.
+
+	@FunctionalInterface
+	private interface SqlAction {
+		void run() throws SQLException;
+	}
+
+	private void assertRejected(String sql, String constraint) throws SQLException {
+		assertRejected(() -> execute(sql), constraint);
+	}
+
+	private void assertRejected(SqlAction action, String constraint) throws SQLException {
+		Savepoint savepoint = connection.setSavepoint();
+		try {
+			assertThatThrownBy(action::run)
+					.isInstanceOfSatisfying(SQLException.class, error -> assertThat(error.getSQLState()).startsWith("23"))
+					.hasMessageContaining(constraint);
+		} finally {
+			connection.rollback(savepoint);
+		}
+	}
+
+}

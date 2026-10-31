@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('init', 'start', 'stop', 'status', 'env', 'verify')]
+    [ValidateSet('init', 'start', 'stop', 'status', 'env', 'verify', 'test-db', 'test-env')]
     [string]$Action = 'status'
 )
 $ErrorActionPreference = 'Stop'
@@ -96,6 +96,24 @@ WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'voicedeal')
         $env:DB_USER = 'voicedeal'
         $env:DB_PASSWORD = $credential.GetNetworkCredential().Password
         Write-Output 'DB environment variables loaded in this PowerShell process (password not printed).'
+    }
+    'test-db' {
+        # Separate database for migration/constraint tests. Tests use throwaway schemas; the dev DB is never touched.
+        Start-LocalDatabase
+        $sql = @"
+SELECT 'CREATE DATABASE voicedeal_test OWNER voicedeal'
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'voicedeal_test')
+\gexec
+"@
+        Invoke-AdminSql $sql
+        Write-Output 'Test database voicedeal_test is ready (existing data kept).'
+    }
+    'test-env' {
+        $credential = Import-Clixml -LiteralPath $appFile
+        $env:TEST_DB_URL = 'jdbc:postgresql://127.0.0.1:5432/voicedeal_test'
+        $env:TEST_DB_USER = 'voicedeal'
+        $env:TEST_DB_PASSWORD = $credential.GetNetworkCredential().Password
+        Write-Output 'Test DB environment variables loaded in this PowerShell process (password not printed).'
     }
     'verify' {
         $credential = Import-Clixml -LiteralPath $appFile
