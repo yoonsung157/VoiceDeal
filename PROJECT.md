@@ -7,16 +7,16 @@
 새 세션은 이 요약부터 "미정 사항"까지 읽고 작업을 시작한다. 아래 설계 절은 작업에 필요한 부분만 찾아 읽는다(작성 원칙의 "토큰 절약 작업 방식" 참고).
 
 - 브랜치·원격: 기준 브랜치 `main`(2026-10-31 `codex/baccarat-ui` 시점에서 생성, origin에 푸시). 새 작업은 `main`에서 `codex/` 브랜치를 만들어 진행하고 검증 후 `main`에 합친다("커밋 및 브랜치 규칙" 참고). 합친 작업 브랜치는 정리했다(2026-10-31). origin의 `codex/project-bootstrap`만 GitHub 기본 브랜치라 남겨 두었다. 비공개 GitHub `https://github.com/yoonsung157/VoiceDeal`(origin). GitHub 기본 브랜치는 아직 `codex/project-bootstrap`이며 `main`으로 바꾸는 설정은 사용자가 한다.
-- 완료: 프로젝트 골격, 로컬 PostgreSQL 18.6(`%USERPROFILE%/.voicedeal/postgresql-18`, `scripts/local-db.ps1`), 승인 DB 스키마 `V1__create_core_schema.sql`과 제약 통합 테스트 12개, 바카라 순수 규칙·정산 엔진(단위 테스트 40개), 바카라 게임 시작 API·칩 트랜잭션(실제 PostgreSQL 통합 테스트 14개), 바카라 화면·버튼 베팅 흐름(Figma Cyber Neon 테마, Vitest 14개 추가), 한국어 음성 명령 해석과 바카라 베팅 연결(Vitest 44개 추가), 메인화면(로비)과 해시 경로(`#/`·`#/baccarat`·`#/voice-lab`), 블랙잭 규칙 확정과 순수 엔진(카드·슈 공용 패키지 `card` 분리, JUnit 80개 추가), 블랙잭 게임 API와 V2 스키마(`V2__add_blackjack.sql`, 통합 테스트 13개).
+- 완료: 프로젝트 골격, 로컬 PostgreSQL 18.6(`%USERPROFILE%/.voicedeal/postgresql-18`, `scripts/local-db.ps1`), 승인 DB 스키마 `V1__create_core_schema.sql`과 제약 통합 테스트 12개, 바카라 순수 규칙·정산 엔진(단위 테스트 40개), 바카라 게임 시작 API·칩 트랜잭션(실제 PostgreSQL 통합 테스트 14개), 바카라 화면·버튼 베팅 흐름(Figma Cyber Neon 테마, Vitest 14개 추가), 한국어 음성 명령 해석과 바카라 베팅 연결(Vitest 44개 추가), 메인화면(로비)과 해시 경로(`#/`·`#/baccarat`·`#/voice-lab`), 블랙잭 규칙 확정과 순수 엔진(카드·슈 공용 패키지 `card` 분리, JUnit 80개 추가), 블랙잭 게임 API와 V2 스키마(`V2__add_blackjack.sql`, 통합 테스트 13개), 블랙잭 화면과 버튼 진행(`#/blackjack`, Vitest 10개 추가, 공통 API 호출·저장소는 `frontend/src/shared`).
 - 진행 중: 한국어 PTT 음성 시제품 — 구현·자동 테스트 완료, 실제 마이크 한국어 인식 시험만 남음.
-- 최근 변경: 블랙잭 API를 만들었다. V2 마이그레이션으로 걸린 금액마다 `bets` 행(HAND_1·HAND_2·DOUBLE_n·INSURANCE)을 두고, 판 진행 상태(남은 슈·숨은 홀카드)는 서버 전용 `blackjack_rounds.state` JSONB에 저장한다. 시작·행동 API는 사용자 → 세션 → 라운드 잠금과 판 버전 검사 안에서 처리한다. 블랙잭 화면은 아직 없다(2026-10-31).
+- 최근 변경: 블랙잭 화면을 만들었다. 버튼으로 보험·히트·스탠드·더블·스플릿을 진행하고, 진행 중인 판은 새로고침해도 `GET /api/blackjack/state`로 이어진다. 응답이 불확실하면 같은 요청 ID로 다시 보내고, 판 번호·버전이 더 새로운 응답만 화면에 반영한다. 블랙잭 음성 명령은 아직 없다(2026-10-31).
 - 디자인 기준: 프론트 색은 Figma `https://www.figma.com/design/XuRns38cZ3eJ1r00q3O6JQ`의 Cyber Neon 테마와 같게 유지한다(구조는 달라도 됨). 색 값은 `frontend/src/app/styles.css` 상단 변수에 있다.
 - 작업 위치: 2026-10-31부터 `C:/Users/yoons/code/VoiceDeal`(OneDrive 밖)에 새로 클론해 작업한다. Java 21은 `.tools/jdk21`(Git 제외)에 있다. 이 PC의 로컬 DB는 2026-10-31에 새로 초기화했다(이전 PC의 DB와 별개).
 - 검증 명령: 프론트 `npm --prefix frontend run build`·`npm --prefix frontend test`, 백엔드 `local-db.ps1 start`·`test-env` 후 `backend/mvnw.cmd verify`(README 참고).
 
 ## 다음에 할 일 — 항상 3개 유지
 
-갱신일: 2026-10-31. 블랙잭 게임 API와 DB 확장을 완료해 진행 기록으로 옮기고, 2번을 블랙잭 화면으로 바꿨다. 1번은 실제 음성 검증만 남았고 2·3번은 착수 전 변경안·결정이 필요하다.
+갱신일: 2026-10-31. 블랙잭 화면과 버튼 진행을 완료해 진행 기록으로 옮기고, 2번을 블랙잭 음성 명령 연결로 바꿨다. 1번은 실제 음성 검증만 남았고 2·3번은 착수 전 변경안·결정이 필요하다.
 
 ### 1. 한국어 PTT 음성 시제품 조기 검증
 
@@ -28,14 +28,14 @@
 - 완료 기준: 녹음·종료·권한 거부·취소·늦은 결과를 검증하고 실제 인식과 가짜 응답의 시험 결과를 구분한다. 무료 방식 채택 가능 여부 또는 추가 확인 사항을 제시한다.
 - 선행 조건: 파일 변경안 확인. 후보만 표시하고 칩은 변경하지 않는다. 미보유 기기는 미검증으로 기록하고 유료 STT는 비용 협의 후 사용한다.
 
-### 2. 블랙잭 화면과 버튼·음성 진행
+### 2. 블랙잭 음성 명령 연결
 
 - 상태: 미착수(제안 단계, 범위는 착수 전 확인).
-- 목적: 블랙잭 API(README "개발용 게임 API")로 브라우저에서 한 판을 진행하는 화면을 만들고 로비의 블랙잭 카드를 활성화한다.
-- 수행 내용: `frontend/src/features/blackjack`에 API 클라이언트(응답 검사, `ApiError`/`UncertainError` 구분), 요청 보관·같은 ID 재전송(바카라 `roundFlow` 방식), `useBlackjack` 훅, 테이블 화면(딜러 업카드·숨은 카드 뒷면, 손 1~2개, `allowedActions` 기반 버튼, 보험 안내, 정산 결과)을 만든다. `#/blackjack` 경로를 추가한다. 새로고침 시 `GET /api/blackjack/state`의 진행 중 판을 이어서 보여 준다. 음성 명령(히트·스탠드·더블·스플릿·보험) 연결 범위는 착수 시 사용자와 정한다. 색은 Figma Cyber Neon 변수(Figma 블랙잭 시안이 있으면 맞춤)를 따른다.
-- 산출물: 블랙잭 화면·훅·API 클라이언트와 Vitest, 로비 연결, 작성 과정 기록.
-- 완료 기준: 버튼만으로 보험·히트·스탠드·더블·스플릿 판을 끝까지 진행하고, 응답 지연·새로고침에도 같은 행동이 두 번 처리되지 않으며 오래된 버전 응답이 화면을 덮어쓰지 않음을 테스트와 브라우저로 확인한다.
-- 선행 조건: 파일 변경안 확인.
+- 목적: 블랙잭 화면(`frontend/src/features/blackjack`)에서 PTT로 히트·스탠드·더블·스플릿·보험을 말해 진행할 수 있게 한다.
+- 수행 내용: 바카라 `voiceCommand.ts`처럼 블랙잭 행동 명령 해석기(동의어 "카드 더"·"그만" 등, 부정·여러 행동 섞임 거절)와 테스트를 만들고, `PushToTalk`를 블랙잭 테이블에 붙인다. 말하는 동안 판 버전이 바뀌면 결과를 버리고(`RoundView.version` 기준), `allowedActions`에 없는 행동은 실행하지 않는다. 칩이 더 빠지는 더블·스플릿·보험과 금액·시작 명령을 즉시 실행할지 확인 버튼을 둘지, 금액·시작("천 칩 걸고 시작")까지 넣을지는 착수 시 사용자와 정한다.
+- 산출물: 블랙잭 음성 명령 해석기와 Vitest, 블랙잭 테이블의 음성 패널, 로비 안내 문구 갱신, 작성 과정 기록.
+- 완료 기준: 가짜 응답·텍스트 입력으로 모든 행동 명령과 거절 사례를 확인하고, 늦게 온 음성 결과가 바뀐 판에 적용되지 않음을 테스트로 확인한다. 실제 마이크 인식은 1번과 함께 기록한다.
+- 선행 조건: 파일 변경안 확인. 즉시 실행·확인 범위는 사용자 결정.
 
 ### 3. 배포 구성 결정과 첫 배포 준비
 
@@ -54,7 +54,7 @@
 - 재접속 시 마지막 라운드 결과 표시 방식(현재는 요청 ID 조회와 마지막 판 번호만 제공)
 - AWS의 구체적인 배포 서비스 구성 및 운영 PostgreSQL 버전
 - 로그인 및 게임 기록 기능의 구체적인 범위
-- 블랙잭 음성 명령(히트·스탠드 등) 지원 범위
+- 블랙잭 음성 명령의 즉시 실행·확인 범위와 금액·시작 명령 포함 여부(다음 할 일 2번)
 - 오래 방치한 블랙잭 판의 무효 처리·환불(REFUND) 정책
 - DB 백업·복원 검증, 다중 서버·응답 유실 상황의 실제 장애 시험(동시 요청·중복 정산은 단일 서버 통합 테스트로 검증됨)
 - 이전 전 로컬 DB 복사본(`%LOCALAPPDATA%/Packages/OpenAI.Codex_2p2nqsd0c76g0/LocalCache/Local/VoiceDeal`)의 삭제 시점. 새 위치 사용에 문제가 없음을 확인한 뒤 사용자가 결정한다.
@@ -394,6 +394,7 @@ VoiceDeal/
 
 ### 2026-10-31
 
+- 다음 할 일 2번(블랙잭 화면과 버튼 진행)을 완료했다. 사용자가 파일 변경안과 "이번엔 버튼만" 범위를 승인했다. `codex/blackjack-ui`에서 공용화 커밋(API 호출·저장소·카드 표시를 `frontend/src/shared`로)과 블랙잭 화면 커밋으로 나눠 작업했다. 프론트 Vitest 96개 통과·빌드 성공, 백엔드 `test-env` 후 `mvnw verify` 통과. dev 백엔드를 새 코드로 다시 띄워 개발 DB에 V2가 적용됐고, 브라우저에서 히트 버스트, 스탠드 승, 스플릿+더블(4,000칩), 50칩 보험(딜러 블랙잭으로 순손익 0), 보험 거절, 판 도중 새로고침 이어하기, 무료 충전, 375px 폭 화면을 확인했다.
 - 다음 할 일 2번(블랙잭 게임 API와 DB 확장)을 완료했다. 사용자가 V2 설계(걸린 금액마다 bets 행, 상태는 blackjack_rounds JSONB)를 승인했다. `codex/blackjack-api`에서 작업해 `main`에 합치고 브랜치를 정리했다(푸시 안 함). 백엔드 `test-env` 후 `mvnw clean verify` 167개 통과(건너뜀 0). 프론트는 바뀌지 않았다. 실행 중인 dev 백엔드는 예전 코드라, 다시 띄우면 개발 DB에 V2가 적용된다.
 
 - 다음 할 일 2번(블랙잭 세부 규칙 확정과 순수 엔진)을 완료했다. 사용자 결정: 6덱·매 판 셔플, 딜러 소프트 17 히트(H17), 스플릿·보험까지 지원(스플릿 한 번만, 보험은 정확히 절반·50 단위 허용), 피크함, 서렌더 없음, 블랙잭 3:2·한도 100~10,000·100 단위. 규칙은 "블랙잭 규칙" 절에 기록했다. `codex/blackjack-engine`에서 카드 공용 패키지 분리(refactor)와 엔진(feat)을 나눠 커밋하고 `main`에 합쳐 브랜치를 정리했다(푸시 안 함). 백엔드 `test-env` 후 `mvnw clean verify` 150개 통과(건너뜀 0). 프론트는 바뀌지 않았다.
@@ -494,6 +495,14 @@ YYYY-MM-DD — 작업명
 - 테스트 결과:
 - 남은 문제:
 ```
+
+### 2026-10-31 — 블랙잭 화면과 버튼 진행
+
+- 구현 목적: 블랙잭 API로 브라우저에서 버튼만으로 한 판을 끝까지 진행하고 로비의 블랙잭 카드를 연다.
+- 수정 파일: frontend/src/shared/(api/client.ts, storage.ts, cards.ts, DevUserGate.tsx 신규 — 바카라에서 옮김), frontend/src/features/baccarat/(api.ts, cards.ts, roundFlow.ts, useBaccarat.ts, BaccaratTable.tsx, BaccaratVoice.tsx, betting.ts와 테스트의 import 정리, browserStorage.ts는 shared/storage.ts로 이동), frontend/src/features/blackjack/(api.ts, flow.ts, useBlackjack.ts, BlackjackTable.tsx, fixtures.ts, api.test.ts, flow.test.ts 신규), frontend/src/pages/BlackjackPage.tsx 신규, frontend/src/app/(routes.ts, routes.test.ts, App.tsx, styles.css), frontend/src/pages/HomePage.tsx, README.md, PROJECT.md.
+- 구현 방법 및 선택 이유: 두 게임이 같은 호출·오류 구분(`ApiError` 거절 확정, `UncertainError` 처리 여부 모름)과 개발용 사용자를 쓰므로 먼저 `shared`로 옮겼다(바카라 동작 변화 없음). 블랙잭은 진행 중인 판을 서버가 보관하고 상태 조회로 돌려주므로, 바카라처럼 localStorage에 미확정 요청을 보관하지 않고 새로고침하면 상태 조회로 이어 간다. 판 버전 검사가 있어 새로고침 전 요청이 늦게 처리돼도 다음 행동은 `STALE_STATE`로 거절되고 화면이 다시 맞춰진다. 화면이 떠 있는 동안에는 `sendSame`이 요청 ID·본문을 고정한 채 시간 초과·네트워크 오류·5xx에서 같은 요청을 다시 보내고, 끝내 모르면 "결과 다시 확인" 버튼으로 같은 요청을 보낸다. 응답은 `isNewer`(판 번호가 크거나 같은 판에서 버전이 큼)를 통과할 때만 반영해 늦은 응답이 진행된 화면을 되돌리지 않는다. 요청은 한 번에 하나만 보내도록 처리 중에는 버튼을 막는다. 상태가 어긋났다는 거절(STALE_STATE·ROUND_IN_PROGRESS·ROUND_FINISHED·ACTION_NOT_ALLOWED·INSUFFICIENT_BALANCE 등)은 상태를 다시 읽는다. 버튼 활성화는 서버의 `allowedActions`를 그대로 따르고, 더블·스플릿·보험 버튼에 추가로 빠질 칩을 표시한다. 새로고침 뒤에는 마지막 판의 베팅 금액을 기본값으로 둔다.
+- 테스트 결과: Vitest 96개 통과(블랙잭 8개·경로 2개 추가), 빌드 성공, 백엔드 `mvnw verify` 통과. 브라우저(개발 서버·dev 백엔드)에서 위 진행 기록의 판들을 버튼으로 진행했다.
+- 남은 문제: 블랙잭 음성 명령은 다음 할 일 2번이다. 카드 공개 애니메이션은 없다(응답이 오면 한 번에 표시). 브라우저에서 응답 지연·오래된 버전 거절을 직접 만들어 보지는 않았고 단위 테스트와 서버 통합 테스트로 확인했다.
 
 ### 2026-10-31 — 블랙잭 게임 API와 V2 스키마
 

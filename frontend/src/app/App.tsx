@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { checkHealth } from '../shared/api/health';
 import { BaccaratPage } from '../pages/BaccaratPage';
+import { BlackjackPage } from '../pages/BlackjackPage';
 import { HomePage } from '../pages/HomePage';
 import { VoiceLabPage } from '../pages/VoiceLabPage';
 import { ROUTE_HREF, useRoute } from './routes';
@@ -23,6 +24,7 @@ export function App() {
       <a className="brand" href={ROUTE_HREF.home}>VOICEDEAL</a>
       <p role="status" className="status"><span className={`dot${status === '서버 연결됨' ? ' ok' : ''}`} aria-hidden="true" />{status}</p>
     </header>
-    {route === 'baccarat' ? <BaccaratPage /> : route === 'voice-lab' ? <VoiceLabPage /> : <HomePage />}
+    {route === 'baccarat' ? <BaccaratPage /> : route === 'blackjack' ? <BlackjackPage />
+      : route === 'voice-lab' ? <VoiceLabPage /> : <HomePage />}
   </main>;
 }

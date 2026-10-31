@@ -1,0 +1,129 @@
+import type { Card } from '../../shared/api/client';
+import { cardFace, formatChips } from '../../shared/cards';
+import { DevUserGate } from '../../shared/DevUserGate';
+import type { Action, Hand, HandOutcome, RoundView } from './api';
+import { actionCost } from './flow';
+import { useBlackjack } from './useBlackjack';
+import type { TablePhase } from './useBlackjack';
+
+const CHIPS = [100, 1000, 5000];
+const TOP_UP_BELOW = 100;
+const PLAY_ACTIONS: { action: Action; label: string }[] = [
+  { action: 'HIT', label: '히트' }, { action: 'STAND', label: '스탠드' },
+  { action: 'DOUBLE', label: '더블' }, { action: 'SPLIT', label: '스플릿' },
+];
+const STATUS: Partial<Record<TablePhase, string>> = {
+  loading: '테이블 정보를 불러오는 중', sending: '처리 중', retrying: '응답이 늦어 같은 요청으로 다시 확인하는 중',
+  offline: '서버에 연결할 수 없어요',
+};
+const OUTCOME: Record<HandOutcome, string> = { BLACKJACK: '블랙잭 승', WIN: '승', LOSE: '패', PUSH: '푸시 · 원금 반환' };
+
+function Cards({ cards, hidden = 0, label }: { cards: Card[]; hidden?: number; label: string }) {
+  return <div className="hand-cards" aria-label={label}>
+    {cards.map((card, i) => {
+      const face = cardFace(card);
+      return <div key={i} className={`card face${face.red ? ' red' : ''}`} aria-label={face.label}><span>{face.rank}</span><span>{face.suit}</span></div>;
+    })}
+    {Array.from({ length: hidden }, (_, i) => <div key={`h${i}`} className="card back" aria-label="숨은 카드" />)}
+  </div>;
+}
+
+const handTotal = (hand: Hand) => hand.blackjack ? '블랙잭' : hand.bust ? `${hand.total} 버스트` : `${hand.soft ? '소프트 ' : ''}${hand.total}`;
+
+function PlayerHand({ hand, index, count, active }: { hand: Hand; index: number; count: number; active: boolean }) {
+  const title = count > 1 ? `HAND ${index + 1}` : 'PLAYER';
+  return <div className={`hand hand-player bj-hand${active ? ' active' : ''}${hand.outcome ? ` bj-${hand.outcome.toLowerCase()}` : ''}`}>
+    <p className="hand-title">{title} <b>· {handTotal(hand)}</b>{active && <span className="turn-tag">차례</span>}</p>
+    <Cards cards={hand.cards} label={`${title} 카드`} />
+    <p className="bj-stake">{formatChips(hand.stake * (hand.doubled ? 2 : 1))}칩{hand.doubled && ' · 더블'}</p>
+    {hand.outcome && <p className="bj-result">{OUTCOME[hand.outcome]}{hand.payout ? ` · ${formatChips(hand.payout)}칩 지급` : ''}</p>}
+  </div>;
+}
+
+function Settlement({ round }: { round: RoundView }) {
+  const stake = round.totalStake ?? 0;
+  const payout = round.totalPayout ?? 0;
+  const net = payout - stake;
+  const tone = net > 0 ? 'win' : net < 0 ? 'lose' : 'push';
+  return <p className={`outcome outcome-${tone}`} role="status">
+    딜러 {round.dealerTotal > 21 ? `${round.dealerTotal} 버스트` : round.dealerTotal} · 건 칩 {formatChips(stake)} · 받은 칩 {formatChips(payout)}
+    {' '}({net > 0 ? '+' : ''}{formatChips(net)})
+    {round.insuranceStake > 0 && <> · 보험 {formatChips(round.insuranceStake)}칩 포함</>}
+  </p>;
+}
+
+export function BlackjackTable() {
+  const game = useBlackjack();
+  if (game.phase === 'needUser') return <section className="blackjack"><DevUserGate onCreate={(n) => void game.createUser(n)} message={game.message} /></section>;
+
+  const { table, round, phase } = game;
+  const allowed = (action: Action) => Boolean(round?.allowedActions.includes(action)) && !game.busy;
+  const status = STATUS[phase] ?? (game.inRound ? '행동을 골라 주세요' : game.blocked ?? '카드를 받을 수 있어요');
+
+  return <section className="blackjack" aria-labelledby="blackjack-title">
+    <div className="table-hud">
+      <div>
+        <p className="eyebrow">LIVE PLAY · 6-DECK · DEALER HITS SOFT 17</p>
+        <h2 id="blackjack-title">블랙잭 (Blackjack)</h2>
+      </div>
+      <div className="balance">
+        <span className="coin" aria-hidden="true">₩</span>
+        <div><p className="label">CHIP BALANCE</p><p className="amount">{table ? formatChips(table.balance) : '—'} 칩</p></div>
+        <button type="button" className="charge" onClick={() => void game.charge()}
+          disabled={!game.canBet || !table || table.balance >= TOP_UP_BELOW}
+          aria-label="무료 충전" title="잔액이 100칩 미만이고 진행 중인 판이 없을 때 충전할 수 있어요">+충전</button>
+      </div>
+    </div>
+    <p className="dev-line">개발용 사용자 #{game.userId} · <button type="button" className="link" onClick={game.switchUser}>다른 사용자</button></p>
+
+    <div className="bj-table">
+      <div className="hand hand-banker bj-dealer">
+        <p className="hand-title">DEALER{round && <b> · {round.holeHidden ? `보이는 카드 ${round.dealerTotal}` : round.dealerTotal}</b>}</p>
+        {round ? <Cards cards={round.dealerCards} hidden={round.holeHidden ? 1 : 0} label="딜러 카드" />
+          : <div className="hand-cards"><div className="card back empty" aria-hidden="true" /><div className="card back empty" aria-hidden="true" /></div>}
+      </div>
+      <div className="hands">
+        {round ? round.hands.map((hand, i) => <PlayerHand key={i} hand={hand} index={i} count={round.hands.length}
+          active={round.phase === 'PLAYER_TURN' && round.activeHand === i} />)
+          : <div className="hand hand-player"><p className="hand-title">PLAYER</p>
+            <div className="hand-cards"><div className="card back empty" aria-hidden="true" /><div className="card back empty" aria-hidden="true" /></div></div>}
+      </div>
+    </div>
+
+    {round?.phase === 'SETTLED' && <Settlement round={round} />}
+
+    {round?.phase === 'INSURANCE' && <div className="bj-insurance" role="group" aria-label="보험">
+      <p>딜러 업카드가 A예요. 보험을 들면 {formatChips(actionCost(round, 'INSURE'))}칩이 빠지고, 딜러가 블랙잭이면 2:1로 받아요.</p>
+      <div className="chips">
+        <button type="button" disabled={!allowed('INSURE')} onClick={() => game.play('INSURE')}>보험 들기 (+{formatChips(actionCost(round, 'INSURE'))})</button>
+        <button type="button" className="ghost" disabled={!allowed('DECLINE_INSURANCE')} onClick={() => game.play('DECLINE_INSURANCE')}>보험 안 들기</button>
+      </div>
+    </div>}
+
+    {round?.phase === 'PLAYER_TURN' && <div className="bj-actions" role="group" aria-label="행동">
+      {PLAY_ACTIONS.map(({ action, label }) => {
+        const cost = actionCost(round, action);
+        return <button key={action} type="button" className={action === 'STAND' ? 'ghost' : undefined}
+          disabled={!allowed(action)} onClick={() => game.play(action)}>
+          {label}{cost > 0 && <small> +{formatChips(cost)}</small>}
+        </button>;
+      })}
+    </div>}
+
+    {!game.inRound && <>
+      <p className="label">BET AMOUNT · <b className="stake">{formatChips(game.stake)}칩</b> <span className="muted">(100~10,000 · 블랙잭 3:2)</span></p>
+      <div className="chips">
+        {CHIPS.map((amount) => <button key={amount} type="button" disabled={!game.canBet} onClick={() => game.add(amount)}>+{formatChips(amount)}</button>)}
+        <button type="button" className="ghost" disabled={!game.canBet} onClick={game.reset}>초기화</button>
+      </div>
+    </>}
+
+    <div className="table-actions">
+      {phase === 'uncertain' ? <button type="button" className="primary" onClick={game.retry}>결과 다시 확인</button>
+        : phase === 'offline' ? <button type="button" className="primary" onClick={game.reload}>다시 연결</button>
+          : !game.inRound && <button type="button" className="primary" disabled={!game.canBet || Boolean(game.blocked)} onClick={game.start}>
+            {phase === 'sending' || phase === 'retrying' ? '진행 중…' : round ? '새 판 시작' : '카드 받기'}</button>}
+      <span role="status" className="table-status">{game.message || status}</span>
+    </div>
+  </section>;
+}
