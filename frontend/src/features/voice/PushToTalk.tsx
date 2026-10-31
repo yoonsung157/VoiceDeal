@@ -9,8 +9,12 @@ export function PushToTalk({ session, busy, recording, disabled, onBegin, label 
   const cancel = () => { held.current = null; session.cancel(); };
   // 바깥에서 세션을 취소해도 다음 누름을 받을 수 있게 한다.
   useEffect(() => { if (!busy) held.current = null; }, [busy]);
+  // 쉬는 중에 창을 벗어나면 취소할 것이 없으므로 '취소됨'을 띄우지 않는다.
+  const active = useRef(busy);
+  active.current = busy;
   useEffect(() => {
-    const loseFocus = () => { held.current = null; session.cancel(); };
+    // 누른 직후 아직 다시 그리기 전에 권한 창이 떠도 취소되도록 held도 함께 본다.
+    const loseFocus = () => { const pressed = held.current !== null; held.current = null; if (pressed || active.current) session.cancel(); };
     const hide = () => { if (document.hidden) loseFocus(); };
     window.addEventListener('blur', loseFocus);
     window.addEventListener('pagehide', loseFocus);
@@ -19,7 +23,7 @@ export function PushToTalk({ session, busy, recording, disabled, onBegin, label 
       window.removeEventListener('blur', loseFocus);
       window.removeEventListener('pagehide', loseFocus);
       document.removeEventListener('visibilitychange', hide);
-      held.current = null; session.cancel();
+      loseFocus();
     };
   }, [session]);
   const release = () => { held.current = null; void session.finish(); };
