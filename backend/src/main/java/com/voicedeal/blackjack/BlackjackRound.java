@@ -3,7 +3,6 @@ package com.voicedeal.blackjack;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 
 import com.voicedeal.card.Card;
@@ -22,6 +21,16 @@ public final class BlackjackRound {
 		INSURANCE,
 		PLAYER_TURN,
 		SETTLED
+	}
+
+	/** 요청 사이에 저장하는 손 상태. 숨은 카드가 들어 있어 응답으로 내보내지 않는다. */
+	public record HandState(List<Card> cards, long stake, boolean fromSplit, boolean splitAces, boolean doubled,
+			boolean done) {
+	}
+
+	/** 요청 사이에 저장하는 판 전체 상태. settlement는 정산 전이면 null이다. */
+	public record State(long baseStake, Phase phase, int activeHand, boolean holeRevealed, long insuranceStake,
+			List<HandState> hands, List<Card> dealer, BlackjackSettlement settlement) {
 	}
 
 	private final long baseStake;
@@ -107,6 +116,23 @@ public final class BlackjackRound {
 		if (first.done()) {
 			advance(source);
 		}
+	}
+
+	public State state() {
+		return new State(baseStake, phase, active, holeRevealed, insuranceStake,
+				hands.stream().map(PlayerHand::state).toList(), List.copyOf(dealer), settlement);
+	}
+
+	public static BlackjackRound restore(State state) {
+		BlackjackRound round = new BlackjackRound(state.baseStake());
+		state.hands().forEach(hand -> round.hands.add(PlayerHand.restore(hand)));
+		round.dealer.addAll(state.dealer());
+		round.phase = state.phase();
+		round.active = state.activeHand();
+		round.holeRevealed = state.holeRevealed();
+		round.insuranceStake = state.insuranceStake();
+		round.settlement = state.settlement();
+		return round;
 	}
 
 	public Set<BlackjackAction> allowedActions() {

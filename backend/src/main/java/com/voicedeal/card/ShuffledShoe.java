@@ -48,4 +48,9 @@ public final class ShuffledShoe implements CardSource {
 	public int remaining() {
 		return cards.size() - next;
 	}
+
+	/** 아직 나오지 않은 카드를 나올 순서대로 돌려준다. 여러 요청에 걸친 판은 이 목록을 저장해 이어 쓴다. */
+	public List<Card> remainingCards() {
+		return List.copyOf(cards.subList(next, cards.size()));
+	}
 }

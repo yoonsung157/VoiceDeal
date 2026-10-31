@@ -22,6 +22,18 @@ public final class PlayerHand {
 		this.splitAces = splitAces;
 	}
 
+	static PlayerHand restore(BlackjackRound.HandState state) {
+		PlayerHand hand = new PlayerHand(state.stake(), state.fromSplit(), state.splitAces());
+		hand.cards.addAll(state.cards());
+		hand.doubled = state.doubled();
+		hand.done = state.done();
+		return hand;
+	}
+
+	BlackjackRound.HandState state() {
+		return new BlackjackRound.HandState(cards(), stake, fromSplit, splitAces, doubled, done);
+	}
+
 	void add(Card card) {
 		cards.add(card);
 	}

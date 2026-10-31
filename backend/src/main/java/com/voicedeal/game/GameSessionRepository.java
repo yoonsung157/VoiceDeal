@@ -14,6 +14,9 @@ public class GameSessionRepository {
 	public record Seat(long sessionId, long sessionPlayerId) {
 	}
 
+	public record Round(long id, long sessionId, int roundNo, String status, long version) {
+	}
+
 	private final JdbcClient jdbc;
 
 	public GameSessionRepository(JdbcClient jdbc) {
@@ -71,6 +74,43 @@ public class GameSessionRepository {
 				.param("rules", rulesSnapshotJson)
 				.query(Long.class)
 				.single();
+	}
+
+	/** 여러 요청에 걸친 판(블랙잭)은 행동마다 이 잠금 안에서 버전을 확인한다. 사용자 → 세션 → 라운드 순으로 잠근다. */
+	public Optional<Round> lockRound(long roundId) {
+		return round("SELECT id, session_id, round_no, status, version FROM game_rounds WHERE id = :id FOR UPDATE", roundId);
+	}
+
+	public Optional<Round> findRound(long roundId) {
+		return round("SELECT id, session_id, round_no, status, version FROM game_rounds WHERE id = :id", roundId);
+	}
+
+	private Optional<Round> round(String sql, long roundId) {
+		return jdbc.sql(sql)
+				.param("id", roundId)
+				.query((rs, n) -> new Round(rs.getLong("id"), rs.getLong("session_id"), rs.getInt("round_no"),
+						rs.getString("status"), rs.getLong("version")))
+				.optional();
+	}
+
+	public Optional<Long> latestRoundId(long sessionId) {
+		return jdbc.sql("SELECT id FROM game_rounds WHERE session_id = :id ORDER BY round_no DESC LIMIT 1")
+				.param("id", sessionId)
+				.query(Long.class)
+				.optional();
+	}
+
+	public Optional<Long> inProgressRoundId(long sessionId) {
+		return jdbc.sql("SELECT id FROM game_rounds WHERE session_id = :id AND status = 'IN_PROGRESS'")
+				.param("id", sessionId)
+				.query(Long.class)
+				.optional();
+	}
+
+	public void bumpVersion(long roundId) {
+		jdbc.sql("UPDATE game_rounds SET version = version + 1 WHERE id = :id AND status = 'IN_PROGRESS'")
+				.param("id", roundId)
+				.update();
 	}
 
 	public void settleRound(long roundId) {

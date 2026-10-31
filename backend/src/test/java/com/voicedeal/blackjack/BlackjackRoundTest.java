@@ -352,6 +352,25 @@ class BlackjackRoundTest {
 				new HandResult(100, HandOutcome.WIN, 200));
 	}
 
+	// --- 요청 사이 저장·복원 ---
+
+	@Test
+	void restoredRoundContinuesExactlyLikeTheOriginal() {
+		Deck deck = new Deck("8 9 8 7 3 10 K 6");
+		BlackjackRound round = BlackjackRound.deal(100, deck);
+		round.split(deck);
+
+		BlackjackRound restored = BlackjackRound.restore(round.state());
+		assertThat(restored.state()).isEqualTo(round.state());
+		assertThat(restored.allowedActions()).isEqualTo(round.allowedActions());
+		assertThat(restored.visibleDealerCards()).hasSize(1);
+		restored.doubleDown(deck);
+		restored.stand(deck);
+
+		assertThat(restored.settlement().totalPayout()).isEqualTo(600);
+		assertThat(BlackjackRound.restore(restored.state()).settlement()).isEqualTo(restored.settlement());
+	}
+
 	// --- 잘못된 요청 ---
 
 	@ParameterizedTest
