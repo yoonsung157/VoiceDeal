@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { PushToTalk } from './PushToTalk';
 import { BrowserSpeechInput, RecorderMockInput, recognitionConstructor } from './inputs';
 import { VoiceSession } from './session';
 import type { VoicePhase, VoiceState } from './session';
@@ -24,26 +25,10 @@ export function VoicePanel() {
     const trial = toTrial(next, current.current.mode, current.current.target);
     if (trial) setTrials((list) => [...list, trial]);
   }));
-  const held = useRef<number | 'keyboard' | null>(null);
   const supported = Boolean(recognitionConstructor());
   const busy = ['permission', 'recording', 'processing'].includes(state.phase);
   const blocked = state.phase === 'processing' || (mode === 'browser' && (!supported || !consent));
-  const cancel = () => { held.current = null; session.cancel(); };
-  useEffect(() => {
-    const loseFocus = () => { held.current = null; session.cancel(); };
-    const hide = () => { if (document.hidden) loseFocus(); };
-    window.addEventListener('blur', loseFocus);
-    window.addEventListener('pagehide', loseFocus);
-    document.addEventListener('visibilitychange', hide);
-    return () => {
-      window.removeEventListener('blur', loseFocus);
-      window.removeEventListener('pagehide', loseFocus);
-      document.removeEventListener('visibilitychange', hide);
-      held.current = null; session.cancel();
-    };
-  }, [session]);
   const begin = () => { void session.begin(() => mode === 'mock' ? new RecorderMockInput() : new BrowserSpeechInput()); };
-  const release = () => { held.current = null; void session.finish(); };
   const summary = summarize(trials);
   const copy = () => {
     navigator.clipboard.writeText(toMarkdown(trials, navigator.userAgent))
@@ -53,7 +38,7 @@ export function VoicePanel() {
     <div className="voice-heading"><div><p className="eyebrow">VOICE LAB</p><h2 id="voice-title">한국어 음성 시험</h2></div><span className="badge">게임 실행 없음</span></div>
     <p>누르고 말한 뒤 놓아 주세요. 인식 결과는 후보로만 표시하며 칩은 변하지 않아요.</p>
     <label className="field">시험 방식
-      <select value={mode} disabled={busy} onChange={(event) => { cancel(); setMode(event.target.value as 'mock' | 'browser'); }}>
+      <select value={mode} disabled={busy} onChange={(event) => { session.cancel(); setMode(event.target.value as 'mock' | 'browser'); }}>
         <option value="mock">녹음 + 가짜 응답 시험</option>
         <option value="browser" disabled={!supported}>실제 브라우저 인식{!supported ? ' (미지원)' : ''}</option>
       </select>
@@ -66,31 +51,7 @@ export function VoicePanel() {
         {PHRASES.map((phrase) => <option key={phrase} value={phrase}>{phrase}</option>)}
       </select>
     </label>
-    <div className="voice-actions">
-      <button type="button" className={`ptt ${state.phase === 'recording' ? 'recording' : ''}`} disabled={blocked}
-        aria-label="누르는 동안 말하기" aria-pressed={state.phase === 'recording'}
-        onPointerDown={(event) => {
-          if (event.button !== 0 || held.current !== null || busy) return;
-          event.preventDefault(); event.currentTarget.focus();
-          event.currentTarget.setPointerCapture(event.pointerId); held.current = event.pointerId; begin();
-        }}
-        onPointerUp={(event) => { if (held.current === event.pointerId) release(); }}
-        onPointerCancel={cancel}
-        onLostPointerCapture={(event) => { if (held.current === event.pointerId) cancel(); }}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') { cancel(); return; }
-          if (event.key !== ' ' && event.key !== 'Enter') return;
-          event.preventDefault();
-          if (event.repeat || held.current !== null || busy) return;
-          held.current = 'keyboard'; begin();
-        }}
-        onKeyUp={(event) => {
-          if ((event.key === ' ' || event.key === 'Enter') && held.current === 'keyboard') { event.preventDefault(); release(); }
-        }}
-        onBlur={() => { if (held.current !== null) cancel(); }}
-        onContextMenu={(event) => event.preventDefault()}>누르고 말하기</button>
-      <button type="button" className="cancel" disabled={!busy} onClick={cancel}>취소</button>
-    </div>
+    <PushToTalk session={session} busy={busy} recording={state.phase === 'recording'} disabled={blocked} onBegin={begin} />
     <p className="voice-help">마우스·터치 또는 포커스 후 Space/Enter · 최대 10초 · 권한 대기 중 놓으면 취소</p>
     <div className="voice-state" role="status" aria-live="polite"><strong>{labels[state.phase]}</strong>{state.message && <p>{state.message}</p>}</div>
     {state.result && <div className="voice-result">
