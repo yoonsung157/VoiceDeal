@@ -6,7 +6,7 @@
 
 새 세션은 이 요약부터 "미정 사항"까지 읽고 작업을 시작한다. 아래 설계 절은 작업에 필요한 부분만 찾아 읽는다(작성 원칙의 "토큰 절약 작업 방식" 참고).
 
-- 브랜치·원격: 작업 브랜치 `codex/baccarat-ui`(`codex/baccarat-api`에서 분기, 2026-10-31 origin에 푸시). `codex/baccarat-engine`·`codex/baccarat-api`는 2026-10-31 origin에 푸시. 비공개 GitHub `https://github.com/yoonsung157/VoiceDeal`(origin). `main` 브랜치는 아직 없다.
+- 브랜치·원격: 기준 브랜치 `main`(2026-10-31 `codex/baccarat-ui` 시점에서 생성, origin에 푸시). 새 작업은 `main`에서 `codex/` 브랜치를 만들어 진행하고 검증 후 `main`에 합친다("커밋 및 브랜치 규칙" 참고). 이전 작업 브랜치 `codex/project-bootstrap`·`codex/baccarat-engine`·`codex/baccarat-api`·`codex/baccarat-ui`는 모두 `main`에 포함되어 있다. 비공개 GitHub `https://github.com/yoonsung157/VoiceDeal`(origin). GitHub 기본 브랜치는 아직 `codex/project-bootstrap`이며 `main`으로 바꾸는 설정은 사용자가 한다.
 - 완료: 프로젝트 골격, 로컬 PostgreSQL 18.6(`%USERPROFILE%/.voicedeal/postgresql-18`, `scripts/local-db.ps1`), 승인 DB 스키마 `V1__create_core_schema.sql`과 제약 통합 테스트 12개, 바카라 순수 규칙·정산 엔진(단위 테스트 40개), 바카라 게임 시작 API·칩 트랜잭션(실제 PostgreSQL 통합 테스트 14개), 바카라 화면·버튼 베팅 흐름(Figma Cyber Neon 테마, Vitest 14개 추가).
 - 진행 중: 한국어 PTT 음성 시제품 — 구현·자동 테스트 완료, 실제 마이크 한국어 인식 시험만 남음.
 - 최근 변경: 브라우저에서 버튼으로 바카라 한 판(베팅 선택 → 시작 → 카드 순차 공개 → 정산)을 진행하는 화면을 만들고, 전체 프론트 색을 사용자 Figma 파일의 Cyber Neon 테마로 바꿨다(2026-10-31).
@@ -365,8 +365,10 @@ VoiceDeal/
 | chore | 기타 유지 관리 | `chore: Git 제외 파일 설정` |
 
 - 화면 디자인이나 CSS 기능 변경은 목적에 따라 `feat` 또는 `fix`를 사용한다. `style`은 코드 포맷 변경에만 사용한다.
-- `main`은 실행 가능한 상태로 유지한다.
-- 작업 브랜치는 `codex/baccarat-betting`, `codex/voice-input`처럼 `codex/` 접두사와 목적을 표현하는 이름으로 생성한다.
+- `main`은 실행 가능한 상태로 유지한다. 2026-10-31에 만들었으며 기준 브랜치다.
+- 작업 브랜치는 `codex/baccarat-betting`, `codex/voice-input`처럼 `codex/` 접두사와 목적을 표현하는 이름으로 최신 `main`에서 생성한다.
+- 작업 브랜치의 빌드·테스트(프론트 `build`·`test`, 백엔드 `test-env` 후 `mvnw verify`)가 통과하고 문서가 갱신된 뒤 `main`에 합친다. 이력이 갈라지지 않았으면 fast-forward로 합치고, 갈라졌으면 `main`을 작업 브랜치에 먼저 합쳐 다시 검증한다. `main`에 직접 커밋하지 않는다.
+- `main`과 작업 브랜치의 푸시는 사용자 요청 시에만 한다. 합친 작업 브랜치는 사용자 확인 후 정리한다.
 - 초기 개인 프로젝트에서는 별도 `develop` 브랜치를 두지 않는다.
 
 ## 진행 기록
@@ -374,6 +376,8 @@ VoiceDeal/
 최신 날짜를 위에 추가한다.
 
 ### 2026-10-31
+
+- 사용자 요청으로 `main` 브랜치를 만들어 기준 브랜치로 관리하기로 했다. 마지막 검증(백엔드 `mvnw verify` 67개, 프론트 build·Vitest 32개 통과) 뒤 문서만 바뀐 `codex/baccarat-ui` 최신 커밋에서 `main`을 만들고 origin에 푸시했다. 작업 브랜치 → 검증 → `main` 합치기 규칙을 커밋 및 브랜치 규칙에 추가했다. GitHub 기본 브랜치 변경은 저장소 설정이라 사용자에게 맡겼다.
 
 - 다음 할 일 2번(이전 번호) 바카라 화면과 버튼 베팅 흐름을 완료했다. 시안 확인 후 착수했고, 작업 중 사용자 지시로 색을 Figma 파일의 Cyber Neon 테마(코드 레이어 `cyber_structure_1_cockpit.svg`의 색 값)로 맞췄다. 사용자가 앱 브라우저 패널에서 Figma에 직접 로그인했다. `codex/baccarat-ui` 브랜치, 사용자 요청으로 origin에 푸시했다.
 - 브라우저 확인(dev 백엔드 8080 + Vite 5173): 사용자 생성 → 뱅커 1,000칩 시작 버튼 두 번 연속 클릭 → DB 거래가 초기 지급·차감 1회·지급 1회(10,950)만 기록, 처리된 미확정 요청을 넣고 새로고침 → 결과 복원, 처리되지 않은 요청으로 새로고침 → "처리되지 않았어요" 안내, DB에서 잔액 50으로 바꾼 뒤 시작 → 서버 잔액 부족 안내와 잔액 재조회, 무료 충전 → 10,050, 백엔드를 끈 상태에서 시작 → 재시도 후 "결과 다시 확인" → 백엔드 재시작 후 같은 요청 ID로 한 번만 처리(10,150). 1280px·337px 폭 배치 확인. 개발 DB에 시험 사용자 #2가 남아 있다.
