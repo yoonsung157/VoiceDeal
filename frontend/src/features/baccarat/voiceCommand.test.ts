@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyCommand, isStale, parseBetCommand, parseKoreanNumber } from './voiceCommand';
+import { parseKoreanNumber } from '../../shared/koreanNumber';
+import { applyCommand, isStale, parseBetCommand } from './voiceCommand';
 
 describe('parseKoreanNumber', () => {
   it.each([

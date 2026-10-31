@@ -1,3 +1,4 @@
+import { amountTokens, parseKoreanNumber } from '../../shared/koreanNumber';
 import type { Side } from './api';
 import { EMPTY_BET, MAX_STAKE, MIN_STAKE, STAKE_UNIT } from './betting';
 import type { BetSelection } from './betting';
@@ -22,34 +23,6 @@ const TARGETS: [RegExp, Side][] = [
 const NEGATION = /말고|아니|빼고|하지마|안걸|안해|싫어/;
 const START = /시작|진행/;
 const CANCEL = /취소/;
-const DIGITS: Record<string, number> = { 일: 1, 이: 2, 삼: 3, 사: 4, 오: 5, 육: 6, 칠: 7, 팔: 8, 구: 9 };
-const UNITS: Record<string, number> = { 십: 10, 백: 100, 천: 1000 };
-
-/**
- * '천오백', '3천', '1만', '2500' 같은 표기를 숫자로 바꾼다.
- * '오백천'처럼 단위가 커지거나 '오삼'처럼 숫자가 이어지면 말을 고친 것일 수 있어 NaN을 돌려준다.
- */
-export function parseKoreanNumber(token: string): number {
-  let total = 0;
-  let section = 0;
-  let num: number | null = null;
-  let lastUnit = Infinity;
-  for (const part of token.match(/\d+|./g) ?? []) {
-    const digit = /^\d+$/.test(part) ? Number(part) : DIGITS[part];
-    if (digit !== undefined) {
-      if (num !== null || digit >= lastUnit) return NaN;
-      num = digit;
-    } else if (part in UNITS) {
-      if (UNITS[part] >= lastUnit) return NaN;
-      section += (num ?? 1) * UNITS[part]; num = null; lastUnit = UNITS[part];
-    } else if (part === '만') {
-      if (total) return NaN;
-      total = (section + (num ?? 0) || 1) * 10_000; section = 0; num = null; lastUnit = Infinity;
-    }
-  }
-  return total + section + (num ?? 0);
-}
-
 export function parseBetCommand(transcript: string): VoiceCommand {
   let text = transcript.toLowerCase().replace(/[\s.,!?·~]/g, '');
   if (NEGATION.test(text)) return { kind: 'reject', reason: '부정 표현이 있어 실행하지 않았어요. 원하는 베팅만 다시 말해 주세요.' };
@@ -63,8 +36,7 @@ export function parseBetCommand(transcript: string): VoiceCommand {
   }
   if (sides.size > 1) return { kind: 'reject', reason: '베팅 대상이 여러 개예요. 하나만 말해 주세요.' };
 
-  // 단위(십·백·천·만)나 아라비아 숫자가 있는 덩어리만 금액으로 본다. '오'처럼 한 글자만 있으면 다른 말일 수 있다.
-  const amounts = (text.match(/[\d일이삼사오육칠팔구십백천만]+/g) ?? []).filter((token) => /[\d십백천만]/.test(token));
+  const amounts = amountTokens(text);
   const stake = amounts.length ? parseKoreanNumber(amounts[0]) : null;
   if (amounts.length > 1 || Number.isNaN(stake)) return { kind: 'reject', reason: '금액이 여러 개이거나 알아듣기 어려워요. 하나만 말해 주세요.' };
   const start = START.test(text);

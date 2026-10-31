@@ -2,7 +2,9 @@ import type { VoiceInput, VoiceResult } from './session';
 
 const canceled = () => new DOMException('녹음을 취소했어요.', 'AbortError');
 
+/** 실제로 녹음하되 인식 결과는 정해진 문장(transcript)으로 돌려주는 시험용 입력. */
 export class RecorderMockInput implements VoiceInput {
+  constructor(private readonly transcript = '뱅커에 500칩') {}
   private stream?: MediaStream;
   private recorder?: MediaRecorder;
   private chunks: Blob[] = [];
@@ -48,7 +50,7 @@ export class RecorderMockInput implements VoiceInput {
         this.chunks = [];
         if (!blob.size) { reject(new Error('녹음 데이터가 비어 있어요. 조금 더 길게 말해 주세요.')); return; }
         // Deliberately not speech recognition. Audio never leaves this browser.
-        resolve({ source: 'mock', transcript: '뱅커에 500칩', bytes: blob.size, mime: blob.type });
+        resolve({ source: 'mock', transcript: this.transcript, bytes: blob.size, mime: blob.type });
       };
       recorder.stop();
       this.releaseTracks();
