@@ -41,7 +41,7 @@ class CoreSchemaMigrationTest {
 
 	@BeforeAll
 	void migrate() {
-		assertThat(flyway().migrate().migrationsExecuted).isEqualTo(1);
+		assertThat(flyway().migrate().migrationsExecuted).isEqualTo(2);
 	}
 
 	@AfterAll
@@ -70,7 +70,7 @@ class CoreSchemaMigrationTest {
 	void rerunAppliesNothing() {
 		assertThat(flyway().migrate().migrationsExecuted).isZero();
 		// applied() also lists Flyway's own schema-creation marker, so check the version instead.
-		assertThat(flyway().info().current().getVersion().getVersion()).isEqualTo("1");
+		assertThat(flyway().info().current().getVersion().getVersion()).isEqualTo("2");
 		assertThat(flyway().info().pending()).isEmpty();
 	}
 
@@ -115,8 +115,12 @@ class CoreSchemaMigrationTest {
 				"chip_transactions_single_bet_debit");
 		assertRejected(() -> insertTransaction(userId, retry, betId, "REFUND", 1_000, 12_000),
 				"chip_transactions_single_bet_resolution");
-		assertRejected(() -> insertTransaction(userId, start, insertBet(userId, 100), "SETTLEMENT", 200, 11_200),
-				"chip_transactions_request_type");
+		// 한 요청이 여러 베팅을 정산할 수는 있지만, bet_id 없는 같은 유형은 요청당 한 번이다.
+		insertTransaction(userId, start, insertBet(userId, 100), "SETTLEMENT", 200, 11_200);
+		long topUp = insertRequest(userId, UUID.randomUUID());
+		insertTransaction(userId, topUp, null, "TOP_UP", 10_000, 21_200);
+		assertRejected(() -> insertTransaction(userId, topUp, null, "TOP_UP", 10_000, 31_200),
+				"chip_transactions_request_type_bet");
 	}
 
 	@Test
@@ -140,7 +144,9 @@ class CoreSchemaMigrationTest {
 			assertRejected(() -> insertBet(roundId, playerId, invalid), "bets_stake_amount");
 		}
 		insertBet(roundId, playerId, 10_000);
-		assertRejected(() -> insertBet(roundId, playerId, 100), "bets_round_player");
+		assertRejected(() -> insertBet(roundId, playerId, 100), "bets_round_player_target");
+		assertRejected(() -> insertBet(roundId, playerId, "TIE", 100), "bets_baccarat_single_per_round");
+		// 게임 종류와 대상의 일치(바카라 판에 블랙잭 대상 금지)는 서버 트랜잭션이 보장한다.
 	}
 
 	@Test
@@ -160,7 +166,7 @@ class CoreSchemaMigrationTest {
 	void enforcesSessionAndRoundTimestamps() throws SQLException {
 		long sessionId = insertSession();
 		assertRejected("UPDATE game_sessions SET status = 'CLOSED' WHERE id = " + sessionId, "game_sessions_closed_at");
-		assertRejected("INSERT INTO game_sessions (game_type, status) VALUES ('BLACKJACK', 'OPEN')", "game_sessions_game_type");
+		assertRejected("INSERT INTO game_sessions (game_type, status) VALUES ('ROULETTE', 'OPEN')", "game_sessions_game_type");
 		long roundId = insertRound(sessionId);
 		assertRejected("UPDATE game_rounds SET status = 'SETTLED' WHERE id = " + roundId, "game_rounds_settled_at");
 		assertRejected("UPDATE game_rounds SET settled_at = now() WHERE id = " + roundId, "game_rounds_settled_at");
@@ -203,6 +209,53 @@ class CoreSchemaMigrationTest {
 		assertRejected("DELETE FROM users WHERE id = " + userId, "violates foreign key constraint");
 	}
 
+	@Test
+	void allowsOneBetPerBlackjackWagerWithHalfUnitInsurance() throws SQLException {
+		long userId = insertUser(10_000);
+		long playerId = insertPlayer(queryId("INSERT INTO game_sessions (game_type, status) VALUES ('BLACKJACK', 'OPEN') RETURNING id"), userId, 1);
+		long roundId = insertRound(sessionOf(playerId));
+		long hand = insertBet(roundId, playerId, "HAND_1", 300);
+		insertBet(roundId, playerId, "HAND_2", 300);
+		insertBet(roundId, playerId, "DOUBLE_1", 300);
+		insertBet(roundId, playerId, "DOUBLE_2", 300);
+		long insurance = insertBet(roundId, playerId, "INSURANCE", 150);
+		assertRejected(() -> insertBet(roundId, playerId, "HAND_1", 300), "bets_round_player_target");
+		assertRejected(() -> insertBet(roundId, playerId, "SURRENDER", 300), "bets_target");
+
+		// 한 스탠드 요청이 본 손·보험을 각각 정산한다.
+		long stand = insertRequest(userId, UUID.randomUUID());
+		insertTransaction(userId, stand, hand, "SETTLEMENT", 600, 10_600);
+		insertTransaction(userId, stand, insurance, "SETTLEMENT", 450, 11_050);
+	}
+
+	@Test
+	void enforcesBlackjackStakeUnits() throws SQLException {
+		long userId = insertUser(10_000);
+		long playerId = insertPlayer(queryId("INSERT INTO game_sessions (game_type, status) VALUES ('BLACKJACK', 'OPEN') RETURNING id"), userId, 1);
+		long roundId = insertRound(sessionOf(playerId));
+		for (long invalid : new long[] { 0, 25, 75, 5_050 }) {
+			assertRejected(() -> insertBet(roundId, playerId, "INSURANCE", invalid), "bets_stake_amount");
+		}
+		for (long invalid : new long[] { 50, 150, 10_100 }) {
+			assertRejected(() -> insertBet(roundId, playerId, "HAND_1", invalid), "bets_stake_amount");
+			assertRejected(() -> insertBet(roundId, playerId, "DOUBLE_1", invalid), "bets_stake_amount");
+		}
+		insertBet(roundId, playerId, "INSURANCE", 50);
+		insertBet(roundId, playerId, "HAND_1", 100);
+	}
+
+	@Test
+	void enforcesBlackjackRoundState() throws SQLException {
+		long roundId = insertRound(insertSession());
+		assertRejected("INSERT INTO blackjack_rounds (round_id, phase, state) VALUES (" + roundId + ", 'DEALER_TURN', '{}')",
+				"blackjack_rounds_phase");
+		assertRejected("INSERT INTO blackjack_rounds (round_id, phase, state) VALUES (" + roundId + ", 'SETTLED', '[]')",
+				"blackjack_rounds_state_object");
+		execute("INSERT INTO blackjack_rounds (round_id, phase, state) VALUES (" + roundId + ", 'PLAYER_TURN', '{}')");
+		assertRejected("INSERT INTO blackjack_rounds (round_id, phase, state) VALUES (" + roundId + ", 'SETTLED', '{}')",
+				"blackjack_rounds_pkey");
+	}
+
 	// Fixtures
 
 	private long insertUser(long balance) throws SQLException {
@@ -227,8 +280,12 @@ class CoreSchemaMigrationTest {
 	}
 
 	private long insertBet(long roundId, long playerId, long stake) throws SQLException {
-		return queryId("INSERT INTO bets (round_id, session_player_id, target, stake_amount, status) VALUES (" + roundId + ", " + playerId + ", 'BANKER', "
-				+ stake + ", 'ACCEPTED') RETURNING id");
+		return insertBet(roundId, playerId, "BANKER", stake);
+	}
+
+	private long insertBet(long roundId, long playerId, String target, long stake) throws SQLException {
+		return queryId("INSERT INTO bets (round_id, session_player_id, target, stake_amount, status) VALUES (" + roundId + ", " + playerId + ", '"
+				+ target + "', " + stake + ", 'ACCEPTED') RETURNING id");
 	}
 
 	/** New session, seat and round for the user, then one accepted bet. */
