@@ -3,8 +3,14 @@ package com.voicedeal.baccarat;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.voicedeal.card.Card;
+import com.voicedeal.card.CardSource;
+
 /** 표준 바카라(펀토 방코) 점수·내추럴·세 번째 카드 규칙. */
 public final class BaccaratGame {
+
+	/** 라운드마다 새로 섞는 8덱 슈를 쓴다. */
+	public static final int DECKS = 8;
 
 	private BaccaratGame() {
 	}
@@ -37,10 +43,15 @@ public final class BaccaratGame {
 		return new BaccaratResult(player, banker, playerScore, bankerScore, winner(playerScore, bankerScore));
 	}
 
+	/** 바카라 점수: A=1, 2~9는 숫자 그대로, 10·J·Q·K=0. */
+	static int points(Card card) {
+		return card.rank().value() % 10;
+	}
+
 	public static int score(List<Card> cards) {
 		int sum = 0;
 		for (Card card : cards) {
-			sum += card.points();
+			sum += points(card);
 		}
 		return sum % 10;
 	}
@@ -50,7 +61,7 @@ public final class BaccaratGame {
 		if (playerThird == null) {
 			return bankerScore <= 5;
 		}
-		int p = playerThird.points();
+		int p = points(playerThird);
 		return switch (bankerScore) {
 			case 0, 1, 2 -> true;
 			case 3 -> p != 8;

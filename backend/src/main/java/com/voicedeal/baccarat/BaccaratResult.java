@@ -2,6 +2,8 @@ package com.voicedeal.baccarat;
 
 import java.util.List;
 
+import com.voicedeal.card.Card;
+
 public record BaccaratResult(
 		List<Card> playerCards,
 		List<Card> bankerCards,

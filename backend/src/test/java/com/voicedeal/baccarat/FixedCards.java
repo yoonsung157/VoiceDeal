@@ -3,6 +3,11 @@ package com.voicedeal.baccarat;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
+import com.voicedeal.card.Card;
+import com.voicedeal.card.CardSource;
+import com.voicedeal.card.Rank;
+import com.voicedeal.card.Suit;
+
 /** 점수만 지정해 정해진 순서로 카드를 내주는 테스트용 공급원. 0은 10으로 만든다. */
 final class FixedCards implements CardSource {
 

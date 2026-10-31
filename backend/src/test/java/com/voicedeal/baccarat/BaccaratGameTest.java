@@ -8,6 +8,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import com.voicedeal.card.Card;
+import com.voicedeal.card.Rank;
+import com.voicedeal.card.ShuffledShoe;
+import com.voicedeal.card.Suit;
+
 class BaccaratGameTest {
 
 	// 배분 순서: 플레이어1, 뱅커1, 플레이어2, 뱅커2, (플레이어3), (뱅커3)
@@ -107,5 +112,15 @@ class BaccaratGameTest {
 			assertThat(result.bankerCards()).as("banker %d, player third %d", bankerTotal, third)
 					.hasSize(expectedDraw ? 3 : 2);
 		}
+	}
+
+	@Test
+	void playsFullRoundFromRealShoe() {
+		BaccaratResult result = BaccaratGame.play(ShuffledShoe.newShoe(BaccaratGame.DECKS));
+
+		assertThat(result.playerCards()).hasSizeBetween(2, 3);
+		assertThat(result.bankerCards()).hasSizeBetween(2, 3);
+		assertThat(result.playerScore()).isBetween(0, 9);
+		assertThat(result.bankerScore()).isBetween(0, 9);
 	}
 }

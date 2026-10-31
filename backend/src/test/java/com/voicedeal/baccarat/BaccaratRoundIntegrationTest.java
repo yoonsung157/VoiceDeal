@@ -39,6 +39,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.voicedeal.card.CardSource;
 import com.voicedeal.chip.ChipService;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.DevHeaderUserProvider;

@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.voicedeal.card.Card;
 import com.voicedeal.chip.ChipService;
 import com.voicedeal.chip.ChipTransactionRepository;
 import com.voicedeal.chip.ChipTransactionType;
@@ -161,7 +162,7 @@ public class BaccaratRoundService {
 		rules.put("minStake", BaccaratSettlement.MIN_STAKE);
 		rules.put("maxStake", BaccaratSettlement.MAX_STAKE);
 		rules.put("stakeUnit", BaccaratSettlement.STAKE_UNIT);
-		rules.put("deckPolicy", Map.of("decks", ShuffledShoe.DECKS, "reshuffle", "EVERY_ROUND"));
+		rules.put("deckPolicy", Map.of("decks", BaccaratGame.DECKS, "reshuffle", "EVERY_ROUND"));
 		return mapper.writeValueAsString(rules);
 	}
 }
