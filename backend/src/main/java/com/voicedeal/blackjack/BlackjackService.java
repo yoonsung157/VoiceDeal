@@ -295,8 +295,10 @@ public class BlackjackService {
 		return mapper.readValue(json, Stored.class);
 	}
 
+	/** 끝난 판은 다시 카드를 받지 않으므로 남은 슈를 저장하지 않는다. */
 	private String json(BlackjackRound round, CardStack shoe) {
-		return mapper.writeValueAsString(new Stored(round.state(), shoe.remaining()));
+		List<Card> remaining = round.phase() == BlackjackRound.Phase.SETTLED ? List.of() : shoe.remaining();
+		return mapper.writeValueAsString(new Stored(round.state(), remaining));
 	}
 
 	private static ApiException roundNotFound() {
