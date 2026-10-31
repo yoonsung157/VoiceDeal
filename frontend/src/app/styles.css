@@ -112,3 +112,17 @@ button:not(:disabled) { cursor: pointer; }
 .voice-trials ol { padding-left: 24px; font-size: .9rem; overflow-wrap: anywhere; }
 .voice-trials li { margin: 6px 0; color: var(--rose); }
 .voice-trials li.match { color: var(--green-light); }
+
+/* 바카라 음성 베팅 */
+.table-voice { margin-top: 20px; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+.table-voice .label { margin: 0; }
+.table-voice .voice-mode { width: auto; padding: 8px 12px; font-size: .85rem; }
+.table-voice .ptt { min-height: 52px; }
+.voice-candidate { margin-top: 12px; padding: 12px 16px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel-deep); }
+.voice-candidate.rejected { border-color: rgb(244 63 94 / .5); }
+.voice-candidate.rejected > p:last-child { color: var(--rose); }
+.voice-candidate .transcript { font-size: 1.1rem; margin: 8px 0 4px; }
+.voice-candidate p { margin: 4px 0 12px; }
+.voice-typed { display: flex; gap: 8px; margin-top: 12px; }
+.voice-typed .cancel { padding: 8px 14px; }
+.voice-typed .cancel { white-space: nowrap; flex-shrink: 0; }

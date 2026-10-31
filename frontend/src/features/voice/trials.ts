@@ -1,6 +1,10 @@
 import type { VoiceState } from './session';
 
-export const PHRASES = ['플레이어에 100칩', '뱅커에 500칩', '타이에 천 칩', '게임 시작', '베팅 취소'];
+export const PHRASES = [
+  '플레이어에 100칩', '뱅커에 500칩', '타이에 천 칩', '게임 시작', '베팅 취소',
+  // 바카라 음성 베팅 해석기(voiceCommand.ts)의 숫자 표기·한 번에 시작·부정 거부 확인용
+  '뱅커 오백', '플레이어 천오백 칩 걸고 시작', '플레이어 말고 뱅커',
+];
 export type TrialMode = 'mock' | 'browser';
 export type Trial = {
   mode: TrialMode;

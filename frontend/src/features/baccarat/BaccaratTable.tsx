@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Card, Side } from './api';
 import { SIDE_LABELS, TOP_UP_BELOW, formatChips } from './betting';
 import { cardFace, revealOrder } from './cards';
+import { BaccaratVoice } from './BaccaratVoice';
 import { useBaccarat } from './useBaccarat';
 import type { TablePhase } from './useBaccarat';
 
@@ -105,6 +106,8 @@ export function BaccaratTable() {
           {phase === 'starting' || phase === 'retrying' ? '진행 중…' : '게임 시작'}</button>}
       <span role="status" className="table-status">{game.message || status}</span>
     </div>
+
+    <BaccaratVoice game={game} />
 
     {game.history.length > 0 && <div className="bead" aria-label="이번 접속의 승리 기록">
       <p className="label">BEAD PLATE ROADMAP</p>

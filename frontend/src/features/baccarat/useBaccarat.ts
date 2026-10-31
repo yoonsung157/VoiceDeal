@@ -4,6 +4,8 @@ import type { RoundResult, Side, TableState } from './api';
 import { EMPTY_BET, addStake, blockReason, clearStake, selectTarget } from './betting';
 import { DEV_USER_KEY, browserStorage, readDevUserId } from './browserStorage';
 import { revealOrder } from './cards';
+import { applyCommand, isStale } from './voiceCommand';
+import type { VoiceCommand, VoiceTicket } from './voiceCommand';
 import { playRound, recoverPending } from './roundFlow';
 import type { FlowDeps, PendingRound } from './roundFlow';
 
@@ -15,6 +17,8 @@ const deps: FlowDeps = {
   start: startRound, lookup: lookupRound, storage: browserStorage,
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)), timeoutMs: 8000, retryDelaysMs: [500, 1500, 3000],
 };
+/** 음성 명령을 적용한 결과. start가 있으면 화면에서 한 번 더 확인한 뒤 시작한다. */
+export interface VoiceOutcome { message: string; applied: boolean; start?: VoiceTicket }
 const errorText = (error: unknown) => error instanceof ApiError ? error.message : '서버와 연결이 불안정해요.';
 
 export function useBaccarat() {
@@ -30,6 +34,11 @@ export function useBaccarat() {
   const timers = useRef<number[]>([]);
   // 사용자를 바꾸거나 화면을 떠난 뒤 도착한 응답이 새 상태를 덮어쓰지 않게 한다.
   const generation = useRef(0);
+  // 베팅 선택이 바뀔 때마다 올린다. 말하는 동안 마우스로 바꾼 선택을 늦게 온 음성 결과가 덮어쓰지 않게 한다.
+  const betVersion = useRef(0);
+  // 음성 결과는 이전 렌더에서 만든 콜백으로 도착하므로 최신 상태를 ref로 읽는다.
+  const latest = useRef({ table, phase, bet });
+  latest.current = { table, phase, bet };
 
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
   useEffect(() => clearTimers, []);
@@ -46,7 +55,7 @@ export function useBaccarat() {
     setResult(round);
     setHistory((list) => [...list, round.winner].slice(-12));
     setTable({ balance: round.balanceAfter, lastRoundNo: round.roundNo });
-    setBet((current) => current.stake > round.balanceAfter ? clearStake(current) : current);
+    if (latest.current.bet.stake > round.balanceAfter) { betVersion.current++; setBet(clearStake); }
     const steps = revealOrder(round).length;
     if (!animate) { setRevealed(steps); setPhase('done'); return; }
     setRevealed(0);
@@ -143,13 +152,37 @@ export function useBaccarat() {
     } catch (error) { setMessage(errorText(error)); }
   };
 
-  const editable = !BUSY.includes(phase) && phase !== 'uncertain' && Boolean(table);
+  const isEditable = (p: TablePhase) => !BUSY.includes(p) && p !== 'uncertain';
+  const editable = isEditable(phase) && Boolean(table);
+  const changeBet = (next: (b: typeof bet) => typeof bet) => { betVersion.current++; setBet(next); };
+  const voiceTicket = (): VoiceTicket => ({ roundNo: latest.current.table?.lastRoundNo ?? -1, version: betVersion.current });
+
+  const applyVoice = (command: VoiceCommand, ticket: VoiceTicket): VoiceOutcome => {
+    const { table: current, phase: currentPhase, bet: currentBet } = latest.current;
+    if (!current || !isEditable(currentPhase)) return { message: '지금은 베팅을 바꿀 수 없어 음성 결과를 적용하지 않았어요.', applied: false };
+    if (isStale(ticket, voiceTicket())) return { message: '말하는 동안 판이나 베팅 선택이 바뀌어 음성 결과를 적용하지 않았어요.', applied: false };
+    if (command.kind === 'reject') return { message: command.reason, applied: false };
+    const next = applyCommand(currentBet, command);
+    changeBet(() => next);
+    if (command.kind === 'clear') return { message: '베팅 선택을 비웠어요.', applied: true };
+    if (!command.start) return { message: '베팅 선택을 바꿨어요. 칩은 시작할 때 빠져요.', applied: true };
+    const reason = blockReason(next, current.balance);
+    if (reason) return { message: `시작할 수 없어요. ${reason}`, applied: true };
+    return { message: '이대로 시작할지 확인해 주세요.', applied: true, start: voiceTicket() };
+  };
+
+  /** 음성으로 요청한 시작. 확인을 누르기 전에 선택이나 판이 바뀌었으면 시작하지 않는다. */
+  const confirmVoiceStart = (ticket: VoiceTicket) => {
+    if (isStale(ticket, voiceTicket())) { setMessage('베팅 선택이 바뀌어 음성 시작을 취소했어요. 다시 확인해 주세요.'); return; }
+    start();
+  };
+
   return {
     userId, table, bet, phase, result, revealed, message, history, editable,
-    pick: (side: Side) => editable && setBet((b) => selectTarget(b, side)),
-    add: (amount: number) => editable && table && setBet((b) => addStake(b, amount, table.balance)),
-    reset: () => editable && setBet(clearStake),
-    start, retry, charge, createUser,
+    pick: (side: Side) => editable && changeBet((b) => selectTarget(b, side)),
+    add: (amount: number) => editable && table && changeBet((b) => addStake(b, amount, table.balance)),
+    reset: () => editable && changeBet(clearStake),
+    start, retry, charge, createUser, voiceTicket, applyVoice, confirmVoiceStart,
     switchUser: () => { generation.current++; clearTimers(); browserStorage.remove(DEV_USER_KEY); setUserId(null); setTable(null); setResult(null); setPhase('needUser'); setMessage(''); },
     blocked: table ? blockReason(bet, table.balance) : '서버 상태를 불러오는 중이에요.',
   };
