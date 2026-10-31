@@ -1,0 +1,96 @@
+package com.voicedeal.game;
+
+import java.util.Optional;
+
+import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** 게임 공통 세션·참여자·라운드. 초기에는 세션당 한 명(좌석 1)만 둔다. */
+@Repository
+@Profile("!skeleton")
+public class GameSessionRepository {
+
+	public record Seat(long sessionId, long sessionPlayerId) {
+	}
+
+	private final JdbcClient jdbc;
+
+	public GameSessionRepository(JdbcClient jdbc) {
+		this.jdbc = jdbc;
+	}
+
+	public Optional<Seat> findOpenSeat(long userId, String gameType) {
+		return jdbc.sql("""
+				SELECT s.id AS session_id, sp.id AS session_player_id
+				FROM game_sessions s JOIN session_players sp ON sp.session_id = s.id
+				WHERE sp.user_id = :userId AND sp.left_at IS NULL AND s.status = 'OPEN' AND s.game_type = :gameType
+				ORDER BY s.id DESC LIMIT 1
+				""")
+				.param("userId", userId)
+				.param("gameType", gameType)
+				.query((rs, n) -> new Seat(rs.getLong("session_id"), rs.getLong("session_player_id")))
+				.optional();
+	}
+
+	/** 사용자 행을 잠근 상태에서 호출해야 같은 사용자의 세션이 중복 생성되지 않는다. */
+	public Seat createSession(long userId, String gameType) {
+		long sessionId = jdbc.sql("INSERT INTO game_sessions (game_type, status) VALUES (:gameType, 'OPEN') RETURNING id")
+				.param("gameType", gameType)
+				.query(Long.class)
+				.single();
+		long playerId = jdbc.sql("""
+				INSERT INTO session_players (session_id, user_id, seat_no) VALUES (:sessionId, :userId, 1) RETURNING id
+				""")
+				.param("sessionId", sessionId)
+				.param("userId", userId)
+				.query(Long.class)
+				.single();
+		return new Seat(sessionId, playerId);
+	}
+
+	public void lockSession(long sessionId) {
+		jdbc.sql("SELECT id FROM game_sessions WHERE id = :id FOR UPDATE").param("id", sessionId).query(Long.class).single();
+	}
+
+	public int lastRoundNo(long sessionId) {
+		return jdbc.sql("SELECT COALESCE(MAX(round_no), 0) FROM game_rounds WHERE session_id = :id")
+				.param("id", sessionId)
+				.query(Integer.class)
+				.single();
+	}
+
+	public long createRound(long sessionId, int roundNo, String rulesSnapshotJson) {
+		return jdbc.sql("""
+				INSERT INTO game_rounds (session_id, round_no, status, version, rules_snapshot)
+				VALUES (:sessionId, :roundNo, 'IN_PROGRESS', 0, CAST(:rules AS jsonb))
+				RETURNING id
+				""")
+				.param("sessionId", sessionId)
+				.param("roundNo", roundNo)
+				.param("rules", rulesSnapshotJson)
+				.query(Long.class)
+				.single();
+	}
+
+	public void settleRound(long roundId) {
+		jdbc.sql("""
+				UPDATE game_rounds SET status = 'SETTLED', version = version + 1, settled_at = now()
+				WHERE id = :id AND status = 'IN_PROGRESS'
+				""")
+				.param("id", roundId)
+				.update();
+	}
+
+	/** 접수됐지만 정산되지 않은 베팅이 있으면 무료 충전을 막는다. */
+	public boolean hasUnsettledBet(long userId) {
+		return jdbc.sql("""
+				SELECT EXISTS (
+					SELECT 1 FROM bets b JOIN session_players sp ON sp.id = b.session_player_id
+					WHERE sp.user_id = :userId AND b.status = 'ACCEPTED')
+				""")
+				.param("userId", userId)
+				.query(Boolean.class)
+				.single();
+	}
+}
