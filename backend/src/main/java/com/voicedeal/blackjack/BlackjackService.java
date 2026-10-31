@@ -36,6 +36,9 @@ public class BlackjackService {
 
 	static final String ACTION_START = "BLACKJACK_START";
 	static final String ACTION_PLAY = "BLACKJACK_ACTION";
+	static final String ACTION_TIMEOUT = "BLACKJACK_TIMEOUT";
+	/** 마지막 행동 뒤 이만큼 지나면 다음 상태 조회·새 판 시작·충전 때 판을 끝낸다. */
+	static final int IDLE_HOURS = 3;
 	static final String GAME_TYPE = "BLACKJACK";
 	static final int RULES_VERSION = 1;
 
@@ -90,9 +93,10 @@ public class BlackjackService {
 		this.mapper = mapper;
 	}
 
-	@Transactional(readOnly = true)
+	/** 오래 방치된 판을 먼저 끝내야 하므로 조회도 사용자 행을 잠근다. */
+	@Transactional
 	public StateResponse state(long userId) {
-		long balance = users.findBalance(userId).orElseThrow(ChipService::userNotFound);
+		long balance = closeIdleRound(userId, users.lockBalance(userId).orElseThrow(ChipService::userNotFound));
 		var seat = sessions.findOpenSeat(userId, GAME_TYPE);
 		if (seat.isEmpty()) {
 			return new StateResponse(balance, 0, null);
@@ -118,6 +122,7 @@ public class BlackjackService {
 		if (replayed.isPresent()) {
 			return replayed.get();
 		}
+		balance = closeIdleRound(userId, balance);
 
 		GameSessionRepository.Seat seat = sessions.findOpenSeat(userId, GAME_TYPE)
 				.orElseGet(() -> sessions.createSession(userId, GAME_TYPE));
@@ -222,6 +227,44 @@ public class BlackjackService {
 		RoundView response = view(request.requestId(), roundId, row.roundNo(), row.version() + 1, round, balance);
 		requests.complete(actionRequestId, response);
 		return response;
+	}
+
+	/**
+	 * 마지막 행동 뒤 {@link #IDLE_HOURS}시간이 지난 진행 중인 판을 보험 거절·남은 손 스탠드로 끝내고 평소처럼 정산한다.
+	 * 원금을 돌려주지 않고 스탠드로 끝내므로 나쁜 패를 받고 기다려서 이득을 볼 수 없다.
+	 * 사용자 행을 잠근 상태에서 호출하며, 정산 뒤 잔액을 돌려준다. 판 안의 행동(act)은 시간이 지났어도 그대로 처리한다.
+	 */
+	public long closeIdleRound(long userId, long balance) {
+		var seat = sessions.findOpenSeat(userId, GAME_TYPE);
+		if (seat.isEmpty()) {
+			return balance;
+		}
+		sessions.lockSession(seat.get().sessionId());
+		var idle = blackjack.idleRoundId(seat.get().sessionId(), IDLE_HOURS);
+		if (idle.isEmpty()) {
+			return balance;
+		}
+		long roundId = idle.get();
+		GameSessionRepository.Round row = sessions.lockRound(roundId).orElseThrow(BlackjackService::roundNotFound);
+		Stored stored = load(roundId);
+		BlackjackRound round = BlackjackRound.restore(stored.round());
+		CardStack shoe = new CardStack(stored.shoe());
+		while (round.phase() != BlackjackRound.Phase.SETTLED) {
+			if (round.phase() == BlackjackRound.Phase.INSURANCE) {
+				round.insure(false);
+			}
+			else {
+				round.stand(shoe);
+			}
+		}
+
+		UUID requestId = UUID.randomUUID();
+		long actionRequestId = requests.begin(userId, requestId, ACTION_TIMEOUT,
+				RequestHash.of(ACTION_TIMEOUT, "round=" + roundId));
+		blackjack.updateState(roundId, round.phase(), json(round, shoe));
+		balance = settle(userId, actionRequestId, roundId, round, balance);
+		requests.complete(actionRequestId, view(requestId, roundId, row.roundNo(), row.version() + 1, round, balance));
+		return balance;
 	}
 
 	private long debit(long userId, long actionRequestId, long roundId, long sessionPlayerId, String target,

@@ -319,6 +319,57 @@ class BlackjackIntegrationTest {
 	}
 
 	@Test
+	void roundIdleForThreeHoursIsStoodAndSettledOnState() {
+		long userId = newUser();
+		script("10 9 7 8");
+		RoundView round = blackjack.start(userId, start(100, 0));
+		idleFor(round.roundId(), "2 hours 59 minutes");
+		assertThat(blackjack.state(userId).round().phase()).isEqualTo(Phase.PLAYER_TURN);
+
+		idleFor(round.roundId(), "3 hours 1 minute");
+		RoundView closed = blackjack.state(userId).round();
+
+		assertThat(closed.phase()).isEqualTo(Phase.SETTLED);
+		assertThat(closed.version()).isEqualTo(1);
+		assertThat(closed.hands().get(0).outcome()).isEqualTo(HandOutcome.PUSH);
+		assertThat(balance(userId)).isEqualTo(10_000);
+		assertThat(betRows(userId)).containsExactly("HAND_1:100:SETTLED:PUSH:100");
+		assertThat(count("SELECT count(*) FROM action_requests WHERE user_id = ? AND action_type = 'BLACKJACK_TIMEOUT'",
+				userId)).isEqualTo(1);
+		assertThat(jdbc.sql("SELECT jsonb_array_length(state->'shoe') FROM blackjack_rounds WHERE round_id = ?")
+				.param(round.roundId()).query(Integer.class).single()).isZero();
+		// 이미 끝낸 판은 다시 정산하지 않는다.
+		blackjack.state(userId);
+		assertThat(balance(userId)).isEqualTo(10_000);
+	}
+
+	@Test
+	void idleInsuranceIsDeclinedAndTopUpIsUnblocked() {
+		long userId = newUser();
+		script("9 A 9 K");
+		RoundView round = blackjack.start(userId, start(200, 0));
+		setBalance(userId, 0);
+		idleFor(round.roundId(), "4 hours");
+
+		assertThat(chips.topUp(userId, UUID.randomUUID()).balanceAfter()).isEqualTo(10_000);
+		assertThat(betRows(userId)).containsExactly("HAND_1:200:SETTLED:LOSE:0");
+	}
+
+	@Test
+	void actionAfterIdleTimeIsStillPlayedNormally() {
+		long userId = newUser();
+		script("10 9 9 8");
+		RoundView round = blackjack.start(userId, start(100, 0));
+		idleFor(round.roundId(), "4 hours");
+
+		RoundView stood = blackjack.act(userId, round.roundId(), action(BlackjackAction.STAND, 0));
+
+		assertThat(stood.hands().get(0).outcome()).isEqualTo(HandOutcome.WIN);
+		assertThat(count("SELECT count(*) FROM action_requests WHERE user_id = ? AND action_type = 'BLACKJACK_TIMEOUT'",
+				userId)).isZero();
+	}
+
+	@Test
 	void otherUsersRoundIsNotFound() {
 		long owner = newUser();
 		long other = newUser();
@@ -427,6 +478,11 @@ class BlackjackIntegrationTest {
 
 	private void setBalance(long userId, long balance) {
 		jdbc.sql("UPDATE users SET chip_balance = ? WHERE id = ?").param(balance).param(userId).update();
+	}
+
+	private void idleFor(long roundId, String interval) {
+		jdbc.sql("UPDATE blackjack_rounds SET last_action_at = now() - CAST(? AS interval) WHERE round_id = ?")
+				.param(interval).param(roundId).update();
 	}
 
 	private long count(String sql, long userId) {

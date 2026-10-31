@@ -67,11 +67,27 @@ public class BlackjackRepository {
 	}
 
 	public void updateState(long roundId, BlackjackRound.Phase phase, String stateJson) {
-		jdbc.sql("UPDATE blackjack_rounds SET phase = :phase, state = CAST(:state AS jsonb) WHERE round_id = :roundId")
+		jdbc.sql("""
+				UPDATE blackjack_rounds SET phase = :phase, state = CAST(:state AS jsonb), last_action_at = now()
+				WHERE round_id = :roundId
+				""")
 				.param("roundId", roundId)
 				.param("phase", phase.name())
 				.param("state", stateJson)
 				.update();
+	}
+
+	/** 이 세션의 진행 중인 판 중 마지막 행동이 idleHours시간보다 오래된 판. */
+	public Optional<Long> idleRoundId(long sessionId, int idleHours) {
+		return jdbc.sql("""
+				SELECT r.id FROM game_rounds r JOIN blackjack_rounds b ON b.round_id = r.id
+				WHERE r.session_id = :sessionId AND r.status = 'IN_PROGRESS'
+					AND b.last_action_at < now() - make_interval(hours => :hours)
+				""")
+				.param("sessionId", sessionId)
+				.param("hours", idleHours)
+				.query(Long.class)
+				.optional();
 	}
 
 	public Optional<String> state(long roundId) {
