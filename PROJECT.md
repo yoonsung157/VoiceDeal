@@ -6,7 +6,7 @@
 
 새 세션은 이 요약부터 "미정 사항"까지 읽고 작업을 시작한다. 아래 설계 절은 작업에 필요한 부분만 찾아 읽는다(작성 원칙의 "토큰 절약 작업 방식" 참고).
 
-- 브랜치·원격: 작업 브랜치 `codex/baccarat-engine`(`codex/project-bootstrap`에서 분기, 미푸시), 비공개 GitHub `https://github.com/yoonsung157/VoiceDeal`(origin). `main` 브랜치는 아직 없다.
+- 브랜치·원격: 작업 브랜치 `codex/baccarat-engine`(`codex/project-bootstrap`에서 분기, 2026-10-31 origin에 푸시), 비공개 GitHub `https://github.com/yoonsung157/VoiceDeal`(origin). `main` 브랜치는 아직 없다.
 - 완료: 프로젝트 골격, 로컬 PostgreSQL 18.6(`%USERPROFILE%/.voicedeal/postgresql-18`, `scripts/local-db.ps1`), 승인 DB 스키마 `V1__create_core_schema.sql`과 제약 통합 테스트 12개, 바카라 순수 규칙·정산 엔진(`backend/.../baccarat`, 단위 테스트 40개).
 - 진행 중: 한국어 PTT 음성 시제품 — 구현·자동 테스트 완료, 실제 마이크 한국어 인식 시험만 남음.
 - 최근 변경: 바카라 점수·내추럴·세 번째 카드 규칙, 8덱 셔플, 정수 정산을 DB 없이 구현했다(2026-10-31).
