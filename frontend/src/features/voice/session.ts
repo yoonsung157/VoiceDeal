@@ -70,10 +70,12 @@ export class VoiceSession {
     } catch (error) { if (generation === this.generation) this.fail(error); }
   }
   cancel() {
+    const active = ['permission', 'recording', 'processing'].includes(this.state.phase);
     this.generation++;
     this.clearTimer();
     this.input?.cancel();
     this.input = undefined;
-    this.update({ phase: 'canceled', message: '취소했어요. 결과는 적용되지 않아요.' });
+    // 쉬는 중이면 취소할 것이 없으므로 지난 결과·안내를 그대로 둔다.
+    if (active) this.update({ phase: 'canceled', message: '취소했어요. 결과는 적용되지 않아요.' });
   }
 }

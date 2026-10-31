@@ -48,3 +48,10 @@ it('10초 녹음 제한과 처리 제한을 적용한다', async () => {
   await vi.advanceTimersByTimeAsync(10000); expect(f.last().phase).toBe('error');
   f.result.resolve({ source: 'mock', transcript: '늦음' }); await finishing; expect(f.last().phase).toBe('error');
 });
+it('쉬는 중에 취소하면 상태를 바꾸지 않는다', async () => {
+  const f = fixture(); f.session.cancel(); expect(f.states).toHaveLength(0);
+  await f.session.begin(() => f.input); const finishing = f.session.finish();
+  f.result.resolve({ source: 'mock', transcript: '시험' }); await finishing;
+  const count = f.states.length; f.session.cancel();
+  expect(f.states).toHaveLength(count); expect(f.last().phase).toBe('success');
+});
