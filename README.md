@@ -94,11 +94,11 @@ cd backend
 | `GET /api/blackjack/state` | 잔액, 마지막 판 번호, 가장 최근 판의 공개 상태(진행 중이면 이어서 진행) |
 | `POST /api/blackjack/rounds` `{requestId, stake, expectedRoundNo}` | 블랙잭 시작. 본 베팅 차감 후 카드를 나누고, 블랙잭이면 바로 정산 |
 | `POST /api/blackjack/rounds/{roundId}/actions` `{requestId, action, expectedVersion}` | `INSURE`·`DECLINE_INSURANCE`·`HIT`·`STAND`·`DOUBLE`·`SPLIT`. 보험·더블·스플릿은 추가 금액 차감 |
-| `GET /api/requests/{requestId}` | 처리된 요청의 저장된 결과. 404는 미처리 |
+| `GET /api/requests/{requestId}` | 처리된 요청의 저장된 결과. 같은 사용자의 요청이 처리 중이면 끝날 때까지 기다린 뒤 답한다. 404는 미처리 |
 
 `requestId`는 클라이언트가 만든 UUID입니다. 같은 ID로 같은 본문을 다시 보내면 저장된 결과를 받고, 다른 본문이면 409 `REQUEST_CONFLICT`입니다. 응답이 끊기면 새 ID로 재시도하지 말고 같은 ID로 다시 보내거나 조회합니다. `expectedRoundNo`는 클라이언트가 아는 마지막 판 번호(처음이면 0)이며, 다르면 409 `STALE_STATE`입니다.
 
-블랙잭 응답의 `version`은 행동마다 1씩 오르며 다음 행동에 `expectedVersion`으로 보냅니다. 다르면 409 `STALE_STATE`, 지금 할 수 없는 행동은 409 `ACTION_NOT_ALLOWED`, 끝난 판은 409 `ROUND_FINISHED`, 진행 중인 판이 있는데 새로 시작하면 409 `ROUND_IN_PROGRESS`입니다. 숨은 딜러 카드와 남은 카드는 응답에 넣지 않으며 `allowedActions`가 지금 가능한 행동입니다.
+블랙잭 응답의 `version`은 행동마다 1씩 오르며 다음 행동에 `expectedVersion`으로 보냅니다. 다르면 409 `STALE_STATE`, 지금 할 수 없는 행동은 409 `ACTION_NOT_ALLOWED`, 끝난 판은 409 `ROUND_FINISHED`, 진행 중인 판이 있는데 새로 시작하면 409 `ROUND_IN_PROGRESS`입니다. 숨은 딜러 카드와 남은 카드는 응답에 넣지 않으며 `allowedActions`가 지금 가능한 행동입니다. 마지막 행동 뒤 3시간이 지난 판은 다음 상태 조회·새 판 시작·충전 요청 때 보험 거절과 남은 손 스탠드로 끝나 평소처럼 정산됩니다(그 전에 온 행동은 그대로 처리).
 
 ## 검증
 
