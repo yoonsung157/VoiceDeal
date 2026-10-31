@@ -6,7 +6,7 @@
 
 새 세션은 이 요약부터 "미정 사항"까지 읽고 작업을 시작한다. 아래 설계 절은 작업에 필요한 부분만 찾아 읽는다(작성 원칙의 "토큰 절약 작업 방식" 참고).
 
-- 브랜치·원격: 작업 브랜치 `codex/baccarat-ui`(`codex/baccarat-api`에서 분기, 미푸시). `codex/baccarat-engine`·`codex/baccarat-api`는 2026-10-31 origin에 푸시. 비공개 GitHub `https://github.com/yoonsung157/VoiceDeal`(origin). `main` 브랜치는 아직 없다.
+- 브랜치·원격: 작업 브랜치 `codex/baccarat-ui`(`codex/baccarat-api`에서 분기, 2026-10-31 origin에 푸시). `codex/baccarat-engine`·`codex/baccarat-api`는 2026-10-31 origin에 푸시. 비공개 GitHub `https://github.com/yoonsung157/VoiceDeal`(origin). `main` 브랜치는 아직 없다.
 - 완료: 프로젝트 골격, 로컬 PostgreSQL 18.6(`%USERPROFILE%/.voicedeal/postgresql-18`, `scripts/local-db.ps1`), 승인 DB 스키마 `V1__create_core_schema.sql`과 제약 통합 테스트 12개, 바카라 순수 규칙·정산 엔진(단위 테스트 40개), 바카라 게임 시작 API·칩 트랜잭션(실제 PostgreSQL 통합 테스트 14개), 바카라 화면·버튼 베팅 흐름(Figma Cyber Neon 테마, Vitest 14개 추가).
 - 진행 중: 한국어 PTT 음성 시제품 — 구현·자동 테스트 완료, 실제 마이크 한국어 인식 시험만 남음.
 - 최근 변경: 브라우저에서 버튼으로 바카라 한 판(베팅 선택 → 시작 → 카드 순차 공개 → 정산)을 진행하는 화면을 만들고, 전체 프론트 색을 사용자 Figma 파일의 Cyber Neon 테마로 바꿨다(2026-10-31).
@@ -375,7 +375,7 @@ VoiceDeal/
 
 ### 2026-10-31
 
-- 다음 할 일 2번(이전 번호) 바카라 화면과 버튼 베팅 흐름을 완료했다. 시안 확인 후 착수했고, 작업 중 사용자 지시로 색을 Figma 파일의 Cyber Neon 테마(코드 레이어 `cyber_structure_1_cockpit.svg`의 색 값)로 맞췄다. 사용자가 앱 브라우저 패널에서 Figma에 직접 로그인했다. `codex/baccarat-ui` 브랜치, 미푸시.
+- 다음 할 일 2번(이전 번호) 바카라 화면과 버튼 베팅 흐름을 완료했다. 시안 확인 후 착수했고, 작업 중 사용자 지시로 색을 Figma 파일의 Cyber Neon 테마(코드 레이어 `cyber_structure_1_cockpit.svg`의 색 값)로 맞췄다. 사용자가 앱 브라우저 패널에서 Figma에 직접 로그인했다. `codex/baccarat-ui` 브랜치, 사용자 요청으로 origin에 푸시했다.
 - 브라우저 확인(dev 백엔드 8080 + Vite 5173): 사용자 생성 → 뱅커 1,000칩 시작 버튼 두 번 연속 클릭 → DB 거래가 초기 지급·차감 1회·지급 1회(10,950)만 기록, 처리된 미확정 요청을 넣고 새로고침 → 결과 복원, 처리되지 않은 요청으로 새로고침 → "처리되지 않았어요" 안내, DB에서 잔액 50으로 바꾼 뒤 시작 → 서버 잔액 부족 안내와 잔액 재조회, 무료 충전 → 10,050, 백엔드를 끈 상태에서 시작 → 재시도 후 "결과 다시 확인" → 백엔드 재시작 후 같은 요청 ID로 한 번만 처리(10,150). 1280px·337px 폭 배치 확인. 개발 DB에 시험 사용자 #2가 남아 있다.
 - 다음 할 일을 음성 실기기 시험, 음성 명령 해석·베팅 연결, 블랙잭 규칙 확정·순수 엔진의 3개로 갱신했다.
 
