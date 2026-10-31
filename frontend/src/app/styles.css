@@ -7,3 +7,32 @@ p { line-height: 1.7; }
 .status { color: #bacbc3; font-size: .9rem; }
 section { border: 1px solid #526258; border-radius: 16px; padding: 24px; margin-top: 40px; max-width: 360px; }
 span { color: #d5bb78; }
+.voice-panel { max-width: none; background: #172f29; }
+.voice-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.voice-heading h2 { margin: 4px 0 12px; }
+.eyebrow { font-size: .75rem; letter-spacing: .15em; color: #d5bb78; margin: 0; }
+.badge { font-size: .8rem; border: 1px solid #65735c; padding: 6px 10px; border-radius: 20px; }
+.field { display: grid; gap: 8px; max-width: 420px; }
+select, button { font: inherit; border-radius: 8px; padding: 12px; border: 1px solid #819489; }
+select { color: #f2eee3; background: #10231f; width: 100%; }
+.notice { color: #c9d9cf; padding: 12px; background: #10231f; border-radius: 8px; font-size: .9rem; }
+.consent { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0; line-height: 1.7; }
+.consent input { margin-top: 7px; }
+.voice-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.ptt { background: #dec68b; color: #162920; font-weight: 700; min-height: 64px; min-width: 190px; touch-action: none; user-select: none; }
+.ptt.recording { background: #f5a192; }
+.cancel { background: transparent; color: #f2eee3; }
+button:disabled, select:disabled { opacity: .5; cursor: not-allowed; }
+button:not(:disabled) { cursor: pointer; }
+:focus-visible { outline: 3px solid #e8cf8b; outline-offset: 4px; }
+.voice-help { color: #b8cbbf; font-size: .8rem; overflow-wrap: anywhere; }
+.voice-state { padding: 16px 0; }
+.voice-result { border-top: 1px solid #526258; padding-top: 20px; }
+.transcript { font-size: 1.4rem; overflow-wrap: anywhere; }
+.voice-panel .field { margin: 16px 0; }
+.voice-trials { border-top: 1px solid #526258; margin-top: 20px; padding-top: 12px; }
+.voice-trials h3 { margin: 0; }
+.voice-trials .cancel { padding: 8px 12px; }
+.voice-trials ol { padding-left: 24px; font-size: .9rem; overflow-wrap: anywhere; }
+.voice-trials li { margin: 6px 0; color: #f5a192; }
+.voice-trials li.match { color: #a8d8b9; }
