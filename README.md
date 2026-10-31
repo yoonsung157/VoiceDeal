@@ -1,6 +1,6 @@
 # VoiceDeal
 
-한국어 음성과 버튼으로 즐기는 가상 칩 카지노 웹 프로젝트. 현재는 서버·화면 골격이며 게임과 음성인식은 아직 구현하지 않았습니다.
+한국어 음성과 버튼으로 즐기는 가상 칩 카지노 웹 프로젝트. 현재 바카라 규칙·정산 엔진과 게임 시작·칩 트랜잭션 API(개발용 사용자 식별)가 구현되어 있습니다. 게임 화면과 음성 명령 연결은 아직 구현하지 않았습니다.
 
 설계, 작업 규칙, 다음 작업 3개는 [PROJECT.md](PROJECT.md)를 먼저 읽습니다.
 
@@ -72,7 +72,28 @@ cd backend
 ./mvnw.cmd spring-boot:run
 ```
 
-기본 프로필은 DB 연결을 요구합니다. `/actuator/health`는 DB를 포함한 상태 확인에 사용합니다. 업무 테이블 마이그레이션은 다음 작업에서 추가합니다. 원격 배포에서는 바인딩 주소를 `SERVER_ADDRESS` 등으로 별도 설정하고 인증·HTTPS를 구성해야 합니다.
+기본 프로필은 DB 연결을 요구합니다. `/actuator/health`는 DB를 포함한 상태 확인에 사용합니다. 실행 시 Flyway가 `V1__create_core_schema.sql`을 적용합니다. 원격 배포에서는 바인딩 주소를 `SERVER_ADDRESS` 등으로 별도 설정하고 인증·HTTPS를 구성해야 합니다.
+
+## 개발용 게임 API (dev 프로필)
+
+로그인 방식이 정해지기 전까지 `dev` 프로필에서만 `X-Dev-User-Id` 헤더로 사용자를 식별합니다. 인증이 아니므로 dev 외 환경에서 켜지 않습니다. 다른 프로필에서는 사용자 API가 모두 401을 반환합니다.
+
+```powershell
+./scripts/local-db.ps1 env
+cd backend
+./mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=dev'
+```
+
+| 메서드·경로 | 설명 |
+| --- | --- |
+| `POST /api/dev/users` `{nickname}` | 사용자 생성과 초기 10,000칩 지급 (dev 전용) |
+| `GET /api/chips/balance` | 잔액 |
+| `POST /api/chips/top-up` `{requestId}` | 잔액 100칩 미만·미정산 게임 없음일 때 10,000칩 충전 |
+| `GET /api/baccarat/state` | 잔액과 마지막 판 번호 |
+| `POST /api/baccarat/rounds` `{requestId, target, stake, expectedRoundNo}` | 베팅 접수부터 정산까지 한 번에 처리 |
+| `GET /api/requests/{requestId}` | 처리된 요청의 저장된 결과. 404는 미처리 |
+
+`requestId`는 클라이언트가 만든 UUID입니다. 같은 ID로 같은 본문을 다시 보내면 저장된 결과를 받고, 다른 본문이면 409 `REQUEST_CONFLICT`입니다. 응답이 끊기면 새 ID로 재시도하지 말고 같은 ID로 다시 보내거나 조회합니다. `expectedRoundNo`는 클라이언트가 아는 마지막 판 번호(처음이면 0)이며, 다르면 409 `STALE_STATE`입니다.
 
 ## 검증
 
@@ -91,7 +112,7 @@ cd backend
 
 ### DB 스키마·제약 통합 테스트
 
-`CoreSchemaMigrationTest`는 Flyway 마이그레이션을 실제 PostgreSQL에 적용하고 잔액·중복 요청·중복 지급 등의 제약을 확인합니다. 개발 DB `voicedeal`이 아닌 별도 `voicedeal_test` DB에 매번 임시 스키마를 만들고 끝나면 그 스키마만 삭제합니다. `TEST_DB_URL`이 없으면 건너뛰므로 DB 없이도 `verify`는 통과합니다.
+`CoreSchemaMigrationTest`는 Flyway 마이그레이션을 실제 PostgreSQL에 적용하고 잔액·중복 요청·중복 지급 등의 제약을 확인합니다. `BaccaratRoundIntegrationTest`는 dev 프로필 앱 전체를 같은 방식의 임시 스키마에 띄워 게임 시작·충전 트랜잭션, 재전송, 동시 요청, 롤백을 확인합니다. 개발 DB `voicedeal`이 아닌 별도 `voicedeal_test` DB에 매번 임시 스키마를 만들고 끝나면 그 스키마만 삭제합니다. `TEST_DB_URL`이 없으면 건너뛰므로 DB 없이도 `verify`는 통과합니다.
 
 ```powershell
 ./scripts/local-db.ps1 test-db

@@ -6,16 +6,16 @@
 
 새 세션은 이 요약부터 "미정 사항"까지 읽고 작업을 시작한다. 아래 설계 절은 작업에 필요한 부분만 찾아 읽는다(작성 원칙의 "토큰 절약 작업 방식" 참고).
 
-- 브랜치·원격: 작업 브랜치 `codex/baccarat-engine`(`codex/project-bootstrap`에서 분기, 2026-10-31 origin에 푸시), 비공개 GitHub `https://github.com/yoonsung157/VoiceDeal`(origin). `main` 브랜치는 아직 없다.
-- 완료: 프로젝트 골격, 로컬 PostgreSQL 18.6(`%USERPROFILE%/.voicedeal/postgresql-18`, `scripts/local-db.ps1`), 승인 DB 스키마 `V1__create_core_schema.sql`과 제약 통합 테스트 12개, 바카라 순수 규칙·정산 엔진(`backend/.../baccarat`, 단위 테스트 40개).
+- 브랜치·원격: 작업 브랜치 `codex/baccarat-api`(`codex/baccarat-engine`에서 분기, 미푸시). `codex/baccarat-engine`은 2026-10-31 origin에 푸시. 비공개 GitHub `https://github.com/yoonsung157/VoiceDeal`(origin). `main` 브랜치는 아직 없다.
+- 완료: 프로젝트 골격, 로컬 PostgreSQL 18.6(`%USERPROFILE%/.voicedeal/postgresql-18`, `scripts/local-db.ps1`), 승인 DB 스키마 `V1__create_core_schema.sql`과 제약 통합 테스트 12개, 바카라 순수 규칙·정산 엔진(단위 테스트 40개), 바카라 게임 시작 API·칩 트랜잭션(실제 PostgreSQL 통합 테스트 14개).
 - 진행 중: 한국어 PTT 음성 시제품 — 구현·자동 테스트 완료, 실제 마이크 한국어 인식 시험만 남음.
-- 최근 변경: 바카라 점수·내추럴·세 번째 카드 규칙, 8덱 셔플, 정수 정산을 DB 없이 구현했다(2026-10-31).
-- 작업 위치: 2026-10-31부터 `C:/Users/yoons/code/VoiceDeal`(OneDrive 밖)에 새로 클론해 작업한다. Java 21은 `.tools/jdk21`(Git 제외)에 있다.
+- 최근 변경: 사용자 생성·초기 지급, 무료 충전, 바카라 게임 시작(접수~정산 한 트랜잭션), 요청 ID 재전송·결과 조회 API를 dev 프로필 임시 사용자 식별(`X-Dev-User-Id`)로 구현했다(2026-10-31).
+- 작업 위치: 2026-10-31부터 `C:/Users/yoons/code/VoiceDeal`(OneDrive 밖)에 새로 클론해 작업한다. Java 21은 `.tools/jdk21`(Git 제외)에 있다. 이 PC의 로컬 DB는 2026-10-31에 새로 초기화했다(이전 PC의 DB와 별개).
 - 검증 명령: 프론트 `npm --prefix frontend run build`·`npm --prefix frontend test`, 백엔드 `local-db.ps1 start`·`test-env` 후 `backend/mvnw.cmd verify`(README 참고).
 
 ## 다음에 할 일 — 항상 3개 유지
 
-갱신일: 2026-10-31. 바카라 규칙·정산 엔진은 완료하여 진행 기록으로 옮겼다. 1번은 실제 음성 검증만 남았고 2·3번은 미착수이며, 파일 변경안을 먼저 확인받는다.
+갱신일: 2026-10-31. 바카라 규칙·정산 엔진과 게임 시작 API·칩 트랜잭션은 완료하여 진행 기록으로 옮겼다. 1번은 실제 음성 검증만 남았고 2·3번은 미착수이며, 파일 변경안을 먼저 확인받는다.
 
 ### 1. 한국어 PTT 음성 시제품 조기 검증
 
@@ -27,33 +27,34 @@
 - 완료 기준: 녹음·종료·권한 거부·취소·늦은 결과를 검증하고 실제 인식과 가짜 응답의 시험 결과를 구분한다. 무료 방식 채택 가능 여부 또는 추가 확인 사항을 제시한다.
 - 선행 조건: 파일 변경안 확인. 후보만 표시하고 칩은 변경하지 않는다. 미보유 기기는 미검증으로 기록하고 유료 STT는 비용 협의 후 사용한다.
 
-### 2. 바카라 게임 시작 API와 칩 트랜잭션 통합
-
-- 상태: 미착수.
-- 목적: 완료된 바카라 엔진(`com.voicedeal.baccarat`)과 V1 스키마를 연결해 베팅 접수·차감·결과·정산을 한 트랜잭션으로 처리한다.
-- 수행 내용: "바카라 트랜잭션 및 장애 처리" 절차대로 사용자 행 잠금 → 동일 요청 조회(같은 본문은 저장된 결과, 다른 본문은 충돌) → 세션·라운드 잠금 → 라운드·베팅·거래·결과·요청 기록 저장을 구현한다. 라운드마다 `ShuffledShoe.newShoe()`로 카드를 배분하고 `BaccaratSettlement`로 지급액을 계산한다. 가입 시 10,000칩 지급과 무료 충전도 같은 방식으로 기록한다.
-- 산출물: game/baccarat/chip 서비스·리포지터리·REST API, 실제 PostgreSQL 통합 테스트, 작성 과정 기록.
-- 완료 기준: 같은 요청 ID 재전송 시 한 번만 차감, 다른 본문은 충돌, 잔액 부족 시 무변경, 동시 요청에서 음수 잔액·중복 지급 없음, 롤백 시 전체 취소를 테스트로 확인한다.
-- 선행 조건: 파일 변경안 확인. 로그인 방식이 미정이므로 사용자 식별 방법(임시 개발용 등)을 먼저 확인받는다. 통합 테스트는 `local-db.ps1 test-db`·`test-env`를 사용한다. 새 클론 위치에서 로컬 DB 스크립트 동작을 먼저 확인한다.
-
-### 3. 바카라 화면과 버튼 베팅 흐름
+### 2. 바카라 화면과 버튼 베팅 흐름
 
 - 상태: 미착수(제안 단계, 범위는 착수 전 확인).
-- 목적: 2번 API를 사용해 버튼으로 베팅 선택 → 게임 시작 → 카드 공개 → 정산 결과 확인까지 브라우저에서 한 판을 완성한다.
-- 수행 내용: `frontend/src/features/baccarat`에 베팅 대상·금액(100 단위) 선택, 변경·취소, 시작 요청(요청 ID 생성·재전송), 응답 지연 시 상태 조회, HTML/CSS/SVG 카드 순차 공개, 잔액·결과 표시를 구현한다. 음성 명령 해석 연결은 이후 작업으로 둔다.
+- 목적: 완료된 게임 API(README "개발용 게임 API")를 사용해 버튼으로 베팅 선택 → 게임 시작 → 카드 공개 → 정산 결과 확인까지 브라우저에서 한 판을 완성한다.
+- 수행 내용: `frontend/src/features/baccarat`에 dev 사용자 생성·선택(`X-Dev-User-Id`), 베팅 대상·금액(100 단위) 선택, 변경·취소, 시작 요청(UUID 요청 ID 생성, 미확정 요청 ID를 보관해 같은 ID로 재전송·`GET /api/requests/{id}` 조회), `expectedRoundNo` 전달과 `STALE_STATE` 시 상태 재조회, HTML/CSS/SVG 카드 순차 공개, 잔액·결과 표시, 무료 충전 버튼을 구현한다. 음성 명령 연결은 3번에서 한다.
 - 산출물: 바카라 화면 컴포넌트·API 클라이언트·Vitest 테스트, 브라우저 확인 기록, 작성 과정 기록.
 - 완료 기준: 버튼만으로 한 판을 진행하고, 중복 클릭·응답 지연·잔액 부족·새로고침 후 결과 확인이 요구사항대로 동작함을 테스트와 브라우저에서 확인한다.
-- 선행 조건: 2번 완료와 파일 변경안 확인. 화면 구성은 착수 시 시안을 먼저 확인받는다.
+- 선행 조건: 파일 변경안 확인. 화면 구성은 착수 시 시안을 먼저 확인받는다. Vite 개발 서버의 `/api` 프록시는 8080을 가리키므로 백엔드를 dev 프로필 8080으로 실행한다.
+
+### 3. 한국어 음성 명령 해석과 바카라 베팅 연결
+
+- 상태: 미착수(제안 단계, 범위는 착수 전 확인).
+- 목적: PTT 인식 문장을 베팅 후보(대상·금액·시작)로 바꿔 화면의 베팅 선택에 반영하고, 버튼과 같은 게임 시작 API로 확정한다.
+- 수행 내용: 허용 명령·부정 표현·숫자 표기(천↔1000 등)를 처리하는 해석기를 순수 함수로 만들고, 모호하면 실행하지 않는다. 음성 시도 ID·라운드 번호·선택 변경 버전을 비교해 오래된 결과가 새 라운드나 마우스로 바꾼 선택에 적용되지 않게 한다. 인식 결과는 후보로만 표시하고 확인 후 시작한다.
+- 산출물: 명령 해석기와 테스트, 바카라 화면 연결, 시험 문장 목록 갱신, 작성 과정 기록.
+- 완료 기준: 시험 문장별 해석 결과와 모호·부정·범위 밖 명령 거부를 테스트로 확인하고, 오래된 음성 결과 무시를 검증한다.
+- 선행 조건: 2번 완료와 파일 변경안 확인. 1번 실제 인식 결과가 있으면 시험 문장에 반영한다.
 
 ## 미정 사항
 
 - 세 번째 게임
 - 음성인식 공급자·모델·리전, 지원 브라우저 및 무료 방식 검증 결과
-- 게임 트랜잭션(잠금 순서·중복 요청·교차 관계 검사) 통합 검증
+- 로그인 확정 후 `X-Dev-User-Id` 임시 식별 교체, 가입 요청의 중복 방지(현재 dev 사용자 생성은 요청 ID 없이 매번 새 사용자)
+- 재접속 시 마지막 라운드 결과 표시 방식(현재는 요청 ID 조회와 마지막 판 번호만 제공)
 - AWS의 구체적인 배포 서비스 구성 및 운영 PostgreSQL 버전
 - 로그인 및 게임 기록 기능의 구체적인 범위
 - 블랙잭 세부 규칙과 스플릿·더블다운·보험 지원 범위(추후 결정)
-- 동시성·중복 정산·DB 백업·복원 검증
+- DB 백업·복원 검증, 다중 서버·응답 유실 상황의 실제 장애 시험(동시 요청·중복 정산은 단일 서버 통합 테스트로 검증됨)
 - 이전 전 로컬 DB 복사본(`%LOCALAPPDATA%/Packages/OpenAI.Codex_2p2nqsd0c76g0/LocalCache/Local/VoiceDeal`)의 삭제 시점. 새 위치 사용에 문제가 없음을 확인한 뒤 사용자가 결정한다.
 - 상세 일정과 정확한 배포일
 
@@ -373,6 +374,11 @@ VoiceDeal/
 
 ### 2026-10-31
 
+- 다음 할 일 2번(이전 번호) 게임 시작 API와 칩 트랜잭션 통합을 완료했다. 사용자 식별은 사용자 확인 후 dev 프로필 임시 헤더 `X-Dev-User-Id` 방식으로 정했다. `codex/baccarat-api` 브랜치에서 작업했고 푸시하지 않았다.
+- 이 PC에 로컬 DB가 없어(이전 기록의 DB는 다른 PC) 사용자 승인 후 README 절차대로 PostgreSQL 18.6 ZIP을 받아 `init`·`verify`·`test-db`를 실행했다. 앱 도구 셸에서 `init`이 `pg_ctl start` 뒤 출력 대기로 멈춰 중단 후 다시 실행했고, 재실행은 기존 클러스터를 유지한 채 계정·DB 생성을 마쳤다(스크립트 변경 없음).
+- `mvnw verify` 67개 통과, 건너뜀 0(바카라 단위 40, skeleton 컨텍스트 1, DB 제약 통합 12, 게임 통합 14). 테스트 임시 스키마 잔여 0개. dev 프로필 jar를 8081로 실행해 사용자 생성 → 뱅커 1,000칩 승리 → 1,950칩 지급·잔액 10,950, 헤더 없음 401을 확인하고 종료했다. 이 확인으로 개발 DB `voicedeal`에 V1이 적용되었고 시험 사용자 1명(smoke)이 남아 있다.
+- 다음 할 일을 음성 실기기 시험, 바카라 화면·버튼 흐름, 음성 명령 해석·베팅 연결의 3개로 갱신했다.
+
 - 기존 작업 폴더(OneDrive 아래)가 동기화되지 않아 git·문서를 읽을 수 없었다. 사용자 승인 후 `C:/Users/yoons/code/VoiceDeal`에 `codex/project-bootstrap`을 새로 클론하고 `codex/baccarat-engine` 브랜치를 만들었다. Java 21(Temurin 21.0.13+9 공식 ZIP, SHA256 확인)을 Git 제외 `.tools/jdk21`에 두었고 시스템 Java·PATH는 바꾸지 않았다.
 - 다음 할 일 2번 바카라 규칙·정산 엔진을 완료했다. 점수·내추럴·세 번째 카드 표, 8덱 SecureRandom 셔플, 원금 포함 정수 정산과 베팅 금액 검증을 DB 없이 구현하고 단위 테스트 40개가 통과했다. 다음 할 일을 음성 실기기 시험, 게임 시작 API·칩 트랜잭션, 바카라 화면·버튼 흐름의 3개로 갱신했다.
 - 이번 `mvnw verify`에서 `TEST_DB_URL`을 지정하지 않아 DB 제약 통합 테스트 12개는 건너뛰었다(이번 변경은 DB와 무관). 새 클론 위치에서 `local-db.ps1`은 아직 실행하지 않았다.
@@ -450,6 +456,14 @@ YYYY-MM-DD — 작업명
 - 테스트 결과:
 - 남은 문제:
 ```
+
+### 2026-10-31 — 바카라 게임 시작 API와 칩 트랜잭션
+
+- 구현 목적: 바카라 엔진과 V1 스키마를 연결해 베팅 접수·차감·결과·정산과 초기 지급·무료 충전을 한 트랜잭션으로 처리하고, 재전송·동시 요청에도 칩이 한 번만 움직이게 한다.
+- 수정 파일: backend/src/main/java/com/voicedeal/common/(ApiException, ApiExceptionHandler, RequestHash, ActionRequestRepository, IdempotentRequests, RequestLookupController, CurrentUserProvider, DevHeaderUserProvider, NoAuthUserProvider), user/(UserRepository, UserService, DevUserController), chip/(ChipTransactionType, ChipTransactionRepository, ChipService, ChipController), game/GameSessionRepository, baccarat/(CardSourceFactory, BaccaratRepository, BaccaratRoundService, BaccaratController), backend/src/test/java/com/voicedeal/baccarat/BaccaratRoundIntegrationTest.java, README.md, PROJECT.md.
+- 구현 방법 및 선택 이유: Spring JDBC `JdbcClient`와 `@Transactional`로 SQL을 직접 써서 잠금(`SELECT ... FOR UPDATE`)과 순서를 코드에서 그대로 읽히게 했다. 게임 시작은 사용자 행 잠금 → 같은 요청 조회(작업 종류·본문 해시가 같으면 저장된 응답을 역직렬화해 반환, 다르면 409) → 열린 세션·좌석 조회/생성 → 세션 잠금 → `expectedRoundNo`와 마지막 판 번호 비교(다르면 409 STALE_STATE) → 잔액 검사 → 요청 행 선삽입(거래 FK용, 응답은 끝에서 채움) → 라운드 IN_PROGRESS·베팅 ACCEPTED·차감 거래 → 카드 배분·결과 저장 → 베팅 SETTLED·지급 거래(지급 0이면 거래 없음, 무승부 원금은 PUSH+SETTLEMENT) → 라운드 SETTLED·version+1 → 요청 응답 저장 순이다. 검증 실패는 아무 행도 만들지 않는다. 요청 해시는 작업 종류와 고정 순서 key=value(게임·대상·금액·기대 판 번호)의 SHA-256이다. 재전송은 버전 검사보다 먼저 처리해 성공한 요청을 오래된 버전으로 거절하지 않는다. 무료 충전은 같은 사용자 잠금 안에서 잔액 100 미만·ACCEPTED 베팅 없음을 검사한다. 사용자 생성은 사용자·SIGN_UP 요청·INITIAL_GRANT를 한 트랜잭션에 기록한다. 사용자 식별은 `CurrentUserProvider` 인터페이스로 분리하고 dev 프로필에서만 헤더 구현을 쓰며, 그 외 프로필은 401을 반환한다. DB 기능 빈은 `@Profile("!skeleton")`으로 DB 없는 skeleton 프로필에서 제외했다. 카드 공급은 `CardSourceFactory`로 감싸 통합 테스트에서 고정 카드·실패를 주입한다. 오류는 `{code, message}`로 400/401/404/409를 구분한다. 교차 관계(참여자·라운드 세션 일치, 거래·요청·베팅 사용자 일치)는 한 트랜잭션 안에서 같은 식별자로 행을 만들어 보장한다.
+- 테스트 결과: `BaccaratRoundIntegrationTest` 14개 통과(실제 PostgreSQL `voicedeal_test` 임시 스키마, dev 프로필 앱 전체): 가입 초기 지급·거래·요청 기록, 플레이어 승리 차감·지급 거래 순서와 잔액·베팅·라운드 버전·결과 카드 JSON·규칙 스냅샷, 뱅커 100칩 → 195칩, 미적중 시 지급 거래 없음, 무승부 PUSH 원금 반환과 타이 9배·판 번호 2, HTTP 재전송 시 같은 결과·차감 1회·다른 본문 409·요청 조회·미처리 404, 잔액 부족 시 무변경(요청·거래·라운드·세션 0), 기대 판 번호 불일치 409, 카드 배분 중 예외 시 전체 롤백, 같은 요청 8개 동시 → 결과 동일·차감 1회, 같은 상태의 다른 요청 8개 동시 → 1개만 성공·7개 STALE_STATE·세션 1개, 잔액 95칩 동시 충전 8개 → 1회만 지급(10,095), 충전 조건·재전송, 401·잘못된 금액·대상·닉네임 400·없는 사용자 404. 전체 `mvnw verify` 67개 통과, 건너뜀 0. dev 프로필 실행 HTTP 확인은 진행 기록 참조.
+- 남은 문제: `X-Dev-User-Id`는 인증이 아니며 로그인 확정 후 교체해야 한다. dev 사용자 생성은 요청 ID가 없어 재전송 시 사용자가 새로 생긴다. 다중 서버·실제 응답 유실·DB 복원 시험은 하지 않았다. 재접속 시 마지막 라운드 결과 조회는 요청 ID 조회로만 가능하다. 커밋은 칩·사용자 코드와 바카라 API로 나눴지만 두 기능을 함께 검증하는 통합 테스트는 바카라 API 커밋에 들어 있다.
 
 ### 2026-10-31 — 바카라 규칙 및 정산 엔진
 
