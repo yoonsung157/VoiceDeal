@@ -3,7 +3,8 @@ param(
     [string]$Action = 'status'
 )
 $ErrorActionPreference = 'Stop'
-$dbRoot = Join-Path $env:LOCALAPPDATA 'VoiceDeal/postgresql-18'
+# Outside AppData on purpose: MSIX-packaged apps (e.g. Codex) silently redirect AppData writes into their own package folder.
+$dbRoot = if ($env:VOICEDEAL_DB_ROOT) { $env:VOICEDEAL_DB_ROOT } else { Join-Path $env:USERPROFILE '.voicedeal/postgresql-18' }
 $bin = Join-Path $dbRoot 'runtime/pgsql/bin'
 $data = Join-Path $dbRoot 'data'
 $adminFile = Join-Path $dbRoot 'admin.credential.xml'

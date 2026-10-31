@@ -309,7 +309,7 @@ VoiceDeal/
 - 표준 바카라 규칙의 구현 및 테스트
 - 블랙잭 세부 규칙과 스플릿·더블다운·보험 지원 범위(추후 결정)
 - 동시성·중복 정산·DB 백업·복원 검증
-- 로컬 PostgreSQL 저장 위치: Codex 앱(MSIX)에서 초기화되어 실제 파일이 `%LOCALAPPDATA%/Packages/OpenAI.Codex_2p2nqsd0c76g0/LocalCache/Local/VoiceDeal`에 있다. 다른 셸에서는 `local-db.ps1`이 런타임을 찾지 못하며, Codex 앱 제거 시 함께 삭제될 수 있다. 이전 여부와 방법은 사용자 결정이 필요하다.
+- 이전 전 로컬 DB 복사본(`%LOCALAPPDATA%/Packages/OpenAI.Codex_2p2nqsd0c76g0/LocalCache/Local/VoiceDeal`)의 삭제 시점. 새 위치 사용에 문제가 없음을 확인한 뒤 사용자가 결정한다.
 - 상세 일정과 정확한 배포일
 
 ## 다음에 할 일 — 항상 3개 유지
@@ -403,6 +403,8 @@ VoiceDeal/
 - 승인 DB 설계를 Flyway `V1__create_core_schema.sql`로 구현했다. 설계에 명시되지 않은 거래 금액 부호, 베팅 상태·결과 관계, 라운드 시각, 요청 해시 형식, 닉네임 공백 금지는 사용자 확인 후 CHECK로 반영했다.
 - `local-db.ps1`에 `test-db`·`test-env`를 추가하고 별도 `voicedeal_test` DB의 임시 스키마에서 제약 통합 테스트 12개가 통과했다. 개발 DB에는 아직 V1을 적용하지 않았으며 다음 기본 프로필 실행 시 Flyway가 적용한다.
 - 로컬 PostgreSQL 파일이 Codex 앱 가상화 경로에 있음을 발견해 미정 사항에 기록했다. 이번 검증은 해당 셸에서만 `LOCALAPPDATA`를 그 경로로 지정해 수행했다.
+- 사용자 승인 후 로컬 DB를 `%USERPROFILE%/.voicedeal/postgresql-18`로 옮겼다. 정상 정지 후 robocopy로 data·runtime·자격증명·로그를 복사(설치 ZIP 제외, 실패 0건)하고, `local-db.ps1` 기본 위치를 변경(`VOICEDEAL_DB_ROOT`로 재지정 가능)했다.
+- 새 위치에서 `init`(기존 클러스터·비밀번호 유지, ACL은 현재 사용자·SYSTEM만), `verify` 통과. `pg_ctl status`가 새 데이터 경로를 표시하고 기존 `voicedeal`·`voicedeal_test` DB가 그대로 있다. `mvnw verify` 13개 통과(통합 테스트 12개 포함, 건너뜀 0). 기존 Codex 경로 복사본은 삭제하지 않고 정지 상태로 남겼다.
 
 ## 코드 작성 과정
 

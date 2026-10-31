@@ -8,7 +8,7 @@
 
 - Java 21, Maven Wrapper(별도 Maven 설치 불필요)
 - Node 24, npm (`frontend/package-lock.json` 사용)
-- PostgreSQL 18.6: Windows ZIP 배포판을 사용자 로컬 AppData에서 실행
+- PostgreSQL 18.6: Windows ZIP 배포판을 `%USERPROFILE%/.voicedeal`에서 실행
 - Java + Spring Boot 4.1.2 / Spring JDBC / Flyway
 - React + TypeScript + Vite / Vitest
 
@@ -35,12 +35,12 @@ cd backend
 
 ## 백엔드 — PostgreSQL 연결
 
-Windows PowerShell에서 다음 순서로 준비합니다. 저장 위치는 `%LOCALAPPDATA%/VoiceDeal/postgresql-18`이며 OneDrive 저장소 밖입니다. Windows 서비스 등록이나 시스템 PATH 변경은 하지 않습니다. 관리자 계정이 아니라 평소 개발하는 Windows 사용자 계정으로 실행합니다.
+Windows PowerShell에서 다음 순서로 준비합니다. 저장 위치는 `%USERPROFILE%/.voicedeal/postgresql-18`이며 OneDrive 저장소 밖입니다. 다른 위치를 쓰려면 환경변수 `VOICEDEAL_DB_ROOT`를 지정합니다. AppData는 사용하지 않습니다. Codex 같은 MSIX 패키지 앱에서 실행하면 AppData 쓰기가 앱 전용 폴더로 몰래 바뀌어, 다른 셸에서 DB를 찾지 못하고 앱 제거 시 함께 삭제될 수 있기 때문입니다. Windows 서비스 등록이나 시스템 PATH 변경은 하지 않습니다. 관리자 계정이 아니라 평소 개발하는 Windows 사용자 계정으로 실행합니다.
 
 최초 한 번, [PostgreSQL 공식 안내](https://www.postgresql.org/download/windows/)에 연결된 EDB ZIP을 받습니다. 기존 런타임이나 데이터가 있다면 아래 압축 해제를 다시 실행하지 않습니다. 버전 업그레이드는 별도 백업·호환성 확인 후 진행합니다.
 
 ```powershell
-$dbRoot = Join-Path $env:LOCALAPPDATA 'VoiceDeal/postgresql-18'
+$dbRoot = if ($env:VOICEDEAL_DB_ROOT) { $env:VOICEDEAL_DB_ROOT } else { Join-Path $env:USERPROFILE '.voicedeal/postgresql-18' }
 New-Item -ItemType Directory -Force $dbRoot | Out-Null
 Invoke-WebRequest 'https://get.enterprisedb.com/postgresql/postgresql-18.6-5-windows-x64-binaries.zip' -OutFile (Join-Path $dbRoot 'postgresql.zip')
 Expand-Archive -LiteralPath (Join-Path $dbRoot 'postgresql.zip') -DestinationPath (Join-Path $dbRoot 'runtime')
