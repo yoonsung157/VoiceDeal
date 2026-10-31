@@ -31,6 +31,11 @@ public class UserRepository {
 				.optional();
 	}
 
+	/** 같은 사용자의 진행 중인 쓰기 트랜잭션이 끝날 때까지 기다린다. 공유 잠금이라 조회끼리는 막지 않는다. */
+	public void awaitPendingWrites(long userId) {
+		jdbc.sql("SELECT id FROM users WHERE id = :id FOR SHARE").param("id", userId).query(Long.class).optional();
+	}
+
 	public Optional<Long> findBalance(long userId) {
 		return jdbc.sql("SELECT chip_balance FROM users WHERE id = :id")
 				.param("id", userId)

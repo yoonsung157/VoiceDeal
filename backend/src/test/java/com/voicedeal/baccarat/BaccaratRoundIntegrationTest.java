@@ -21,6 +21,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -242,6 +243,35 @@ class BaccaratRoundIntegrationTest {
 				.andExpect(jsonPath("$.response.roundId").value(Long.parseLong(jsonField(first, "roundId"))));
 		mvc.perform(get("/api/requests/" + UUID.randomUUID()).header(DevHeaderUserProvider.HEADER, userId))
 				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void lookupWaitsForRequestStillBeingProcessed() throws Exception {
+		long userId = newUser();
+		UUID requestId = UUID.randomUUID();
+		String url = System.getenv("TEST_DB_URL");
+		ExecutorService pool = Executors.newSingleThreadExecutor();
+		// 시작 요청이 사용자 행을 잠근 채 아직 커밋하지 않은 상황을 다른 연결로 재현한다.
+		try (Connection writer = DriverManager.getConnection(url + (url.contains("?") ? "&" : "?") + "currentSchema=" + SCHEMA,
+				System.getenv("TEST_DB_USER"), System.getenv("TEST_DB_PASSWORD"))) {
+			writer.setAutoCommit(false);
+			try (Statement statement = writer.createStatement()) {
+				statement.execute("SELECT id FROM users WHERE id = " + userId + " FOR UPDATE");
+			}
+			Future<Integer> lookup = pool.submit(() -> mvc.perform(get("/api/requests/" + requestId)
+					.header(DevHeaderUserProvider.HEADER, userId)).andReturn().getResponse().getStatus());
+			Thread.sleep(500);
+			assertThat(lookup.isDone()).isFalse();
+
+			try (Statement statement = writer.createStatement()) {
+				statement.execute("INSERT INTO action_requests (user_id, request_id, action_type, request_hash, response_body) "
+						+ "VALUES (" + userId + ", '" + requestId + "', 'BACCARAT_START', '" + "a".repeat(64) + "', '{}')");
+			}
+			writer.commit();
+			assertThat(lookup.get(10, TimeUnit.SECONDS)).isEqualTo(200);
+		} finally {
+			pool.shutdownNow();
+		}
 	}
 
 	@Test
