@@ -1,38 +1,58 @@
-:root { font-family: system-ui, sans-serif; color: #f2eee3; background: #10231f; }
-body { margin: 0; }
-main { max-width: 960px; margin: auto; padding: 64px 24px; }
-.brand { color: #d5bb78; letter-spacing: .2em; font-weight: 700; }
-h1 { font-size: clamp(2rem, 6vw, 4rem); line-height: 1.2; }
+/* Figma "Cyber Neon" 테마 색. 값은 Figma 코드 레이어(cyber_structure_1_cockpit.svg) 기준이다. */
+:root {
+  --bg: #08090d; --bg-grad-1: #0c1021; --bg-grad-2: #070912; --bg-grad-3: #040508;
+  --hud: #090d1c; --card-top: #0f162e; --card-bottom: #080c1a;
+  --panel: #070b16; --panel-deep: #060914; --well: #050710; --chip-box: #0c1226; --avatar: #141c36;
+  --cyan: #00f2fe; --cyan-2: #4facfe; --purple: #a855f7; --purple-light: #d8b4fe; --rose: #f43f5e;
+  --green: #10b981; --green-light: #34d399;
+  --text: #ffffff; --text-soft: #cbd5e1; --text-secondary: #94a3b8; --text-muted: #64748b; --on-cyan: #08090d;
+  --line: rgb(0 242 254 / .2); --line-strong: rgb(0 242 254 / .3); --glow: 0 0 20px rgb(0 242 254 / .5);
+  font-family: 'Pretendard', system-ui, sans-serif; color: var(--text);
+  background: linear-gradient(135deg, var(--bg-grad-1), var(--bg-grad-2) 50%, var(--bg-grad-3)) fixed var(--bg);
+}
+body { margin: 0; min-height: 100vh; }
+main { max-width: 1180px; margin: auto; padding: 48px 24px; }
+.brand { color: var(--cyan); letter-spacing: .2em; font-weight: 900; }
+h1 { font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.2; font-weight: 900; }
+h2, h3 { font-weight: 900; }
 p { line-height: 1.7; }
-.status { color: #bacbc3; font-size: .9rem; }
-section { border: 1px solid #526258; border-radius: 16px; padding: 24px; margin-top: 40px; max-width: 360px; }
-span { color: #d5bb78; }
-.voice-panel { max-width: none; background: #172f29; }
+.status { color: var(--text-secondary); font-size: .9rem; }
+.muted { color: var(--text-muted); }
+section { border: 1.5px solid var(--line-strong); border-radius: 24px; padding: 24px; margin-top: 32px;
+  background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); }
+.eyebrow { font-size: .72rem; letter-spacing: .15em; color: var(--cyan); margin: 0; font-weight: 800; }
+.label { font-size: .72rem; letter-spacing: .1em; color: var(--text-muted); font-weight: 700; margin: 20px 0 8px; }
+select, button, input { font: inherit; border-radius: 12px; padding: 12px; border: 1px solid var(--line-strong); }
+select, input { color: var(--text); background: var(--panel-deep); width: 100%; box-sizing: border-box; }
+button { color: var(--text); background: var(--panel); font-weight: 700; }
+button.primary { background: linear-gradient(135deg, var(--cyan), var(--cyan-2)); color: var(--on-cyan); border: none; font-weight: 900; min-height: 48px; padding: 12px 28px; box-shadow: var(--glow); }
+button.ghost, .cancel { background: transparent; color: var(--text-secondary); }
+button.link { background: none; border: none; padding: 0; color: var(--cyan); text-decoration: underline; font-weight: 600; }
+button:disabled, select:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+button:not(:disabled) { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+.field { display: grid; gap: 8px; max-width: 420px; color: var(--text-secondary); font-size: .9rem; }
+.message { color: var(--rose); }
+
+/* 음성 시험 패널 */
+.voice-panel { max-width: none; }
 .voice-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .voice-heading h2 { margin: 4px 0 12px; }
-.eyebrow { font-size: .75rem; letter-spacing: .15em; color: #d5bb78; margin: 0; }
-.badge { font-size: .8rem; border: 1px solid #65735c; padding: 6px 10px; border-radius: 20px; }
-.field { display: grid; gap: 8px; max-width: 420px; }
-select, button { font: inherit; border-radius: 8px; padding: 12px; border: 1px solid #819489; }
-select { color: #f2eee3; background: #10231f; width: 100%; }
-.notice { color: #c9d9cf; padding: 12px; background: #10231f; border-radius: 8px; font-size: .9rem; }
+.badge { font-size: .8rem; border: 1px solid rgb(168 85 247 / .5); background: rgb(168 85 247 / .2); color: var(--purple-light); padding: 6px 10px; border-radius: 20px; }
+.notice { color: var(--text-soft); padding: 12px; background: var(--panel-deep); border: 1px solid var(--line); border-radius: 12px; font-size: .9rem; }
 .consent { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0; line-height: 1.7; }
-.consent input { margin-top: 7px; }
+.consent input { margin-top: 7px; width: auto; }
 .voice-actions { display: flex; gap: 12px; flex-wrap: wrap; }
-.ptt { background: #dec68b; color: #162920; font-weight: 700; min-height: 64px; min-width: 190px; touch-action: none; user-select: none; }
-.ptt.recording { background: #f5a192; }
-.cancel { background: transparent; color: #f2eee3; }
-button:disabled, select:disabled { opacity: .5; cursor: not-allowed; }
-button:not(:disabled) { cursor: pointer; }
-:focus-visible { outline: 3px solid #e8cf8b; outline-offset: 4px; }
-.voice-help { color: #b8cbbf; font-size: .8rem; overflow-wrap: anywhere; }
+.ptt { background: linear-gradient(135deg, var(--cyan), var(--cyan-2)); color: var(--on-cyan); font-weight: 900; min-height: 64px; min-width: 190px; border: none; box-shadow: var(--glow); touch-action: none; user-select: none; }
+.ptt.recording { background: linear-gradient(135deg, #b122e6, #ff63de); color: #ffffff; }
+.voice-help { color: var(--text-muted); font-size: .8rem; overflow-wrap: anywhere; }
 .voice-state { padding: 16px 0; }
-.voice-result { border-top: 1px solid #526258; padding-top: 20px; }
+.voice-result { border-top: 1px solid var(--line); padding-top: 20px; }
 .transcript { font-size: 1.4rem; overflow-wrap: anywhere; }
 .voice-panel .field { margin: 16px 0; }
-.voice-trials { border-top: 1px solid #526258; margin-top: 20px; padding-top: 12px; }
+.voice-trials { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 12px; }
 .voice-trials h3 { margin: 0; }
 .voice-trials .cancel { padding: 8px 12px; }
 .voice-trials ol { padding-left: 24px; font-size: .9rem; overflow-wrap: anywhere; }
-.voice-trials li { margin: 6px 0; color: #f5a192; }
-.voice-trials li.match { color: #a8d8b9; }
+.voice-trials li { margin: 6px 0; color: var(--rose); }
+.voice-trials li.match { color: var(--green-light); }
