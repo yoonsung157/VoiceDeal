@@ -2,6 +2,7 @@ import type { Card } from '../../shared/api/client';
 import { cardFace, formatChips } from '../../shared/cards';
 import { DevUserGate } from '../../shared/DevUserGate';
 import type { Action, Hand, HandOutcome, RoundView } from './api';
+import { BlackjackVoice } from './BlackjackVoice';
 import { actionCost } from './flow';
 import { useBlackjack } from './useBlackjack';
 import type { TablePhase } from './useBlackjack';
@@ -125,5 +126,7 @@ export function BlackjackTable() {
             {phase === 'sending' || phase === 'retrying' ? '진행 중…' : round ? '새 판 시작' : '카드 받기'}</button>}
       <span role="status" className="table-status">{game.message || status}</span>
     </div>
+
+    <BlackjackVoice game={game} />
   </section>;
 }
