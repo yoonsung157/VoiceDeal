@@ -29,4 +29,3 @@ export function blockReason(bet: BetSelection, balance: number): string | null {
 }
 
 export const SIDE_LABELS: Record<Side, string> = { PLAYER: '플레이어', BANKER: '뱅커', TIE: '타이' };
-export const formatChips = (n: number) => n.toLocaleString('ko-KR');

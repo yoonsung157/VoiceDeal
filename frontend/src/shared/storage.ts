@@ -1,4 +1,4 @@
-import type { Storage } from './roundFlow';
+export interface Storage { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void }
 
 // 사생활 보호 모드 등에서 localStorage 접근이 실패해도 게임은 계속되게 한다.
 export const browserStorage: Storage = {

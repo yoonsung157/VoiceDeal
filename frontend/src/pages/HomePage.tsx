@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ROUTE_HREF } from '../app/routes';
-import { ApiError, getBalance } from '../features/baccarat/api';
-import { formatChips } from '../features/baccarat/betting';
-import { readDevUserId } from '../features/baccarat/browserStorage';
+import { ApiError, getBalance } from '../shared/api/client';
+import { formatChips } from '../shared/cards';
+import { readDevUserId } from '../shared/storage';
 
 type Wallet = { kind: 'loading' } | { kind: 'none' } | { kind: 'ready'; userId: number; balance: number } | { kind: 'error' };
 

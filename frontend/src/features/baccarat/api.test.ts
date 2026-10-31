@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { ApiError, UncertainError, isRoundResult, lookupRound, startRound } from './api';
+import { ApiError, UncertainError } from '../../shared/api/client';
+import { isRoundResult, lookupRound, startRound } from './api';
 import { revealOrder } from './cards';
 
 afterEach(() => vi.unstubAllGlobals());

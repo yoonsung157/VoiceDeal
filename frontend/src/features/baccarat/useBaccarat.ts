@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, createDevUser, getState, lookupRound, startRound, topUp } from './api';
+import { ApiError, createDevUser, topUp } from '../../shared/api/client';
+import { DEV_USER_KEY, browserStorage, readDevUserId } from '../../shared/storage';
+import { getState, lookupRound, startRound } from './api';
 import type { RoundResult, Side, TableState } from './api';
 import { EMPTY_BET, addStake, blockReason, clearStake, selectTarget } from './betting';
-import { DEV_USER_KEY, browserStorage, readDevUserId } from './browserStorage';
 import { revealOrder } from './cards';
 import { applyCommand, isStale } from './voiceCommand';
 import type { VoiceCommand, VoiceTicket } from './voiceCommand';

@@ -1,8 +1,9 @@
 import { expect, it, vi } from 'vitest';
-import { ApiError, UncertainError } from './api';
+import { ApiError, UncertainError } from '../../shared/api/client';
+import type { Storage } from '../../shared/storage';
 import type { RoundResult } from './api';
 import { pendingKey, playRound, recoverPending } from './roundFlow';
-import type { FlowDeps, PendingRound, Storage } from './roundFlow';
+import type { FlowDeps, PendingRound } from './roundFlow';
 
 const card = { suit: 'SPADES', rank: 'NINE' };
 const result: RoundResult = {

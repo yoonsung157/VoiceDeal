@@ -1,10 +1,11 @@
-import { ApiError, UncertainError, lookupRound, startRound } from './api';
+import { ApiError, UncertainError } from '../../shared/api/client';
+import type { Storage } from '../../shared/storage';
+import { lookupRound, startRound } from './api';
 import type { RoundResult, StartRequest } from './api';
 
 /** 결과가 확정되지 않은 시작 요청. 새로고침 후에도 같은 요청 ID로 결과를 찾기 위해 저장한다. */
 export interface PendingRound { userId: number; request: StartRequest }
 
-export interface Storage { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void }
 export interface FlowDeps {
   start: typeof startRound; lookup: typeof lookupRound; storage: Storage;
   wait: (ms: number) => Promise<void>; timeoutMs: number; retryDelaysMs: number[];
