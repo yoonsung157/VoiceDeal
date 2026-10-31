@@ -126,3 +126,48 @@ button:not(:disabled) { cursor: pointer; }
 .voice-typed { display: flex; gap: 8px; margin-top: 12px; }
 .voice-typed .cancel { padding: 8px 14px; }
 .voice-typed .cancel { white-space: nowrap; flex-shrink: 0; }
+
+/* 공통 머리글과 로비 */
+a { color: var(--cyan); }
+a.brand { text-decoration: none; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.topbar .brand, .topbar .status { margin: 0; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: var(--text-muted); vertical-align: middle; }
+.dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+.back-link { display: inline-block; margin-top: 24px; color: var(--text-secondary); text-decoration: none; font-weight: 700; }
+.back-link:hover { color: var(--cyan); }
+.back-link + section { margin-top: 12px; }
+a.button { display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; text-decoration: none; }
+a.button.primary { background: linear-gradient(135deg, var(--cyan), var(--cyan-2)); color: var(--on-cyan); font-weight: 900; min-height: 48px; padding: 12px 28px; box-shadow: var(--glow); }
+
+.hero { border: none; background: none; padding: 40px 0 8px; }
+.hero h1 { margin: 12px 0 8px; }
+.accent { background: linear-gradient(135deg, var(--cyan), var(--cyan-2) 50%, var(--purple)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero-lead { color: var(--text-secondary); max-width: 560px; }
+.hero-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 24px; }
+.wallet { display: flex; align-items: center; gap: 12px; min-height: 48px; box-sizing: border-box; background: var(--chip-box); border: 1px solid rgb(0 242 254 / .4); border-radius: 12px; padding: 8px 16px; }
+.wallet p { margin: 0; }
+.wallet .amount { color: var(--cyan); font-weight: 900; }
+.wallet .label { margin: 0; }
+
+.lobby-section h2 { margin: 4px 0 20px; }
+.game-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.game-card { display: flex; flex-direction: column; gap: 4px; padding: 20px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--panel); color: var(--text); text-decoration: none; transition: border-color .2s, box-shadow .2s, transform .2s; }
+.game-card h3 { margin: 0; font-size: 1.4rem; }
+.game-card p { margin: 0; color: var(--text-secondary); }
+.game-card .game-en { font-size: .72rem; letter-spacing: .15em; font-weight: 800; color: var(--cyan); }
+.game-card .game-meta { margin-top: auto; padding-top: 12px; font-size: .8rem; color: var(--text-muted); }
+.game-cta { color: var(--cyan); font-weight: 900; margin-top: 8px; }
+a.game-card:hover, a.game-card:focus-visible { border-color: var(--cyan); box-shadow: var(--glow); transform: translateY(-2px); }
+.game-blackjack .game-en { color: var(--purple); }
+.game-card.soon { opacity: .6; }
+.game-card.soon .game-en { color: var(--text-muted); }
+
+.steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.steps li { display: flex; gap: 12px; padding: 16px; border-radius: 12px; background: var(--panel-deep); border: 1px solid var(--line); }
+.steps h3 { margin: 0 0 4px; font-size: 1rem; }
+.steps p { margin: 0; color: var(--text-secondary); font-size: .9rem; }
+.step-no { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgb(0 242 254 / .15); color: var(--cyan); border: 1px solid var(--line-strong); }
+.lobby-footer { margin-top: 24px; text-align: right; font-size: .85rem; }
+.lobby-footer a { color: var(--text-muted); }
+@media (prefers-reduced-motion: reduce) { .game-card { transition: none; } a.game-card:hover { transform: none; } }

@@ -64,7 +64,10 @@ export const getState = (userId: number, signal?: AbortSignal) => call('/api/bac
 export const startRound = (userId: number, request: StartRequest, signal?: AbortSignal) =>
   call('/api/baccarat/rounds', json('POST', request, signal), isRoundResult, userId);
 
-export const topUp = (userId: number, requestId: string) => call('/api/chips/top-up', json('POST', { requestId }),
+export const getBalance = (userId: number, signal?: AbortSignal) => call('/api/chips/balance', { signal },
+  (b): b is { balance: number } => isObject(b) && isNumber(b.balance), userId);
+
+export const topUp =(userId: number, requestId: string) => call('/api/chips/top-up', json('POST', { requestId }),
   (b): b is { balanceAfter: number } => isObject(b) && isNumber(b.balanceAfter), userId);
 
 /** 처리된 요청의 저장된 결과. 아직 처리되지 않았으면 null. */

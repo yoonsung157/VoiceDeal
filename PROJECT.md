@@ -7,9 +7,9 @@
 새 세션은 이 요약부터 "미정 사항"까지 읽고 작업을 시작한다. 아래 설계 절은 작업에 필요한 부분만 찾아 읽는다(작성 원칙의 "토큰 절약 작업 방식" 참고).
 
 - 브랜치·원격: 기준 브랜치 `main`(2026-10-31 `codex/baccarat-ui` 시점에서 생성, origin에 푸시). 새 작업은 `main`에서 `codex/` 브랜치를 만들어 진행하고 검증 후 `main`에 합친다("커밋 및 브랜치 규칙" 참고). 합친 작업 브랜치는 정리했다(2026-10-31). origin의 `codex/project-bootstrap`만 GitHub 기본 브랜치라 남겨 두었다. 비공개 GitHub `https://github.com/yoonsung157/VoiceDeal`(origin). GitHub 기본 브랜치는 아직 `codex/project-bootstrap`이며 `main`으로 바꾸는 설정은 사용자가 한다.
-- 완료: 프로젝트 골격, 로컬 PostgreSQL 18.6(`%USERPROFILE%/.voicedeal/postgresql-18`, `scripts/local-db.ps1`), 승인 DB 스키마 `V1__create_core_schema.sql`과 제약 통합 테스트 12개, 바카라 순수 규칙·정산 엔진(단위 테스트 40개), 바카라 게임 시작 API·칩 트랜잭션(실제 PostgreSQL 통합 테스트 14개), 바카라 화면·버튼 베팅 흐름(Figma Cyber Neon 테마, Vitest 14개 추가), 한국어 음성 명령 해석과 바카라 베팅 연결(Vitest 44개 추가, 2026-10-31 `main`에 합침).
+- 완료: 프로젝트 골격, 로컬 PostgreSQL 18.6(`%USERPROFILE%/.voicedeal/postgresql-18`, `scripts/local-db.ps1`), 승인 DB 스키마 `V1__create_core_schema.sql`과 제약 통합 테스트 12개, 바카라 순수 규칙·정산 엔진(단위 테스트 40개), 바카라 게임 시작 API·칩 트랜잭션(실제 PostgreSQL 통합 테스트 14개), 바카라 화면·버튼 베팅 흐름(Figma Cyber Neon 테마, Vitest 14개 추가), 한국어 음성 명령 해석과 바카라 베팅 연결(Vitest 44개 추가), 메인화면(로비)과 해시 경로(`#/`·`#/baccarat`·`#/voice-lab`).
 - 진행 중: 한국어 PTT 음성 시제품 — 구현·자동 테스트 완료, 실제 마이크 한국어 인식 시험만 남음.
-- 최근 변경: 바카라 테이블에 음성 베팅(VOICE BET)을 붙였다. 인식 문장을 순수 함수 해석기(`frontend/src/features/baccarat/voiceCommand.ts`)로 대상·금액·시작·취소로 바꿔 선택에 바로 반영하고, 시작은 확인 버튼을 거친다. 누른 순간의 판 번호·선택 버전과 다르면 결과를 버린다. `codex/voice-betting`에서 작업해 `main`에 fast-forward로 합치고 origin에 푸시했다(2026-10-31).
+- 최근 변경: 메인화면(로비)을 만들었다. 한 화면에 모여 있던 바카라·음성 시험을 `frontend/src/pages/`의 로비·바카라·음성 시험실 페이지로 나누고, 라우터 라이브러리 없이 주소 해시로 전환한다(`frontend/src/app/routes.ts`). 로비는 소개, 개발용 사용자 잔액, 게임 카드(바카라 플레이·블랙잭 준비 중·세 번째 미정), 음성 베팅 방법을 보여 준다. Figma에는 로비 시안이 없어 사용자 확인 후 Cyber Neon 변수로 새로 구성했다(2026-10-31).
 - 디자인 기준: 프론트 색은 Figma `https://www.figma.com/design/XuRns38cZ3eJ1r00q3O6JQ`의 Cyber Neon 테마와 같게 유지한다(구조는 달라도 됨). 색 값은 `frontend/src/app/styles.css` 상단 변수에 있다.
 - 작업 위치: 2026-10-31부터 `C:/Users/yoons/code/VoiceDeal`(OneDrive 밖)에 새로 클론해 작업한다. Java 21은 `.tools/jdk21`(Git 제외)에 있다. 이 PC의 로컬 DB는 2026-10-31에 새로 초기화했다(이전 PC의 DB와 별개).
 - 검증 명령: 프론트 `npm --prefix frontend run build`·`npm --prefix frontend test`, 백엔드 `local-db.ps1 start`·`test-env` 후 `backend/mvnw.cmd verify`(README 참고).
@@ -377,6 +377,8 @@ VoiceDeal/
 
 ### 2026-10-31
 
+- 사용자 요청으로 메인화면(로비)을 구성했다. 사용자 결정: Figma 로비 시안이 없어 초안대로 진행, 음성 시험 패널은 별도 페이지(`#/voice-lab`, 로비 하단 개발용 링크), 로비에 개발용 사용자 잔액 표시. `codex/home-screen`에서 작업해 `main`에 합치고 브랜치를 정리했다(푸시 안 함). 앱 브라우저 패널(dev 백엔드 + 로컬 DB)에서 로비 잔액 11,000칩 표시, 로비 → 바카라 이동과 뒤로가기, `#/voice-lab`, 모르는 주소 → 로비, 375px 폭에서 가로 스크롤 없음(scrollWidth 375)을 확인했다.
+
 - `main`(d7b97a6)을 origin에 푸시했다. 사용자 결정으로 `main`에 합친 작업 브랜치는 앞으로 묻지 않고 정리하기로 하고, 로컬 `codex/baccarat-api`·`codex/baccarat-engine`·`codex/baccarat-ui`·`codex/project-bootstrap`·`codex/voice-betting`과 origin의 `codex/baccarat-*` 3개를 삭제했다. origin `codex/project-bootstrap`은 GitHub 기본 브랜치라 기본 브랜치를 `main`으로 바꾼 뒤 지운다.
 
 - 사용자 요청으로 `codex/voice-betting`을 `main`에 fast-forward로 합쳤다. 합치기 전 프론트 build·Vitest 76개, 백엔드 `test-env` 후 `mvnw verify` 67개(건너뜀 0) 통과. `main`과 작업 브랜치 푸시는 하지 않았고, 합친 작업 브랜치 정리는 사용자 확인 후 한다.
@@ -471,6 +473,14 @@ YYYY-MM-DD — 작업명
 - 테스트 결과:
 - 남은 문제:
 ```
+
+### 2026-10-31 — 메인화면(로비)과 화면 경로
+
+- 구현 목적: 첫 화면에서 서비스 소개·잔액·게임 선택·음성 사용법을 보여 주고, 바카라와 음성 시험을 각자의 화면으로 나눈다.
+- 수정 파일: frontend/src/app/(routes.ts 신규, routes.test.ts 신규, App.tsx, styles.css), frontend/src/pages/(HomePage.tsx, BaccaratPage.tsx, VoiceLabPage.tsx 신규), frontend/src/features/baccarat/api.ts, PROJECT.md.
+- 구현 방법 및 선택 이유: 화면이 셋뿐이라 라우터 패키지를 넣지 않고 `location.hash`를 읽는 `parseRoute`·`useRoute`를 만들었다. 해시 방식은 배포 서버의 경로 재작성 설정 없이도 새로고침·뒤로가기가 동작한다. 모르는 주소는 로비로 보낸다. `App`은 공통 머리글(브랜드 링크·서버 상태 점)과 경로별 페이지만 그린다. 로비 잔액은 저장된 개발용 사용자 ID로 `GET /api/chips/balance`(`api.ts`의 `getBalance` 추가)를 불러 보여 주고, 사용자가 없거나 서버에 없으면 바카라에서 만들도록 안내한다. 바카라 화면 로직은 바꾸지 않았다. 게임 카드는 플레이 가능한 바카라만 링크이고, 블랙잭·세 번째 게임은 비활성 카드다. 스타일은 기존 Cyber Neon 변수만 썼고, 움직임 줄이기 설정에서는 카드 이동 효과를 끈다.
+- 테스트 결과: 타입 검사·프로덕션 빌드 통과, Vitest 9개 파일 86개 통과(새 10개: 경로 해석 — 빈 주소·슬래시 유무·쿼리·모르는 경로·대소문자). 브라우저 확인은 진행 기록 참조. 백엔드는 바뀌지 않아 `mvnw verify`는 이번에 실행하지 않았다(미실행, 직전 67개 통과).
+- 남은 문제: 로비 잔액은 로비에 들어올 때 한 번만 불러온다. 개발용 사용자 생성은 여전히 바카라 화면에만 있다. 로그인 확정 후 로비의 사용자 표시를 바꿔야 한다.
 
 ### 2026-10-31 — 한국어 음성 명령 해석과 바카라 베팅 연결
 
