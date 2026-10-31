@@ -1,0 +1,9 @@
+:root { font-family: system-ui, sans-serif; color: #f2eee3; background: #10231f; }
+body { margin: 0; }
+main { max-width: 960px; margin: auto; padding: 64px 24px; }
+.brand { color: #d5bb78; letter-spacing: .2em; font-weight: 700; }
+h1 { font-size: clamp(2rem, 6vw, 4rem); line-height: 1.2; }
+p { line-height: 1.7; }
+.status { color: #bacbc3; font-size: .9rem; }
+section { border: 1px solid #526258; border-radius: 16px; padding: 24px; margin-top: 40px; max-width: 360px; }
+span { color: #d5bb78; }
