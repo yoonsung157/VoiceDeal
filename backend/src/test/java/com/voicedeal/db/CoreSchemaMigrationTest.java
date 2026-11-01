@@ -41,7 +41,7 @@ class CoreSchemaMigrationTest {
 
 	@BeforeAll
 	void migrate() {
-		assertThat(flyway().migrate().migrationsExecuted).isEqualTo(3);
+		assertThat(flyway().migrate().migrationsExecuted).isEqualTo(4);
 	}
 
 	@AfterAll
@@ -70,7 +70,7 @@ class CoreSchemaMigrationTest {
 	void rerunAppliesNothing() {
 		assertThat(flyway().migrate().migrationsExecuted).isZero();
 		// applied() also lists Flyway's own schema-creation marker, so check the version instead.
-		assertThat(flyway().info().current().getVersion().getVersion()).isEqualTo("3");
+		assertThat(flyway().info().current().getVersion().getVersion()).isEqualTo("4");
 		assertThat(flyway().info().pending()).isEmpty();
 	}
 
@@ -256,7 +256,82 @@ class CoreSchemaMigrationTest {
 				"blackjack_rounds_pkey");
 	}
 
+	@Test
+	void sevenPokerBetGrowsWithManyPotDebitsAndOneReturn() throws SQLException {
+		long userId = insertUser(10_000);
+		long playerId = insertPlayer(insertPokerRoom(userId), userId, 1);
+		long roundId = insertRound(sessionOf(playerId));
+		// 올인·수수료로 100 단위가 아니어도 되고 10,000을 넘을 수 있다.
+		long bet = insertBet(roundId, playerId, "SEVEN_POKER", 12_345);
+		assertRejected(() -> insertBet(roundId, playerId, "SEVEN_POKER", 100), "bets_round_player_target");
+		assertRejected("UPDATE bets SET stake_amount = 99 WHERE id = " + bet, "bets_stake_amount");
+
+		long ante = insertRequest(userId, UUID.randomUUID());
+		long half = insertRequest(userId, UUID.randomUUID());
+		insertTransaction(userId, ante, bet, "POT_DEBIT", -100, 9_900);
+		insertTransaction(userId, half, bet, "POT_DEBIT", -300, 9_600);
+		assertRejected(() -> insertTransaction(userId, half, bet, "POT_DEBIT", -300, 9_300),
+				"chip_transactions_request_type_bet");
+		assertRejected(() -> insertTransaction(userId, insertRequest(userId, UUID.randomUUID()), bet, "POT_DEBIT", 100,
+				9_700), "chip_transactions_amount_sign");
+
+		long settle = insertRequest(userId, UUID.randomUUID());
+		insertTransaction(userId, settle, bet, "POT_RETURN", 200, 9_800);
+		insertTransaction(userId, settle, bet, "SETTLEMENT", 380, 10_180);
+		assertRejected(() -> insertTransaction(userId, insertRequest(userId, UUID.randomUUID()), bet, "POT_RETURN", 100,
+				10_280), "chip_transactions_single_pot_return");
+		assertRejected(() -> insertTransaction(userId, insertRequest(userId, UUID.randomUUID()), null, "POT_DEBIT", -100,
+				10_080), "chip_transactions_bet_required");
+	}
+
+	@Test
+	void enforcesSevenPokerRoomSeatAndRoundState() throws SQLException {
+		long userId = insertUser(10_000);
+		long sessionId = queryId("INSERT INTO game_sessions (game_type, status) VALUES ('SEVEN_POKER', 'OPEN') RETURNING id");
+		assertRejected("INSERT INTO seven_poker_rooms (session_id, name, host_user_id) VALUES (" + sessionId + ", '  ', "
+				+ userId + ")", "seven_poker_rooms_name_not_blank");
+		assertRejected("INSERT INTO game_sessions (game_type, status) VALUES ('ROULETTE', 'OPEN')", "game_sessions_game_type");
+		long playerId = insertPlayer(insertPokerRoom(userId), userId, 1);
+		execute("INSERT INTO seven_poker_seats (session_player_id) VALUES (" + playerId + ")");
+		assertThat(queryId("SELECT count(*) FROM seven_poker_seats WHERE NOT leave_after_hand AND away_since IS NULL"))
+				.isEqualTo(1);
+
+		long roundId = insertRound(sessionOf(playerId));
+		assertRejected("INSERT INTO seven_poker_rounds (round_id, phase, state) VALUES (" + roundId + ", 'BETTING', '{}')",
+				"seven_poker_rounds_deadline");
+		assertRejected("INSERT INTO seven_poker_rounds (round_id, phase, state, deadline_at) VALUES (" + roundId
+				+ ", 'SHOWDOWN', '{}', now())", "seven_poker_rounds_phase");
+		assertRejected("INSERT INTO seven_poker_rounds (round_id, phase, state, deadline_at) VALUES (" + roundId
+				+ ", 'CHOICE', '[]', now())", "seven_poker_rounds_state_object");
+		execute("INSERT INTO seven_poker_rounds (round_id, phase, state, deadline_at) VALUES (" + roundId
+				+ ", 'CHOICE', '{}', now())");
+		assertRejected("UPDATE seven_poker_rounds SET phase = 'SETTLED' WHERE round_id = " + roundId,
+				"seven_poker_rounds_deadline");
+		execute("UPDATE seven_poker_rounds SET phase = 'SETTLED', deadline_at = NULL WHERE round_id = " + roundId);
+	}
+
+	@Test
+	void enforcesSevenPokerPotShape() throws SQLException {
+		long userId = insertUser(10_000);
+		long playerId = insertPlayer(insertPokerRoom(userId), userId, 1);
+		long roundId = insertRound(sessionOf(playerId));
+		String insert = "INSERT INTO seven_poker_pots (round_id, pot_no, amount, fee, winner_player_id) VALUES (" + roundId + ", ";
+		execute(insert + "1, 3000, 150, " + playerId + ")");
+		assertRejected(insert + "1, 900, 45, " + playerId + ")", "seven_poker_pots_pkey");
+		assertRejected(insert + "0, 900, 45, " + playerId + ")", "seven_poker_pots_pot_no_positive");
+		assertRejected(insert + "2, 0, 0, " + playerId + ")", "seven_poker_pots_amount_positive");
+		assertRejected(insert + "2, 900, 901, " + playerId + ")", "seven_poker_pots_fee_range");
+		assertRejected(insert + "2, 900, -1, " + playerId + ")", "seven_poker_pots_fee_range");
+	}
+
 	// Fixtures
+
+	private long insertPokerRoom(long hostUserId) throws SQLException {
+		long sessionId = queryId("INSERT INTO game_sessions (game_type, status) VALUES ('SEVEN_POKER', 'OPEN') RETURNING id");
+		execute("INSERT INTO seven_poker_rooms (session_id, name, host_user_id) VALUES (" + sessionId + ", '초보방', "
+				+ hostUserId + ")");
+		return sessionId;
+	}
 
 	private long insertUser(long balance) throws SQLException {
 		return queryId("INSERT INTO users (nickname, chip_balance) VALUES ('tester', " + balance + ") RETURNING id");
