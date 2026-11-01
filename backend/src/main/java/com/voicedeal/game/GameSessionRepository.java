@@ -6,6 +6,8 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import com.voicedeal.common.ApiException;
+
 /** 게임 공통 세션·참여자·라운드. 초기에는 세션당 한 명(좌석 1)만 둔다. */
 @Repository
 @Profile("!skeleton")
@@ -120,6 +122,16 @@ public class GameSessionRepository {
 				""")
 				.param("id", roundId)
 				.update();
+	}
+
+	/**
+	 * 세븐 포커 방에 앉아 있는 동안에는 다른 게임을 시작할 수 없다. 포커 판의 칩은 앉은 사람의 잔액에서 바로 나가므로,
+	 * 판 사이에 다른 게임을 시작해 두면 다음 판 도중 잔액이 엔진과 어긋날 수 있기 때문이다.
+	 */
+	public void requireNotSeatedInSevenPoker(long userId) {
+		if (findOpenSeat(userId, "SEVEN_POKER").isPresent()) {
+			throw ApiException.conflict("SEATED_IN_SEVEN_POKER", "세븐 포커 방에 앉아 있는 동안에는 다른 게임을 시작할 수 없습니다.");
+		}
 	}
 
 	/** 접수됐지만 정산되지 않은 베팅이 있으면 무료 충전을 막는다. */

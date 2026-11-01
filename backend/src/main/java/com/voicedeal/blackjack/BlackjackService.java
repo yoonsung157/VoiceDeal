@@ -122,6 +122,7 @@ public class BlackjackService {
 		if (replayed.isPresent()) {
 			return replayed.get();
 		}
+		sessions.requireNotSeatedInSevenPoker(userId);
 		balance = closeIdleRound(userId, balance);
 
 		GameSessionRepository.Seat seat = sessions.findOpenSeat(userId, GAME_TYPE)

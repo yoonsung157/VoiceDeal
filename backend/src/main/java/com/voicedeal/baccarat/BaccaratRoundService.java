@@ -97,6 +97,7 @@ public class BaccaratRoundService {
 		if (replayed.isPresent()) {
 			return replayed.get();
 		}
+		sessions.requireNotSeatedInSevenPoker(userId);
 
 		// 2. 새 요청: 세션 잠금 후 상태 버전·잔액 검증. 실패하면 아무것도 바꾸지 않는다.
 		GameSessionRepository.Seat seat = sessions.findOpenSeat(userId, GAME_TYPE)
