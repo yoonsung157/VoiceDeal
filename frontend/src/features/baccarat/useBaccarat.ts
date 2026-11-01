@@ -3,8 +3,9 @@ import { ApiError, createDevUser, topUp } from '../../shared/api/client';
 import { DEV_USER_KEY, browserStorage, readDevUserId } from '../../shared/storage';
 import { getState, lookupRound, startRound } from './api';
 import type { RoundResult, Side, TableState } from './api';
-import { EMPTY_BET, addStake, blockReason, clearStake, selectTarget } from './betting';
+import { EMPTY_BET, addStake, blockReason, clearStake, removeStake, selectTarget } from './betting';
 import { revealOrder } from './cards';
+import { chipStack } from './chips';
 import { applyCommand, isStale } from './voiceCommand';
 import type { VoiceCommand, VoiceTicket } from './voiceCommand';
 import { playRound, recoverPending } from './roundFlow';
@@ -155,7 +156,28 @@ export function useBaccarat() {
 
   const isEditable = (p: TablePhase) => !BUSY.includes(p) && p !== 'uncertain';
   const editable = isEditable(phase) && Boolean(table);
-  const changeBet = (next: (b: typeof bet) => typeof bet) => { betVersion.current++; setBet(next); };
+  // 칩을 눌러 실제로 더해진 금액(한도에 걸려 일부만 더해졌으면 그만큼). 되돌리기는 마지막 것부터 뺀다.
+  const added = useRef<number[]>([]);
+  const changeBet = (next: (b: typeof bet) => typeof bet, keepAdded = false) => {
+    if (!keepAdded) added.current = [];
+    betVersion.current++; setBet(next);
+  };
+  /** 칩 하나를 더한다. 한도나 잔액 때문에 더할 수 없으면 false. */
+  const add = (amount: number) => {
+    if (!editable || !table || !bet.target) return false;
+    const next = addStake(bet, amount, table.balance);
+    if (next.stake === bet.stake) { setMessage('베팅은 최대 10,000칩, 잔액 안에서만 걸 수 있어요.'); return false; }
+    added.current.push(next.stake - bet.stake);
+    setMessage('');
+    changeBet(() => next, true);
+    return true;
+  };
+  /** 마지막에 올린 칩을 뺀다. 음성으로 정한 금액이면 더미 맨 위 칩을 뺀다. */
+  const undo = () => {
+    if (!editable) return;
+    const last = added.current.pop() ?? chipStack(bet.stake).at(-1);
+    if (last) changeBet((b) => removeStake(b, last), true);
+  };
   const voiceTicket = (): VoiceTicket => ({ roundNo: latest.current.table?.lastRoundNo ?? -1, version: betVersion.current });
 
   const applyVoice = (command: VoiceCommand, ticket: VoiceTicket): VoiceOutcome => {
@@ -180,8 +202,8 @@ export function useBaccarat() {
 
   return {
     userId, table, bet, phase, result, revealed, message, history, editable,
-    pick: (side: Side) => editable && changeBet((b) => selectTarget(b, side)),
-    add: (amount: number) => editable && table && changeBet((b) => addStake(b, amount, table.balance)),
+    pick: (side: Side) => editable && changeBet((b) => selectTarget(b, side), true),
+    add, undo,
     reset: () => editable && changeBet(clearStake),
     start, retry, charge, createUser, voiceTicket, applyVoice, confirmVoiceStart,
     switchUser: () => { generation.current++; clearTimers(); browserStorage.remove(DEV_USER_KEY); setUserId(null); setTable(null); setResult(null); setPhase('needUser'); setMessage(''); },

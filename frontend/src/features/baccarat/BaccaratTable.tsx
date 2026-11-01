@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import type { Card } from '../../shared/api/client';
 import { cardFace, formatChips } from '../../shared/cards';
 import { DevUserGate } from '../../shared/DevUserGate';
@@ -5,6 +6,8 @@ import type { Side } from './api';
 import { SIDE_LABELS, TOP_UP_BELOW } from './betting';
 import { revealOrder } from './cards';
 import { BaccaratVoice } from './BaccaratVoice';
+import { Chip, ChipRack } from './ChipRack';
+import { chipStack } from './chips';
 import { RaccoonDealer } from './RaccoonDealer';
 import { useBaccarat } from './useBaccarat';
 import type { TablePhase } from './useBaccarat';
@@ -12,7 +15,6 @@ import type { TablePhase } from './useBaccarat';
 const SIDES: { side: Side; payout: string }[] = [
   { side: 'PLAYER', payout: '2.00x' }, { side: 'TIE', payout: '9.00x' }, { side: 'BANKER', payout: '1.95x' },
 ];
-const CHIPS = [100, 1000, 5000];
 const STATUS: Partial<Record<TablePhase, string>> = {
   loading: '테이블 정보를 불러오는 중', starting: '베팅 접수 중', retrying: '응답이 늦어 같은 요청으로 다시 확인하는 중',
   revealing: '카드 공개 중', offline: '서버에 연결할 수 없어요',
@@ -20,14 +22,20 @@ const STATUS: Partial<Record<TablePhase, string>> = {
 const OUTCOME: Record<string, string> = { WIN: '적중', LOSE: '미적중', PUSH: '무승부 · 원금 반환' };
 
 /** 베팅 자리. 누르면 이 자리를 베팅 대상으로 고른다. */
-function BetZone({ side, payout, selected, stake, winner, disabled, onPick }: {
+function BetZone({ side, payout, selected, stake, winner, disabled, onPick, stackRef }: {
   side: Side; payout: string; selected: boolean; stake: number; winner: boolean; disabled: boolean; onPick: () => void;
+  stackRef: (el: HTMLElement | null) => void;
 }) {
+  const stack = selected ? chipStack(stake) : [];
   return <button type="button" role="radio" aria-checked={selected} aria-label={`${SIDE_LABELS[side]} ${payout}`}
     className={`bet-zone zone-${side.toLowerCase()}${selected ? ' selected' : ''}${winner ? ' winner' : ''}`}
     disabled={disabled} onClick={onPick}>
     <span className="zone-name">{side}</span><b>{payout}</b><small>{SIDE_LABELS[side]}</small>
-    {selected && stake > 0 && <span className="zone-stake">{formatChips(stake)}칩</span>}
+    {/* 맨 위 칩은 금액이 바뀔 때마다 새로 그려 날아온 칩이 내려앉는 연출을 한다. */}
+    <span className="chip-stack" ref={stackRef}>
+      {stack.map((value, i) => <Chip key={i === stack.length - 1 ? `top-${stake}` : i} value={value} mini />)}
+    </span>
+    {stake > 0 && selected && <span className="zone-stake">{formatChips(stake)}칩</span>}
   </button>;
 }
 
@@ -51,6 +59,7 @@ function Hand({ title, side, cards, score, shown, winner }: {
 
 export function BaccaratTable() {
   const game = useBaccarat();
+  const stacks = useRef<Partial<Record<Side, HTMLElement | null>>>({});
   if (game.phase === 'needUser') return <section className="baccarat"><DevUserGate onCreate={(n) => void game.createUser(n)} message={game.message} /></section>;
 
   const { table, bet, result, phase } = game;
@@ -83,7 +92,8 @@ export function BaccaratTable() {
         <Hand title="BANKER" side="banker" cards={result?.bankerCards ?? []} shown={shown}
           score={finished ? result.bankerScore : null} winner={wins('BANKER')} />
         {SIDES.map(({ side, payout }) => <BetZone key={side} side={side} payout={payout} selected={bet.target === side}
-          stake={bet.stake} winner={wins(side)} disabled={!game.editable} onPick={() => game.pick(side)} />)}
+          stake={bet.stake} winner={wins(side)} disabled={!game.editable} onPick={() => game.pick(side)}
+          stackRef={(el) => { stacks.current[side] = el; }} />)}
       </div>
     </div>
 
@@ -92,10 +102,13 @@ export function BaccaratTable() {
       {result.payout > 0 && <> · {formatChips(result.payout)}칩 지급</>}
     </p>}
 
-    <p className="label">BET AMOUNT · <b className="stake">{formatChips(bet.stake)}칩</b> <span className="muted">(100~10,000)</span></p>
-    <div className="chips">
-      {CHIPS.map((amount) => <button key={amount} type="button" disabled={!game.editable} onClick={() => game.add(amount)}>+{formatChips(amount)}</button>)}
-      <button type="button" className="ghost" disabled={!game.editable} onClick={game.reset}>초기화</button>
+    <p className="label">CHIPS · <b className="stake">{formatChips(bet.stake)}칩</b> <span className="muted">
+      {bet.target ? `${SIDE_LABELS[bet.target]}에 걸기 (100~10,000)` : '베팅할 곳을 먼저 골라 주세요'}</span></p>
+    <div className="chip-rack">
+      <ChipRack disabled={!game.editable || !bet.target} onAdd={game.add}
+        target={() => (bet.target && stacks.current[bet.target]) || null} />
+      <button type="button" className="ghost" disabled={!game.editable || bet.stake === 0} onClick={game.undo}>되돌리기</button>
+      <button type="button" className="ghost" disabled={!game.editable || bet.stake === 0} onClick={game.reset}>초기화</button>
     </div>
 
     <div className="table-actions">

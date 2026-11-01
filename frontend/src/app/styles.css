@@ -6,7 +6,8 @@
   --cyan: #00f2fe; --cyan-2: #4facfe; --purple: #a855f7; --purple-light: #d8b4fe; --rose: #f43f5e;
   --green: #10b981; --green-light: #34d399;
   --text: #ffffff; --text-soft: #cbd5e1; --text-secondary: #94a3b8; --text-muted: #64748b; --on-cyan: #08090d;
-  --raccoon-fur: #8b93a7; --raccoon-light: #dfe4ee; --raccoon-dark: #262b3b; --raccoon-mask: #0d1020;
+  --chip-100: #e2e8f0; --chip-500: #e11d48; --chip-1000: #2563eb; --chip-5000: #9333ea;
+  --raccoon-fur:#8b93a7; --raccoon-light: #dfe4ee; --raccoon-dark: #262b3b; --raccoon-mask: #0d1020;
   --line: rgb(0 242 254 / .2); --line-strong: rgb(0 242 254 / .3); --glow: 0 0 20px rgb(0 242 254 / .5);
   font-family: 'Pretendard', system-ui, sans-serif; color: var(--text);
   background: linear-gradient(135deg, var(--bg-grad-1), var(--bg-grad-2) 50%, var(--bg-grad-3)) fixed var(--bg);
@@ -118,6 +119,33 @@ button:not(:disabled) { cursor: pointer; }
   .bet-zone small { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .dealer.dealing svg { animation: none; } .bet-zone { transition: none; } }
+
+/* 바카라 칩: 금액마다 색이 다르다 */
+.chip { --chip: var(--chip-100); --chip-edge: #94a3b8; --chip-ink: #0f162e;
+  width: 48px; height: 48px; border-radius: 50%; box-sizing: border-box; display: grid; place-items: center; flex: none;
+  font-size: .78rem; font-weight: 900; color: var(--chip-ink);
+  background: radial-gradient(circle, var(--chip) 0 50%, var(--chip-edge) 51% 55%, transparent 56%),
+    repeating-conic-gradient(var(--chip) 0 22.5deg, var(--chip-edge) 22.5deg 45deg);
+  border: 2px solid var(--chip); box-shadow: 0 2px 6px rgb(0 0 0 / .5), 0 0 12px color-mix(in srgb, var(--chip) 55%, transparent); }
+.chip-500 { --chip: var(--chip-500); --chip-edge: #ffffff; --chip-ink: #ffffff; }
+.chip-1000 { --chip: var(--chip-1000); --chip-edge: #ffffff; --chip-ink: #ffffff; }
+.chip-5000 { --chip: var(--chip-5000); --chip-edge: #ffffff; --chip-ink: #ffffff; }
+.chip.mini { width: 30px; height: 30px; border-width: 1.5px; box-shadow: 0 2px 3px rgb(0 0 0 / .6); }
+.chip-stack { display: flex; flex-direction: column-reverse; align-items: center; margin-top: 4px; }
+.bet-zone.selected .chip-stack { min-height: 30px; }
+.chip-stack .chip + .chip { margin-bottom: -24px; }
+.chip-stack .chip:last-child { animation: chip-land .18s ease-out .32s backwards; }
+@keyframes chip-land { from { opacity: 0; transform: translateY(-10px) scale(1.15); } }
+.chip-rack { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.chip-button { padding: 0; border: none; border-radius: 50%; background: none; transition: transform .15s; }
+.chip-button:not(:disabled):hover { transform: translateY(-3px); }
+.chip-rack .ghost { padding: 8px 14px; }
+.chip-flight { position: fixed; z-index: 50; pointer-events: none; animation: chip-fly .34s cubic-bezier(.3, .7, .4, 1) forwards; }
+@keyframes chip-fly {
+  60% { transform: translate(calc(var(--dx) * .6), calc(var(--dy) * .6 - 40px)) scale(1.1); }
+  to { transform: translate(var(--dx), var(--dy)) scale(.65); }
+}
+@media (prefers-reduced-motion: reduce) { .chip-stack .chip:last-child { animation: none; } .chip-button { transition: none; } }
 .stake { color: var(--cyan); font-size: .95rem; letter-spacing: 0; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .chips button { padding: 8px 14px; }

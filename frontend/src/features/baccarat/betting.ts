@@ -17,7 +17,9 @@ export function addStake(bet: BetSelection, amount: number, balance: number): Be
   return { ...bet, stake: Math.max(0, Math.min(limit, bet.stake + amount)) };
 }
 
-export const clearStake = (bet: BetSelection): BetSelection => ({ ...bet, stake: 0 });
+export const removeStake = (bet: BetSelection, amount: number): BetSelection => ({ ...bet, stake: Math.max(0, bet.stake - amount) });
+
+export const clearStake =(bet: BetSelection): BetSelection => ({ ...bet, stake: 0 });
 
 /** 시작할 수 없는 이유. 시작 가능하면 null. */
 export function blockReason(bet: BetSelection, balance: number): string | null {
