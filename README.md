@@ -1,6 +1,6 @@
 # VoiceDeal
 
-한국어 음성과 버튼으로 즐기는 가상 칩 카지노 웹 프로젝트. 현재 바카라(버튼·한국어 음성 베팅)와 블랙잭(버튼·한국어 음성 진행) 화면, 각 게임의 규칙·정산 엔진과 칩 트랜잭션 API(개발용 사용자 식별)가 구현되어 있습니다. 화면 색은 Figma Cyber Neon 테마를 따릅니다.
+한국어 음성과 버튼으로 즐기는 가상 칩 카지노 웹 프로젝트. 현재 바카라(버튼·한국어 음성 베팅)와 블랙잭(버튼·한국어 음성 진행) 화면, 각 게임의 규칙·정산 엔진과 칩 트랜잭션 API(개발용 사용자 식별), 세븐 포커 멀티플레이 방·판 API(화면은 아직 없음)가 구현되어 있습니다. 화면 색은 Figma Cyber Neon 테마를 따릅니다.
 
 설계, 작업 규칙, 다음 작업 3개는 [PROJECT.md](PROJECT.md)를 먼저 읽습니다.
 
@@ -94,11 +94,19 @@ cd backend
 | `GET /api/blackjack/state` | 잔액, 마지막 판 번호, 가장 최근 판의 공개 상태(진행 중이면 이어서 진행) |
 | `POST /api/blackjack/rounds` `{requestId, stake, expectedRoundNo}` | 블랙잭 시작. 본 베팅 차감 후 카드를 나누고, 블랙잭이면 바로 정산 |
 | `POST /api/blackjack/rounds/{roundId}/actions` `{requestId, action, expectedVersion}` | `INSURE`·`DECLINE_INSURANCE`·`HIT`·`STAND`·`DOUBLE`·`SPLIT`. 보험·더블·스플릿은 추가 금액 차감 |
+| `GET /api/seven-poker/rooms` | 열린 세븐 포커 방 목록과 내가 앉은 방(`myRoomId`) |
+| `POST /api/seven-poker/rooms` `{requestId, name}` | 방 만들기(만든 사람이 1번 좌석·방장). 잔액 1,000칩 이상, 다른 방·진행 중인 게임 없음 |
+| `GET /api/seven-poker/rooms/{roomId}` | 방 상태: 좌석, 최근 판(내 숨은 카드만 포함), 내 차례면 `myActions`(행동별 낼 칩), 차례 마감 `deadlineAt` |
+| `POST /api/seven-poker/rooms/{roomId}/join` · `/leave` · `/start` `{requestId}` | 앉기(최대 4명) · 일어나기(판 도중이면 자기 차례에 다이 후 판이 끝나면) · 방장의 판 시작 |
+| `POST /api/seven-poker/rounds/{roundId}/choice` `{requestId, discard, open}` | 처음 4장(0~3) 중 버릴 카드·공개할 카드 |
+| `POST /api/seven-poker/rounds/{roundId}/actions` `{requestId, action, expectedVersion}` | `CHECK`·`BBING`·`CALL`·`DDADANG`·`QUARTER`·`HALF`·`FULL`·`DIE` |
 | `GET /api/requests/{requestId}` | 처리된 요청의 저장된 결과. 같은 사용자의 요청이 처리 중이면 끝날 때까지 기다린 뒤 답한다. 404는 미처리 |
 
 `requestId`는 클라이언트가 만든 UUID입니다. 같은 ID로 같은 본문을 다시 보내면 저장된 결과를 받고, 다른 본문이면 409 `REQUEST_CONFLICT`입니다. 응답이 끊기면 새 ID로 재시도하지 말고 같은 ID로 다시 보내거나 조회합니다. `expectedRoundNo`는 클라이언트가 아는 마지막 판 번호(처음이면 0)이며, 다르면 409 `STALE_STATE`입니다.
 
 블랙잭 응답의 `version`은 행동마다 1씩 오르며 다음 행동에 `expectedVersion`으로 보냅니다. 다르면 409 `STALE_STATE`, 지금 할 수 없는 행동은 409 `ACTION_NOT_ALLOWED`, 끝난 판은 409 `ROUND_FINISHED`, 진행 중인 판이 있는데 새로 시작하면 409 `ROUND_IN_PROGRESS`입니다. 숨은 딜러 카드와 남은 카드는 응답에 넣지 않으며 `allowedActions`가 지금 가능한 행동입니다. 마지막 행동 뒤 3시간이 지난 판은 다음 상태 조회·새 판 시작·충전 요청 때 보험 거절과 남은 손 스탠드로 끝나 평소처럼 정산됩니다(그 전에 온 행동은 그대로 처리).
+
+세븐 포커는 방에 2명 이상 앉으면 방장이 첫 판을 시작하고, 이후에는 판이 끝나고 5초 뒤 서버가 다음 판을 자동으로 시작합니다. 앤티·베팅 칩은 잔액에서 바로 빠지고, 정산 때 팟마다 5% 수수료를 뗀 금액이 들어옵니다. 베팅 20초·초이스 15초가 지나면 서버가 체크(안 되면 다이)·자동 초이스로 처리하며, 시간 초과된 사람은 판이 끝난 뒤 자리 비움이 되고 다음 판 전까지 방을 다시 조회하지 않으면 자리에서 일어납니다. 방에 앉아 있는 동안에는 다른 게임을 시작할 수 없습니다(409 `SEATED_IN_SEVEN_POKER`). 다른 사람의 행동은 지금은 방 상태 조회로 받습니다(WebSocket 알림은 다음 작업).
 
 ## 검증
 
