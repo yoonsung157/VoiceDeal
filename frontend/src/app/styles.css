@@ -6,6 +6,7 @@
   --cyan: #00f2fe; --cyan-2: #4facfe; --purple: #a855f7; --purple-light: #d8b4fe; --rose: #f43f5e;
   --green: #10b981; --green-light: #34d399;
   --text: #ffffff; --text-soft: #cbd5e1; --text-secondary: #94a3b8; --text-muted: #64748b; --on-cyan: #08090d;
+  --raccoon-fur: #8b93a7; --raccoon-light: #dfe4ee; --raccoon-dark: #262b3b; --raccoon-mask: #0d1020;
   --line: rgb(0 242 254 / .2); --line-strong: rgb(0 242 254 / .3); --glow: 0 0 20px rgb(0 242 254 / .5);
   font-family: 'Pretendard', system-ui, sans-serif; color: var(--text);
   background: linear-gradient(135deg, var(--bg-grad-1), var(--bg-grad-2) 50%, var(--bg-grad-3)) fixed var(--bg);
@@ -65,17 +66,58 @@ button:not(:disabled) { cursor: pointer; }
 .outcome-win { color: var(--green-light); }
 .outcome-lose { color: var(--text-secondary); }
 .outcome-push { color: var(--purple-light); }
-.targets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.target { display: grid; gap: 2px; padding: 12px 8px; background: var(--panel); }
-.target span { font-size: .72rem; letter-spacing: .1em; font-weight: 800; }
-.target b { font-size: 1.1rem; font-weight: 900; color: var(--text); }
-.target small { color: var(--text-secondary); font-weight: 500; }
-.target-player span { color: var(--cyan); }
-.target-banker span { color: var(--rose); }
-.target-tie span { color: var(--purple); }
-.target-player.selected { border-color: var(--cyan); background: rgb(0 242 254 / .12); box-shadow: var(--glow); }
-.target-banker.selected { border-color: var(--rose); background: rgb(244 63 94 / .12); box-shadow: 0 0 20px rgb(244 63 94 / .45); }
-.target-tie.selected { border-color: var(--purple); background: rgb(168 85 247 / .15); box-shadow: 0 0 20px rgb(168 85 247 / .45); }
+/* 딜러를 위 가운데, 플레이어·타이·뱅커 자리를 그 아래에 둔 테이블 */
+.felt { margin-top: 20px; padding: 20px 16px 24px; border: 1px solid var(--line); border-radius: 32px 32px 20px 20px;
+  background: radial-gradient(ellipse at 50% 0%, rgb(0 242 254 / .12), transparent 60%), var(--panel-deep); }
+.dealer { display: grid; justify-items: center; }
+.dealer svg { width: clamp(120px, 24vw, 180px); height: auto; overflow: visible; }
+.dealer.dealing svg { animation: deal-bob .9s ease-in-out infinite; }
+@keyframes deal-bob { 50% { transform: translateY(-4px) rotate(-1.5deg); } }
+.dealer-name { margin: 2px 0 0; font-size: .72rem; letter-spacing: .2em; color: var(--text-muted); font-weight: 800; }
+.dealer-halo { fill: rgb(0 242 254 / .06); stroke: var(--line); }
+.dealer-fur { fill: var(--raccoon-fur); }
+.dealer-light { fill: var(--raccoon-light); }
+.dealer-dark { fill: var(--raccoon-dark); }
+.dealer-mask { fill: var(--raccoon-mask); }
+.dealer-eye { fill: #ffffff; }
+.dealer-pupil { fill: var(--raccoon-mask); }
+.dealer-mouth { fill: none; stroke: var(--raccoon-dark); stroke-width: 2.5; stroke-linecap: round; }
+.dealer-suit { fill: var(--avatar); stroke: var(--line-strong); stroke-width: 1.5; }
+.dealer-shirt { fill: var(--text-soft); }
+.dealer-lapel { fill: none; stroke: var(--line-strong); stroke-width: 2; }
+.dealer-tie { fill: var(--cyan); filter: drop-shadow(0 0 4px var(--cyan)); }
+.spots { display: grid; grid-template-columns: minmax(0, 1fr) minmax(84px, .45fr) minmax(0, 1fr);
+  grid-template-areas: "ph . bh" "pz tz bz"; gap: 12px 16px; margin-top: 12px; }
+.spots .hand { padding: 12px; }
+.spots .hand-player { grid-area: ph; }
+.spots .hand-banker { grid-area: bh; }
+.spots .hand-cards { gap: 6px; min-height: 0; }
+.spots .card { width: clamp(40px, 8vw, 70px); height: auto; aspect-ratio: 7 / 10; font-size: clamp(.95rem, 2.4vw, 1.4rem); }
+.bet-zone { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 120px; padding: 12px 8px;
+  border-radius: 50%; border: 1.5px dashed var(--line-strong); background: var(--panel); transition: border-color .2s, box-shadow .2s, background .2s; }
+.zone-player { grid-area: pz; }
+.zone-banker { grid-area: bz; }
+.zone-tie { grid-area: tz; align-self: center; min-height: 92px; }
+.zone-name { font-size: .72rem; letter-spacing: .1em; font-weight: 800; }
+.bet-zone b { font-size: 1.1rem; font-weight: 900; color: var(--text); }
+.bet-zone small { color: var(--text-secondary); font-weight: 500; }
+.zone-stake { margin-top: 4px; color: var(--text); font-weight: 900; font-size: .85rem; }
+.zone-player .zone-name { color: var(--cyan); }
+.zone-banker .zone-name { color: var(--rose); }
+.zone-tie .zone-name { color: var(--purple); }
+.zone-player.selected, .zone-player.winner { border: 1.5px solid var(--cyan); background: rgb(0 242 254 / .12); box-shadow: var(--glow); }
+.zone-banker.selected, .zone-banker.winner { border: 1.5px solid var(--rose); background: rgb(244 63 94 / .12); box-shadow: 0 0 20px rgb(244 63 94 / .45); }
+.zone-tie.selected, .zone-tie.winner { border: 1.5px solid var(--purple); background: rgb(168 85 247 / .15); box-shadow: 0 0 20px rgb(168 85 247 / .45); }
+@media (max-width: 560px) {
+  .felt { padding: 16px 10px 20px; }
+  .spots { grid-template-columns: minmax(0, 1fr) minmax(64px, .5fr) minmax(0, 1fr); gap: 10px 8px; }
+  .spots .hand { padding: 8px 4px; }
+  .spots .hand-cards { gap: 3px; }
+  .bet-zone { min-height: 96px; padding: 8px 4px; }
+  .zone-tie { min-height: 76px; }
+  .bet-zone small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .dealer.dealing svg { animation: none; } .bet-zone { transition: none; } }
 .stake { color: var(--cyan); font-size: .95rem; letter-spacing: 0; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .chips button { padding: 8px 14px; }

@@ -5,6 +5,7 @@ import type { Side } from './api';
 import { SIDE_LABELS, TOP_UP_BELOW } from './betting';
 import { revealOrder } from './cards';
 import { BaccaratVoice } from './BaccaratVoice';
+import { RaccoonDealer } from './RaccoonDealer';
 import { useBaccarat } from './useBaccarat';
 import type { TablePhase } from './useBaccarat';
 
@@ -17,6 +18,18 @@ const STATUS: Partial<Record<TablePhase, string>> = {
   revealing: '카드 공개 중', offline: '서버에 연결할 수 없어요',
 };
 const OUTCOME: Record<string, string> = { WIN: '적중', LOSE: '미적중', PUSH: '무승부 · 원금 반환' };
+
+/** 베팅 자리. 누르면 이 자리를 베팅 대상으로 고른다. */
+function BetZone({ side, payout, selected, stake, winner, disabled, onPick }: {
+  side: Side; payout: string; selected: boolean; stake: number; winner: boolean; disabled: boolean; onPick: () => void;
+}) {
+  return <button type="button" role="radio" aria-checked={selected} aria-label={`${SIDE_LABELS[side]} ${payout}`}
+    className={`bet-zone zone-${side.toLowerCase()}${selected ? ' selected' : ''}${winner ? ' winner' : ''}`}
+    disabled={disabled} onClick={onPick}>
+    <span className="zone-name">{side}</span><b>{payout}</b><small>{SIDE_LABELS[side]}</small>
+    {selected && stake > 0 && <span className="zone-stake">{formatChips(stake)}칩</span>}
+  </button>;
+}
 
 function Hand({ title, side, cards, score, shown, winner }: {
   title: string; side: 'player' | 'banker'; cards: Card[]; score: number | null; shown: Set<string>; winner: boolean;
@@ -44,6 +57,7 @@ export function BaccaratTable() {
   const shown = new Set(result ? revealOrder(result).slice(0, game.revealed).map((s) => `${s.side}-${s.index}`) : []);
   const finished = phase === 'done' && result;
   const status = STATUS[phase] ?? (finished ? '' : game.blocked ?? '게임을 시작할 수 있어요');
+  const wins = (side: Side) => Boolean(finished && result.winner === side);
 
   return <section className="baccarat" aria-labelledby="baccarat-title">
     <div className="table-hud">
@@ -61,27 +75,22 @@ export function BaccaratTable() {
     </div>
     <p className="dev-line">개발용 사용자 #{game.userId} · <button type="button" className="link" onClick={game.switchUser}>다른 사용자</button></p>
 
-    <div className="hands">
-      <Hand title="PLAYER" side="player" cards={result?.playerCards ?? []} shown={shown}
-        score={finished ? result.playerScore : null} winner={Boolean(finished && result.winner === 'PLAYER')} />
-      <Hand title="BANKER" side="banker" cards={result?.bankerCards ?? []} shown={shown}
-        score={finished ? result.bankerScore : null} winner={Boolean(finished && result.winner === 'BANKER')} />
+    <div className="felt">
+      <RaccoonDealer dealing={phase === 'revealing'} />
+      <div className="spots" role="radiogroup" aria-label="베팅 대상">
+        <Hand title="PLAYER" side="player" cards={result?.playerCards ?? []} shown={shown}
+          score={finished ? result.playerScore : null} winner={wins('PLAYER')} />
+        <Hand title="BANKER" side="banker" cards={result?.bankerCards ?? []} shown={shown}
+          score={finished ? result.bankerScore : null} winner={wins('BANKER')} />
+        {SIDES.map(({ side, payout }) => <BetZone key={side} side={side} payout={payout} selected={bet.target === side}
+          stake={bet.stake} winner={wins(side)} disabled={!game.editable} onPick={() => game.pick(side)} />)}
+      </div>
     </div>
 
     {finished && <p className={`outcome outcome-${result.outcome.toLowerCase()}`} role="status">
       {result.winner === 'TIE' ? '무승부' : `${SIDE_LABELS[result.winner]} 승리`} · {SIDE_LABELS[result.target]} {formatChips(result.stake)}칩 {OUTCOME[result.outcome]}
       {result.payout > 0 && <> · {formatChips(result.payout)}칩 지급</>}
     </p>}
-
-    <p className="label">BET TARGET</p>
-    <div className="targets" role="radiogroup" aria-label="베팅 대상">
-      {SIDES.map(({ side, payout }) => <button key={side} type="button" role="radio" aria-checked={bet.target === side}
-        aria-label={`${SIDE_LABELS[side]} ${payout}`}
-        className={`target target-${side.toLowerCase()}${bet.target === side ? ' selected' : ''}`}
-        disabled={!game.editable} onClick={() => game.pick(side)}>
-        <span>{side}</span><b>{payout}</b><small>{SIDE_LABELS[side]}</small>
-      </button>)}
-    </div>
 
     <p className="label">BET AMOUNT · <b className="stake">{formatChips(bet.stake)}칩</b> <span className="muted">(100~10,000)</span></p>
     <div className="chips">
