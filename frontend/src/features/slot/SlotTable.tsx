@@ -29,6 +29,7 @@ export function SlotTable() {
   const rolling = ['spinning', 'retrying', 'stopping'].includes(phase);
   const finished = phase === 'done' && result;
   const wins = finished ? winningCells(result.lineWins) : new Set<string>();
+  const hasWin = Boolean(finished && result.lineWins.length);
   const status = STATUS[phase] ?? (finished ? '' : game.blocked ?? '스핀할 수 있어요');
 
   return <section className="slot" aria-labelledby="slot-title">
@@ -46,20 +47,33 @@ export function SlotTable() {
       </div>
     </div>
 
-    <div className="slot-cabinet">
-      <div className={`slot-window${finished && result.lineWins.length ? ' has-win' : ''}`} aria-label="릴" aria-busy={rolling}>
-        {[0, 1, 2].map((reel) => {
-          const spinningReel = rolling && (phase !== 'stopping' || reel >= stopped);
-          const symbols = result ? result.reels[reel] : IDLE_REELS[reel];
-          return <div key={reel} className="slot-reel" aria-label={`${reel + 1}번 릴`}>
-            {spinningReel
-              ? <div className="reel-roll" aria-hidden="true">{ROLLING.map((s, i) => <div key={i} className="slot-cell"><SymbolFace symbol={s} /></div>)}</div>
-              : symbols.map((s, row) => <div key={row} className={`slot-cell${wins.has(`${reel}-${row}`) ? ' win' : ''}${reel === stopped - 1 && phase === 'stopping' ? ' landed' : ''}`}>
-                <SymbolFace symbol={s} /></div>)}
-          </div>;
-        })}
+    <div className={`slot-machine${rolling ? ' is-spinning' : ''}${hasWin ? ' is-win' : ''}`}>
+      <div className="slot-marquee" aria-hidden="true"><span>RACCOON <b>777</b></span></div>
+      <div className="slot-body">
+        <div className="slot-cabinet">
+          <div className="slot-lines" aria-hidden="true"><span>위</span><span>가운데</span><span>아래</span></div>
+          <div className={`slot-window${hasWin ? ' has-win' : ''}`} aria-label="릴" aria-busy={rolling}>
+            {[0, 1, 2].map((reel) => {
+              const spinningReel = rolling && (phase !== 'stopping' || reel >= stopped);
+              const symbols = result ? result.reels[reel] : IDLE_REELS[reel];
+              return <div key={reel} className="slot-reel" aria-label={`${reel + 1}번 릴`}>
+                {spinningReel
+                  ? <div className="reel-roll" aria-hidden="true">{ROLLING.map((s, i) => <div key={i} className="slot-cell"><SymbolFace symbol={s} /></div>)}</div>
+                  : symbols.map((s, row) => <div key={row} className={`slot-cell${wins.has(`${reel}-${row}`) ? ' win' : ''}${reel === stopped - 1 && phase === 'stopping' ? ' landed' : ''}`}>
+                    <SymbolFace symbol={s} /></div>)}
+              </div>;
+            })}
+          </div>
+        </div>
+        <button type="button" className="slot-lever" disabled={!game.editable || Boolean(game.blocked) || phase === 'uncertain'}
+          onClick={game.start} aria-label="레버 당겨 스핀" title="레버를 당겨 스핀">
+          <span className="slot-lever-arm" aria-hidden="true" /><span className="slot-lever-base" aria-hidden="true" />
+        </button>
       </div>
-      <div className="slot-lines" aria-hidden="true"><span>위</span><span>가운데</span><span>아래</span></div>
+      <div className="slot-meter" aria-hidden="true">
+        <div><span>BET</span><b>{formatChips(game.stake)}</b></div>
+        <div><span>WIN</span><b>{finished ? formatChips(result.payout) : '0'}</b></div>
+      </div>
     </div>
 
     {finished && <div className={`outcome outcome-${result.outcome === 'LOSE' ? 'lose' : result.outcome === 'PUSH' ? 'push' : 'win'}`} role="status">
