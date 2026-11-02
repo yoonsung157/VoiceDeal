@@ -136,7 +136,8 @@ export function BaccaratTable() {
       </div>
     </div>
 
-    <div className="felt">
+    <div className="bac-layout">
+    <div className="felt bac-felt">
       <ResultRoad history={game.history} />
       <RaccoonDealer dealing={phase === 'revealing'} />
       <div className="spots" role="radiogroup" aria-label="베팅 대상">
@@ -152,14 +153,15 @@ export function BaccaratTable() {
 
     {banner && <ResultBanner result={banner} onClose={closeBanner} />}
 
+    <div className="bac-controls">
     {finished && <p className={`outcome outcome-${result.outcome.toLowerCase()}`} role="status">
       {result.winner === 'TIE' ? '무승부' : `${SIDE_LABELS[result.winner]} 승리`} · {SIDE_LABELS[result.target]} {formatChips(result.stake)}칩 {OUTCOME[result.outcome]}
       {result.payout > 0 && <> · {formatChips(result.payout)}칩 지급</>}
     </p>}
 
-    <p className="label">CHIPS · <b className="stake">{formatChips(bet.stake)}칩</b> <span className="muted">
+    <p className="label bac-chips-label">CHIPS · <b className="stake">{formatChips(bet.stake)}칩</b> <span className="muted">
       {bet.target ? `${SIDE_LABELS[bet.target]}에 걸기 (100~10,000)` : '베팅할 곳을 먼저 골라 주세요'}</span></p>
-    <div className="chip-rack">
+    <div className="chip-rack bac-chip-rack">
       <ChipRack disabled={!game.editable || !bet.target} onAdd={game.add}
         target={() => (bet.target && stacks.current[bet.target]) || null} />
       <button type="button" className="ghost" disabled={!game.editable || bet.stake === 0} onClick={game.undo}>되돌리기</button>
@@ -172,6 +174,8 @@ export function BaccaratTable() {
         : <button type="button" className="primary" disabled={!game.editable || Boolean(game.blocked)} onClick={game.start}>
           {phase === 'starting' || phase === 'retrying' ? '진행 중…' : '게임 시작'}</button>}
       <span role="status" className="table-status">{game.message || status}</span>
+    </div>
+    </div>
     </div>
 
     <BaccaratVoice game={game} />

@@ -152,6 +152,42 @@ button:not(:disabled) { cursor: pointer; }
   .bet-zone small { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .dealer.dealing .dealer-image { animation: none; } .bet-zone { transition: none; } }
+/* 바카라 한 화면 배치: 넓은 화면은 오른쪽에 칩·시작 칸, 좁은 화면은 그 칸을 화면 아래에 고정한다. */
+.bac-layout { display: grid; gap: 16px 24px; margin-top: 16px; }
+.bac-felt { margin-top: 0; }
+.bac-felt .dealer-image { width: 120px; }
+.bac-felt .road { --cell: 18px; }
+.bac-controls { min-width: 0; }
+.bac-controls > :first-child { margin-top: 0; }
+@media (min-width: 1000px) {
+  .bac-layout { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+  .bac-controls .table-actions { margin-top: 16px; }
+}
+@media (max-width: 720px) {
+  .baccarat { padding: 14px; }
+  .baccarat .table-hud .eyebrow { display: none; }
+  .bac-felt { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 12px 8px 14px; }
+  .bac-felt .road { --cell: 15px; order: 1; margin: 0 0 0 auto; }
+  .bac-felt .spots { grid-column: 1 / -1; order: 2; }
+  .bac-felt .dealer-image { width: 72px; }
+  .bac-felt .dealer-name { font-size: .6rem; }
+  .bac-felt .spots { margin-top: 0; gap: 8px; }
+  .bac-felt .hand-title { margin-bottom: 6px; font-size: .72rem; letter-spacing: .06em; }
+  .bac-felt .bet-zone { min-height: 84px; }
+  .bac-felt .zone-tie { min-height: 68px; }
+  /* 칩이 날아가는 .chip-flight가 position: fixed라 backdrop-filter(고정 위치 기준을 바꿈)는 쓰지 않는다. */
+  .bac-controls { position: sticky; bottom: 0; z-index: 10; margin: 0 -14px; padding: 8px 14px 10px;
+    background: color-mix(in srgb, var(--bg) 96%, transparent); border-top: 1px solid var(--line); }
+  .bac-controls .outcome { margin: 0 0 8px; padding: 8px 10px; font-size: .85rem; }
+  .bac-chips-label { margin: 0 0 6px; font-size: .75rem; }
+  .bac-chips-label .muted { display: none; }
+  .bac-controls .bac-chip-rack { flex-wrap: nowrap; gap: 5px; }
+  .bac-chip-rack .chip { width: 34px; height: 34px; font-size: .65rem; }
+  .bac-controls .bac-chip-rack .ghost { padding: 5px 6px; font-size: .7rem; white-space: nowrap; }
+  .bac-controls .table-actions { flex-wrap: nowrap; margin-top: 8px; gap: 10px; }
+  .bac-controls .table-actions .primary { flex: none; padding: 10px 20px; }
+  .bac-controls .table-status { font-size: .8rem; line-height: 1.4; }
+}
 
 /* 바카라 칩: 금액마다 색이 다르다 */
 .chip { --chip: var(--chip-100); --chip-edge: #94a3b8; --chip-ink: #0f162e;
