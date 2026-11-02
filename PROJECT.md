@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 마무리 점검(사용자 지시): 슬롯 도움말 추가·문서 현행화·운영 배포 · **배포 대기(사용자 확인 필요, main 9af698c 이후)** · 폴더 `C:/Users/yoons/vd-worktrees/finish-up` · 브랜치 `codex/finish-up` · `frontend/src/features/slot/`(도움말 추가·제목 줄), `PROJECT.md`
+- 없음
 
 ## 사용자 지시 작업 — 최우선
 
@@ -41,7 +41,7 @@
 
 ### 대기·진행 중
 
-- 2026-11-02 지시: 진행 중인 세션이 없으니 전체를 확인해 남은 작업을 마무리하고, 배포할 것이 있으면 배포하고 푸시까지 하기. 상태: 진행 중(`codex/finish-up`). 점검 결과 남은 일: 슬롯 도움말 팝업 없음, 현재 상황 요약 일부가 옛 상태.
+- 없음
 
 ## 다음에 할 일 — 항상 3개 유지
 
@@ -541,7 +541,7 @@ VoiceDeal/
 
 ### 2026-11-02
 
-- 사용자 지시로 마무리 점검을 했다(`codex/finish-up`). 진행 중 세션·남은 브랜치·작업 폴더·stash는 없었고 운영은 `main`과 문서만 달랐다. 남은 일로 네 번째 게임인 슬롯의 도움말 팝업이 없어 추가했고, 현재 상황 요약의 옛 내용(배포 안전장치 미확인, 최근 변경에 도움말·슬롯 누락)을 고쳤다. 이 PC 기본 클론의 Git 제외 대상이 아니던 `.claude/`(로컬 실행 설정)는 `.git/info/exclude`에 넣었다.
+- 사용자 지시로 마무리 점검을 했다(`codex/finish-up`). 진행 중 세션·남은 브랜치·작업 폴더·stash는 없었고 운영은 `main`과 문서만 달랐다. 남은 일로 네 번째 게임인 슬롯의 도움말 팝업이 없어 추가했고, 현재 상황 요약의 옛 내용(배포 안전장치 미확인, 최근 변경에 도움말·슬롯 누락)을 고쳤다. 이 PC 기본 클론의 Git 제외 대상이 아니던 `.claude/`(로컬 실행 설정)는 `.git/info/exclude`에 넣었다. 사용자 확인 후 `main` a4b193d를 운영에 배포했다(마이그레이션 없음, 백업 생략). 배포 스크립트의 빌드·Vitest 285개·백엔드 테스트 통과, 공개 health UP, 운영 번들에 슬롯 도움말 포함 확인.
 - 사용자 지시로 슬롯을 만들었다. 사용자가 3×3·5줄, 환수율 약 96%, 너구리 와일드(프리 스핀 없음), 음성 명령 포함을 정했고 배당표·32칸 릴·변경안을 승인했다("슬롯 규칙"). 처음에는 오래된 로컬 `main`(로그인 전) 위에서 만들었다가, 푸시하려고 보니 `origin/main`이 로그인·관리자·운영 배포 등으로 크게 앞서 있었다. 그래서 `origin/main`에서 `codex/slot-game`을 새로 만들어 슬롯 커밋만 옮기고 로그인 세션·새 API 호출 방식·상단 잔액 갱신 미루기(`holdChips`)에 맞췄다. 마이그레이션 번호는 V5에서 V10으로 바꿨고, 관리자 게임 기록 필터에 슬롯을 더했다. 백엔드 `test-env` 후 `mvnw verify` 300개 통과, 프론트 Vitest 285개 통과·빌드 성공, 브라우저(별도 스키마 `vd_slot_check`의 dev 백엔드)에서 가입 → 스핀·정산·음성 스핀과 상단 잔액을 확인했다. 운영 배포는 하지 않았다.
 - `C:/Users/yoons/code/VoiceDeal` PC의 로컬 개발 DB 정리(2026-11-02, 사용자 승인): 슬롯 첫 시험 때 옛 번호의 슬롯 마이그레이션이 `voicedeal` DB 기본 스키마에 `5 add slot`으로 적용돼, 지금 `main`(V5 회원 로그인)으로는 Flyway 검증이 실패하는 상태였다. 사용자 승인을 받아 `pg_dump`로 DB 전체(기본 스키마와 시험용 `vd_slot_check`·`vd_local_check` 스키마 포함)를 `%USERPROFILE%/.voicedeal/backups/voicedeal-before-rebuild-20261102-1925.dump`에 백업했다. 그 뒤 관리 계정으로 `DROP DATABASE voicedeal; CREATE DATABASE voicedeal OWNER voicedeal;`를 실행했다. 이어서 `main` 백엔드(dev)를 띄워 V1~V10 적용과 `/api/health` UP을 확인했다. 이전 시험 사용자와 기록은 새 DB에 없다(필요하면 백업에서 `pg_restore`).
 - 사용자 지시로 `main` 1deb6af(게임 3개 도움말 팝업과 슬롯 포함)를 운영에 배포했다. 처음에는 이 PC에 `.env.deploy`·SSH 키가 없어 멈췄고, 사용자가 준 키를 `%USERPROFILE%/.ssh`에 두고(본인만 읽기) `.env.deploy`를 만들었다. 슬롯 세션이 그사이 main에 합쳐 V10 마이그레이션이 함께 나가므로 사용자 확인을 받고 먼저 서버 백업(`/var/backups/voicedeal/voicedeal-20261102T102634Z.dump`)을 떴다. 한 번은 다른 세션의 문서 커밋으로 origin/main이 앞서 안전장치가 멈췄고(정상 동작), 최신으로 맞춰 다시 배포했다. 프론트 Vitest 285개 통과·빌드, 백엔드 package 통과, 서버 health UP·공개 health OK, 운영 Flyway V10 성공, 운영 번들에 세 게임 도움말과 `#/slot` 포함 확인. 배포 스크립트 안전장치(origin/main 불일치 차단·서버 잠금)가 실제 배포에서 동작함도 확인했다.
