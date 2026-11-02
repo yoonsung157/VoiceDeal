@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 다음 할 일 1번: 한국어 PTT 실제 마이크 검증(사용자 Chrome, 시험 문장에서 "칩" 빼기 포함) · **배포 중** · 폴더 `C:/Users/yoons/vd-worktrees/voice-check` · 브랜치 `codex/voice-check` · `frontend/src/features/voice/`, 각 게임 `voiceCommand.ts`, `PROJECT.md`
+- 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 다음 할 일 1번: 한국어 PTT 실제 마이크 검증(사용자 Chrome, 시험 문장에서 "칩" 빼기 포함) · 시험 문장 운영 배포 완료(3a8ceee), **사용자 실제 마이크 시험 대기** · 폴더 `C:/Users/yoons/vd-worktrees/voice-check` · 브랜치 `codex/voice-check` · `frontend/src/features/voice/`, 각 게임 `voiceCommand.ts`, `PROJECT.md`
 - 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 룰렛 추가(사용자 지시): 규칙 확정 → 엔진·V11·스핀 API·화면·음성·도움말 · 진행 중(규칙 사용자 확인 대기) · 폴더 `C:/Users/yoons/vd-worktrees/roulette` · 브랜치 `codex/roulette` · `backend/.../roulette/`, `V11__add_roulette.sql`, `frontend/src/features/roulette/`, `routes.ts`·`App.tsx`·`HomePage.tsx`·`styles.css`, `PROJECT.md`
 
 ## 사용자 지시 작업 — 최우선
