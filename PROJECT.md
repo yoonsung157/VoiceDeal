@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 08:15 · `C:/Users/yoons/code/VoiceDeal` PC · 바카라 한 화면 배치(끝나면 블랙잭과 함께 배포) · `C:/Users/yoons/vd-worktrees/baccarat-fit` · `codex/baccarat-fit` · `frontend/src/features/baccarat/`, `styles.css` 바카라 부분
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 운영 배포 중(슬롯머신 화면·블랙잭 한 화면 배치, 마이그레이션 없음) · 기본 클론 `main`
 
 ## 사용자 지시 작업 — 최우선
@@ -41,6 +42,7 @@
 
 ### 대기·진행 중
 
+- 2026-11-03 바카라 화면도 한 화면에 들어오게 고친 뒤 블랙잭과 함께 운영 배포 — 진행 중.
 
 ## 다음에 할 일 — 항상 3개 유지
 
