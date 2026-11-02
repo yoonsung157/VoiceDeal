@@ -20,7 +20,7 @@ npm ci
 npm run dev
 ```
 
-http://127.0.0.1:5173 에서 확인합니다. 개발 서버는 `/api` 요청과 WebSocket(`/api/seven-poker/ws`)을 127.0.0.1:8080으로 전달합니다(환경변수 `VOICEDEAL_API_TARGET`으로 바꿀 수 있음). 게임 화면(`#/baccarat`, `#/blackjack`, `#/seven-poker`, `#/seven-poker/<방 번호>`)을 쓰려면 DB를 쓰는 백엔드를 8080으로 띄우고(아래 "백엔드 — PostgreSQL 연결") 화면에서 가입·로그인합니다. 운영에서는 Caddy가 같은 출처의 `/api`를 백엔드로 넘깁니다.
+http://127.0.0.1:5173 에서 확인합니다. 개발 서버는 `/api` 요청과 WebSocket(`/api/seven-poker/ws`)을 127.0.0.1:8080으로 전달합니다(환경변수 `VOICEDEAL_API_TARGET`으로 바꿀 수 있음). 게임 화면(`#/baccarat`, `#/blackjack`, `#/slot`, `#/seven-poker`, `#/seven-poker/<방 번호>`)을 쓰려면 DB를 쓰는 백엔드를 8080으로 띄우고(아래 "백엔드 — PostgreSQL 연결") 화면에서 가입·로그인합니다. 운영에서는 Caddy가 같은 출처의 `/api`를 백엔드로 넘깁니다.
 
 로그인하면 상단 머리글(화면 위에 고정)의 오른쪽에 메시지함(✉, 안 읽은 수 배지)과 보유 칩이 보입니다. 게임 요청이 끝나거나 화면을 옮기거나 창으로 돌아올 때 `/api/chips/balance`를 다시 읽습니다. 닉네임을 누르면 마이페이지(`#/my`)로 가서 닉네임·비밀번호 변경, 로그아웃, 탈퇴를 합니다. 로비에는 로그인하지 않았을 때만 로그인·가입 영역이 나옵니다.
 
@@ -109,6 +109,8 @@ cd backend
 | `GET /api/blackjack/state` | 잔액, 마지막 판 번호, 가장 최근 판의 공개 상태(진행 중이면 이어서 진행) |
 | `POST /api/blackjack/rounds` `{requestId, stake, expectedRoundNo}` | 블랙잭 시작. 본 베팅 차감 후 카드를 나누고, 블랙잭이면 바로 정산 |
 | `POST /api/blackjack/rounds/{roundId}/actions` `{requestId, action, expectedVersion}` | `INSURE`·`DECLINE_INSURANCE`·`HIT`·`STAND`·`DOUBLE`·`SPLIT`. 보험·더블·스플릿은 추가 금액 차감 |
+| `GET /api/slot/state` | 잔액과 마지막 스핀 번호 |
+| `POST /api/slot/spins` `{requestId, stake, expectedRoundNo}` | 슬롯 스핀. 차감·릴 멈춤·결과·정산을 한 번에 처리(멈춘 위치, 3×3 그림, 당첨 줄, 지급액) |
 | `GET /api/seven-poker/rooms` | 열린 세븐 포커 방 목록과 내가 앉은 방(`myRoomId`) |
 | `POST /api/seven-poker/rooms` `{requestId, name}` | 방 만들기(만든 사람이 1번 좌석·방장). 잔액 1,000칩 이상, 다른 방·진행 중인 게임 없음 |
 | `GET /api/seven-poker/rooms/{roomId}` | 방 상태: 좌석, 최근 판(내 숨은 카드만 포함), 내 차례면 `myActions`(행동별 낼 칩), 차례 마감 `deadlineAt` |
@@ -170,7 +172,7 @@ cd backend
 
 ### DB 스키마·제약 통합 테스트
 
-`CoreSchemaMigrationTest`는 Flyway 마이그레이션을 실제 PostgreSQL에 적용하고 잔액·중복 요청·중복 지급 등의 제약을 확인합니다. `BaccaratRoundIntegrationTest`는 dev 프로필 앱 전체를 같은 방식의 임시 스키마에 띄워 게임 시작·충전 트랜잭션, 재전송, 동시 요청, 롤백을 확인합니다. 개발 DB `voicedeal`이 아닌 별도 `voicedeal_test` DB에 매번 임시 스키마를 만들고 끝나면 그 스키마만 삭제합니다. `TEST_DB_URL`이 없으면 건너뛰므로 DB 없이도 `verify`는 통과합니다.
+`CoreSchemaMigrationTest`는 Flyway 마이그레이션을 실제 PostgreSQL에 적용하고 잔액·중복 요청·중복 지급 등의 제약을 확인합니다. `BaccaratRoundIntegrationTest`는 dev 프로필 앱 전체를 같은 방식의 임시 스키마에 띄워 게임 시작·충전 트랜잭션, 재전송, 동시 요청, 롤백을 확인합니다. `SlotSpinIntegrationTest`는 같은 방식으로 슬롯 스핀의 차감·지급·결과 저장과 재전송·거절을 확인하고, `SlotMachineTest`는 32³ 모든 멈춤 위치를 세어 환수율(96.44%)을 검증합니다. 개발 DB `voicedeal`이 아닌 별도 `voicedeal_test` DB에 매번 임시 스키마를 만들고 끝나면 그 스키마만 삭제합니다. `TEST_DB_URL`이 없으면 건너뛰므로 DB 없이도 `verify`는 통과합니다.
 
 ```powershell
 ./scripts/local-db.ps1 test-db
