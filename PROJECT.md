@@ -29,6 +29,7 @@
 ### 목록
 
 - 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 슬롯 게임(사용자 지시, 로컬에서 만든 것을 최신 main에 맞춰 합치는 중) · 폴더 `C:/Users/yoons/vd-worktrees/slot-game` · 브랜치 `codex/slot-game` · `backend/.../slot/`(추가), 마이그레이션 V10, `frontend/src/features/slot/`(추가), 경로·로비 카드, `styles.css` 끝부분
+- 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 게임 도움말 운영 배포(사용자 지시) · **배포 중** · 폴더 `C:/Users/yoons/vd-worktrees/deploy-help` · 브랜치 `codex/deploy-help` · `PROJECT.md` 배포 기록만
 
 ## 사용자 지시 작업 — 최우선
 
