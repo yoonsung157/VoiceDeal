@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 
 // 서버 설정 없이 정적 호스팅에서도 새로고침·뒤로가기가 되도록 주소의 해시로 화면을 고른다.
-export type Route = 'home' | 'baccarat' | 'blackjack' | 'seven-poker' | 'voice-lab' | 'admin' | 'my';
-export const ROUTE_HREF: Record<Route, string> = { home: '#/', baccarat: '#/baccarat', blackjack: '#/blackjack', 'seven-poker': '#/seven-poker', 'voice-lab': '#/voice-lab', admin: '#/admin', my: '#/my' };
+export type Route = 'home' | 'baccarat' | 'blackjack' | 'seven-poker' | 'slot' | 'voice-lab' | 'admin' | 'my';
+export const ROUTE_HREF: Record<Route, string> = { home: '#/', baccarat: '#/baccarat', blackjack: '#/blackjack', 'seven-poker': '#/seven-poker', slot: '#/slot', 'voice-lab': '#/voice-lab', admin: '#/admin', my: '#/my' };
 
 /** 모르는 주소는 로비로 보낸다. */
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#\/?/, '').split(/[?#]/)[0].replace(/\/+$/, '');
   if (path === 'seven-poker' || path.startsWith('seven-poker/')) return 'seven-poker';
-  return path === 'baccarat' || path === 'blackjack' || path === 'voice-lab' || path === 'admin' || path === 'my' ? path : 'home';
+  return path === 'baccarat' || path === 'blackjack' || path === 'slot' || path === 'voice-lab' || path === 'admin' || path === 'my' ? path : 'home';
 }
 
 /** 세븐 포커 방 주소(#/seven-poker/12)의 방 번호. 방 목록이거나 모르는 형식이면 null. */

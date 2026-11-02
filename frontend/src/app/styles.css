@@ -37,7 +37,7 @@ button:not(:disabled) { cursor: pointer; }
 .message { color: var(--rose); }
 
 /* 바카라 테이블 */
-.baccarat, .blackjack { max-width: none; }
+.baccarat, .blackjack, .slot { max-width: none; }
 .table-hud { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .table-hud h2 { margin: 4px 0 0; font-size: 1.4rem; }
 .balance { display: flex; align-items: center; gap: 12px; background: var(--chip-box); border: 1px solid rgb(0 242 254 / .4); border-radius: 12px; padding: 8px 12px; }
@@ -320,6 +320,7 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 
 /* 세븐 포커 */
 .game-poker .game-en { color: var(--rose); }
+.game-slot .game-en { color: var(--green-light); }
 .link-status { margin: 4px 0 0; font-size: .8rem; color: var(--text-muted); }
 .link-status::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--text-muted); vertical-align: middle; }
 .link-status.link-live::before { background: var(--green); box-shadow: 0 0 8px var(--green); }
@@ -459,3 +460,41 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .admin-page .admin-audience input { width: auto; }
 .admin-sent-title { margin: 32px 0 12px; font-size: 1.1rem; }
 .admin-message-body { color: var(--text-secondary); white-space: pre-wrap; }
+
+/* 슬롯 */
+.slot-cabinet { display: flex; justify-content: center; align-items: stretch; gap: 12px; margin-top: 24px; }
+.slot-window { display: grid; grid-template-columns: repeat(3, minmax(0, 120px)); gap: 10px; padding: 14px; border-radius: 24px;
+  background: var(--well); border: 2px solid var(--line-strong); box-shadow: inset 0 0 24px rgb(0 0 0 / .6); }
+.slot-window.has-win { border-color: var(--cyan); box-shadow: var(--glow), inset 0 0 24px rgb(0 0 0 / .6); }
+.slot-reel { position: relative; height: 282px; overflow: hidden; border-radius: 16px; background: linear-gradient(180deg, var(--panel-deep), var(--chip-box) 50%, var(--panel-deep));
+  display: grid; grid-template-rows: repeat(3, 1fr); gap: 6px; padding: 6px; box-sizing: border-box; }
+.slot-cell { display: grid; place-items: center; height: 86px; border-radius: 12px; border: 1px solid transparent; }
+.slot-cell.win { border-color: var(--cyan); background: rgb(0 242 254 / .12); box-shadow: var(--glow); }
+.slot-cell.landed { animation: reel-land .25s ease-out; }
+.reel-roll { display: grid; gap: 6px; animation: reel-roll .45s linear infinite; filter: blur(1.5px); }
+@keyframes reel-roll { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+@keyframes reel-land { 0% { transform: translateY(-18px); } 70% { transform: translateY(4px); } 100% { transform: translateY(0); } }
+.slot-symbol { font-size: 2.6rem; line-height: 1; font-weight: 900; }
+.sym-seven { color: var(--rose); font-size: 3rem; text-shadow: 0 0 12px rgb(244 63 94 / .7); }
+.sym-bar { font-size: 1.4rem; letter-spacing: .08em; padding: 4px 8px; border-radius: 8px; color: var(--on-cyan); background: var(--cyan); }
+.slot-wins .slot-symbol, .slot-paytable .slot-symbol { font-size: 1.1rem; }
+.slot-wins .sym-seven, .slot-paytable .sym-seven { font-size: 1.2rem; }
+.slot-wins .sym-bar, .slot-paytable .sym-bar { font-size: .7rem; padding: 2px 4px; }
+.slot-lines { display: grid; grid-template-rows: repeat(3, 1fr); padding: 20px 0; color: var(--text-muted); font-size: .72rem; font-weight: 700; align-items: center; }
+.slot-wins { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; color: var(--text-soft); font-weight: 600; }
+.slot-stake { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.slot-stake .ghost { min-width: 44px; padding: 8px 12px; font-size: 1.1rem; }
+.stake-pill { padding: 8px 16px; border-radius: 999px; }
+.stake-pill.selected { border-color: var(--cyan); color: var(--cyan); box-shadow: var(--glow); }
+.slot-spin { min-width: 160px; letter-spacing: .15em; }
+.slot-paytable { margin-top: 24px; border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px; }
+.slot-paytable summary { cursor: pointer; font-weight: 800; color: var(--cyan); }
+.slot-paytable table { width: 100%; max-width: 420px; border-collapse: collapse; margin: 8px 0; }
+.slot-paytable td, .slot-paytable th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); color: var(--text-soft); }
+.slot-paytable td .slot-symbol { margin-right: 2px; }
+@media (max-width: 480px) {
+  .slot-window { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 8px; flex: 1; }
+  .slot-reel { height: 222px; } .slot-cell { height: 66px; } .slot-symbol { font-size: 2rem; } .sym-seven { font-size: 2.3rem; }
+  .sym-bar { font-size: 1rem; } .slot-lines { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .reel-roll, .slot-cell.landed { animation: none; } }
