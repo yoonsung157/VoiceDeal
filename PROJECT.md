@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 다음 할 일 1번: 한국어 PTT 실제 마이크 검증(사용자 Chrome, 시험 문장에서 "칩" 빼기 포함) · **배포 대기(사용자 시험 문장 확인 중)** · 폴더 `C:/Users/yoons/vd-worktrees/voice-check` · 브랜치 `codex/voice-check` · `frontend/src/features/voice/`, 각 게임 `voiceCommand.ts`, `PROJECT.md`
+- 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 다음 할 일 1번: 한국어 PTT 실제 마이크 검증(사용자 Chrome, 시험 문장에서 "칩" 빼기 포함) · **배포 중** · 폴더 `C:/Users/yoons/vd-worktrees/voice-check` · 브랜치 `codex/voice-check` · `frontend/src/features/voice/`, 각 게임 `voiceCommand.ts`, `PROJECT.md`
 
 ## 사용자 지시 작업 — 최우선
 
