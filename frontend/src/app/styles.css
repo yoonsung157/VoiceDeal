@@ -864,3 +864,54 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
   .dt-ties .dt-spot { min-height: 52px; }
   .dt-spot .spot-label { font-size: 1.1rem; } .dt-ties .spot-label { font-size: .9rem; }
 }
+
+/* 비디오 포커: 배당표 아래 카드 5장. 넓은 화면은 오른쪽에 베팅·받기/바꾸기 칸, 좁은 화면은 그 칸을 아래에 고정한다. */
+.video-poker { max-width: none; }
+.game-videopoker .game-en { color: var(--cyan); }
+.vp-layout { display: grid; gap: 16px 24px; margin-top: 16px; }
+.vp-machine { margin-top: 0; display: grid; gap: 14px; justify-items: center; }
+.vp-paytable { width: 100%; max-width: 520px; border-collapse: collapse; font-size: .82rem; }
+.vp-paytable th { padding: 3px 10px; text-align: left; font-weight: 700; color: var(--text-soft); }
+.vp-paytable td { padding: 3px 10px; text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.vp-paytable .vp-pay { color: var(--cyan); font-weight: 800; }
+.vp-paytable tr.current { background: rgb(0 242 254 / .1); }
+.vp-paytable tr.hit { background: rgb(52 211 153 / .18); }
+.vp-paytable tr.hit th, .vp-paytable tr.hit .vp-pay { color: var(--green-light); }
+.vp-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 520px; }
+.vp-slot { display: grid; justify-items: center; gap: 4px; padding: 6px 2px; background: none; border: 1px solid transparent; border-radius: 12px; }
+.vp-slot:not(:disabled):hover { border-color: var(--line-strong); }
+.vp-slot:disabled { opacity: 1; cursor: default; }
+.vp-slot .card { width: 100%; max-width: 88px; height: auto; aspect-ratio: 7 / 10; font-size: clamp(1rem, 3.4vw, 1.6rem); transition: transform .15s, box-shadow .15s; }
+.vp-slot.held .card { box-shadow: 0 0 0 3px var(--cyan), var(--glow); }
+.vp-slot .card.vp-flip { animation: vp-flip .3s ease-out backwards; animation-delay: var(--flip-delay, 0ms); }
+@keyframes vp-flip { from { transform: rotateY(90deg); opacity: 0; } }
+.vp-hold { min-height: 1.2em; font-size: .7rem; font-weight: 900; letter-spacing: .15em; color: var(--cyan); }
+.vp-no { font-size: .72rem; font-weight: 800; color: var(--text-muted); }
+.vp-hand { margin: 0; font-size: .95rem; color: var(--text-secondary); }
+.vp-hand b { color: var(--text); }
+.vp-controls { min-width: 0; }
+.vp-controls > :first-child { margin-top: 0; }
+@media (min-width: 1000px) {
+  .vp-layout { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+  .vp-controls .table-actions { margin-top: 16px; }
+}
+@media (max-width: 720px) {
+  .video-poker { padding: 14px; }
+  .video-poker .table-hud .eyebrow { display: none; }
+  .vp-machine { gap: 8px; padding: 10px 8px 12px; }
+  .vp-paytable { font-size: .72rem; }
+  .vp-paytable th, .vp-paytable td { padding: 1px 6px; }
+  .vp-cards { gap: 4px; }
+  .vp-slot { padding: 4px 0; }
+  .vp-controls { position: sticky; bottom: 0; z-index: 10; margin: 0 -14px; padding: 8px 14px 10px;
+    background: color-mix(in srgb, var(--bg) 92%, transparent); border-top: 1px solid var(--line); backdrop-filter: blur(6px); }
+  .vp-controls .outcome { margin: 0 0 8px; padding: 8px 10px; font-size: .85rem; }
+  .vp-bet-label { margin: 0 0 6px; font-size: .75rem; }
+  .vp-bet-label .muted { display: none; }
+  .vp-bet-chips { flex-wrap: nowrap; gap: 6px; }
+  .vp-bet-chips button { padding: 8px 10px; font-size: .85rem; white-space: nowrap; }
+  .vp-controls .table-actions { flex-wrap: nowrap; margin-top: 8px; gap: 10px; }
+  .vp-controls .table-actions .primary { flex: none; padding: 10px 18px; }
+  .vp-controls .table-status { font-size: .8rem; line-height: 1.4; }
+}
+@media (prefers-reduced-motion: reduce) { .vp-slot .card.vp-flip { animation: none; } .vp-slot .card { transition: none; } }

@@ -7,13 +7,13 @@
 ALTER TABLE game_sessions
     DROP CONSTRAINT game_sessions_game_type,
     ADD CONSTRAINT game_sessions_game_type CHECK (game_type IN ('BACCARAT', 'BLACKJACK', 'SEVEN_POKER', 'SLOT', 'ROULETTE', 'SIC_BO',
-                                                                 'DRAGON_TIGER'));
+                                                                 'VIDEO_POKER', 'DRAGON_TIGER'));
 
 ALTER TABLE bets
     DROP CONSTRAINT bets_target,
     ADD CONSTRAINT bets_target CHECK (
         target IN ('PLAYER', 'BANKER', 'TIE', 'HAND_1', 'HAND_2', 'DOUBLE_1', 'DOUBLE_2', 'INSURANCE', 'SEVEN_POKER',
-                   'SLOT', 'ROULETTE', 'DT_DRAGON', 'DT_TIGER', 'DT_TIE', 'DT_SUITED_TIE')
+                   'SLOT', 'ROULETTE', 'VIDEO_POKER', 'DT_DRAGON', 'DT_TIGER', 'DT_TIE', 'DT_SUITED_TIE')
         OR target ~ '^SIC_BO_(SMALL|BIG|ODD|EVEN|ANY_TRIPLE|TOTAL_([4-9]|1[0-7])|(SINGLE|DOUBLE|TRIPLE)_[1-6]|PAIR_(1[2-6]|2[3-6]|3[4-6]|4[56]|56))$');
 
 CREATE TABLE dragon_tiger_results (

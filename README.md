@@ -115,6 +115,9 @@ cd backend
 | `POST /api/roulette/spins` `{requestId, bets:[{spot, amount}], expectedRoundNo}` | 룰렛 한 판. 여러 자리 합계를 차감하고 결과 숫자·자리별 지급을 한 번에 처리(자리: `"0"`~`"36"`, `RED`·`BLACK`·`ODD`·`EVEN`·`LOW`·`HIGH`·`DOZEN_1~3`·`COLUMN_1~3`) |
 | `GET /api/sic-bo/state` | 잔액과 마지막 판 번호 |
 | `POST /api/sic-bo/rolls` `{requestId, bets:[{spot, stake}], expectedRoundNo}` | 다이사이 한 판. 자리별 차감·주사위·결과·자리별 지급을 한 번에 처리(주사위 3개, 합계, 트리플 여부, 자리별 결과). 자리는 `BIG`·`TOTAL_10`·`PAIR_25` 같은 이름 |
+| `GET /api/video-poker/state` | 잔액, 마지막 판 번호, 최근 판(카드를 받고 아직 안 바꾼 판이면 이어서 할 5장) |
+| `POST /api/video-poker/rounds` `{requestId, stake, expectedRoundNo}` | 비디오 포커 카드 받기. 판돈 차감 후 5장과 지금 족보를 돌려준다(남은 덱은 서버에만) |
+| `POST /api/video-poker/rounds/{roundId}/draw` `{requestId, held:[0~4], expectedVersion}` | 남길 자리 외의 카드를 바꾸고 Jacks or Better 8/5 배당으로 바로 정산(최종 5장, 족보, 배수, 결과, 지급액) |
 | `GET /api/seven-poker/rooms` | 열린 세븐 포커 방 목록과 내가 앉은 방(`myRoomId`) |
 | `POST /api/seven-poker/rooms` `{requestId, name}` | 방 만들기(만든 사람이 1번 좌석·방장). 잔액 1,000칩 이상, 다른 방·진행 중인 게임 없음 |
 | `GET /api/seven-poker/rooms/{roomId}` | 방 상태: 좌석, 최근 판(내 숨은 카드만 포함), 내 차례면 `myActions`(행동별 낼 칩), 차례 마감 `deadlineAt` |
@@ -176,7 +179,7 @@ cd backend
 
 ### DB 스키마·제약 통합 테스트
 
-`CoreSchemaMigrationTest`는 Flyway 마이그레이션을 실제 PostgreSQL에 적용하고 잔액·중복 요청·중복 지급 등의 제약을 확인합니다. `BaccaratRoundIntegrationTest`는 dev 프로필 앱 전체를 같은 방식의 임시 스키마에 띄워 게임 시작·충전 트랜잭션, 재전송, 동시 요청, 롤백을 확인합니다. `SlotSpinIntegrationTest`는 같은 방식으로 슬롯 스핀의 차감·지급·결과 저장과 재전송·거절을 확인하고, `SlotMachineTest`는 32³ 모든 멈춤 위치를 세어 환수율(96.44%)을 검증합니다. 룰렛도 `RouletteSpinIntegrationTest`(차감·지급·결과 저장·재전송·거절)와 `RouletteWheelTest`(모든 자리의 37칸 환수율 36/37)로 같은 방식을 확인합니다. 다이사이는 `SicBoRollIntegrationTest`(자리별 차감·지급·결과 저장·재전송·거절)와 `SicBoGameTest`(216가지 전체로 52개 자리의 환수율이 표준표와 같음)로 확인합니다. 개발 DB `voicedeal`이 아닌 별도 `voicedeal_test` DB에 매번 임시 스키마를 만들고 끝나면 그 스키마만 삭제합니다. `TEST_DB_URL`이 없으면 건너뛰므로 DB 없이도 `verify`는 통과합니다.
+`CoreSchemaMigrationTest`는 Flyway 마이그레이션을 실제 PostgreSQL에 적용하고 잔액·중복 요청·중복 지급 등의 제약을 확인합니다. `BaccaratRoundIntegrationTest`는 dev 프로필 앱 전체를 같은 방식의 임시 스키마에 띄워 게임 시작·충전 트랜잭션, 재전송, 동시 요청, 롤백을 확인합니다. `SlotSpinIntegrationTest`는 같은 방식으로 슬롯 스핀의 차감·지급·결과 저장과 재전송·거절을 확인하고, `SlotMachineTest`는 32³ 모든 멈춤 위치를 세어 환수율(96.44%)을 검증합니다. 룰렛도 `RouletteSpinIntegrationTest`(차감·지급·결과 저장·재전송·거절)와 `RouletteWheelTest`(모든 자리의 37칸 환수율 36/37)로 같은 방식을 확인합니다. 다이사이는 `SicBoRollIntegrationTest`(자리별 차감·지급·결과 저장·재전송·거절)와 `SicBoGameTest`(216가지 전체로 52개 자리의 환수율이 표준표와 같음)로 확인합니다. 비디오 포커는 `VideoPokerIntegrationTest`(받기 차감·바꾸기 정산·재전송·거절·방치 판 자동 정산)와 `VideoPokerRulesTest`(족보 판정·8/5 배당)로 확인합니다. 개발 DB `voicedeal`이 아닌 별도 `voicedeal_test` DB에 매번 임시 스키마를 만들고 끝나면 그 스키마만 삭제합니다. `TEST_DB_URL`이 없으면 건너뛰므로 DB 없이도 `verify`는 통과합니다.
 
 ```powershell
 ./scripts/local-db.ps1 test-db

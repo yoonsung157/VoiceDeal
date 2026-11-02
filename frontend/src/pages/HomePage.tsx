@@ -5,6 +5,7 @@ const GAMES = [
   { key: 'baccarat', name: '바카라', en: 'BACCARAT', desc: '플레이어·뱅커·타이 중 하나에 걸고 9에 가까운 쪽을 맞혀요.', meta: '8덱 슈 · 플레이어 2.00x · 뱅커 1.95x · 타이 9.00x', href: ROUTE_HREF.baccarat },
   { key: 'blackjack', name: '블랙잭', en: 'BLACKJACK', desc: '딜러보다 21에 가깝게. 히트·스탠드·더블·스플릿·보험을 말하거나 눌러서 진행해요.', meta: '6덱 · 블랙잭 3:2 · 딜러 소프트 17 히트', href: ROUTE_HREF.blackjack },
   { key: 'poker', name: '세븐 포커', en: 'SEVEN POKER', desc: '2~4명이 한 방에서 함께해요. 초이스로 패를 고르고 삥·따당·하프로 승부해요.', meta: '멀티플레이 · 앤티 100 · 팟 수수료 5%', href: ROUTE_HREF['seven-poker'] },
+  { key: 'videopoker', name: '비디오 포커', en: 'VIDEO POKER', desc: '5장을 받고 남길 카드를 골라 한 번 바꿔요. 잭 이상 원페어부터 족보대로 받아요.', meta: 'Jacks or Better 8/5 · 로열 ×250 · “1번 3번 남기고 바꿔”', href: ROUTE_HREF['video-poker'] },
   { key: 'slot', name: '슬롯', en: 'SLOT', desc: '3릴 5줄 슬롯. 같은 그림 3개를 한 줄에 맞추고, 너구리는 모든 그림을 대신해요.', meta: '환수율 약 96% · 너구리 3개 ×200 · “천 칩 스핀”', href: ROUTE_HREF.slot },
   { key: 'roulette', name: '룰렛', en: 'ROULETTE', desc: '유럽식 0 하나 휠. 숫자·색·홀짝·다즌·열에 나눠 걸고 휠이 멈출 칸을 맞혀요.', meta: '숫자 ×36 · 빨강·검정 ×2 · “빨강에 천, 17번에 오백”', href: ROUTE_HREF.roulette },
   { key: 'dragontiger', name: '드래곤 타이거', en: 'DRAGON TIGER', desc: '드래곤과 타이거에 카드를 한 장씩. 더 높은 쪽을 맞히고, 타이·같은 무늬 타이에도 걸 수 있어요.', meta: '드래곤·타이거 1:1 · 타이 8:1 · “드래곤 천 걸고 시작”', href: ROUTE_HREF['dragon-tiger'] },
@@ -13,7 +14,7 @@ const GAMES = [
 
 /** 로비에서 한 줄씩 보여 줄 분류. 한 줄이 화면보다 길면 옆으로 넘겨 본다. */
 const GROUPS = [
-  { key: 'card', title: '카드 게임', en: 'CARD', games: ['baccarat', 'blackjack', 'dragontiger', 'poker'] },
+  { key: 'card', title: '카드 게임', en: 'CARD', games: ['baccarat', 'blackjack', 'poker', 'videopoker', 'dragontiger'] },
   { key: 'table', title: '머신·테이블 게임', en: 'MACHINE & TABLE', games: ['slot', 'roulette', 'sicbo'] },
 ];
 

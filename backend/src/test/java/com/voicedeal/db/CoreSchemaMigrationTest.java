@@ -431,6 +431,22 @@ class CoreSchemaMigrationTest {
 		assertRejected(insert + "'SPADES', 2, 'HEARTS', 2, 'TIE')", "dragon_tiger_results_pkey");
 	}
 
+	@Test
+	void videoPokerBetIsOneRowAndStoresServerState() throws SQLException {
+		long userId = insertUser(10_000);
+		long sessionId = queryId("INSERT INTO game_sessions (game_type, status) VALUES ('VIDEO_POKER', 'OPEN') RETURNING id");
+		long playerId = insertPlayer(sessionId, userId, 1);
+		long roundId = insertRound(sessionId);
+		insertBet(roundId, playerId, "VIDEO_POKER", 10_000);
+		assertRejected(() -> insertBet(insertRound2(sessionId), playerId, "VIDEO_POKER", 150), "bets_stake_amount");
+
+		String insert = "INSERT INTO video_poker_rounds (round_id, phase, state) VALUES (" + roundId + ", ";
+		assertRejected(insert + "'DRAWING', '{}')", "video_poker_rounds_phase");
+		assertRejected(insert + "'DEALT', '[]')", "video_poker_rounds_state_object");
+		execute(insert + "'DEALT', '{\"stake\":10000}')");
+		assertRejected(insert + "'SETTLED', '{}')", "video_poker_rounds_pkey");
+	}
+
 	// Fixtures
 
 	private long insertRound2(long sessionId) throws SQLException {
