@@ -46,6 +46,7 @@ public class MessageService {
     public record InboxItem(long id, String title, String body, long chips, String createdAt, boolean read, boolean claimed) {}
     public record Inbox(List<InboxItem> items, long total, long unread, long unclaimed, int page, int pageSize) {}
     public record ClaimResult(UUID requestId, long messageId, long amount, long balanceAfter) {}
+    public record DeleteResult(long deleted, long kept) {}
 
     @Transactional
     public SendResult send(long adminId, SendCommand command) {
@@ -109,13 +110,13 @@ public class MessageService {
         var counts = jdbc.sql("""
             SELECT count(*) AS total, count(*) FILTER (WHERE um.read_at IS NULL) AS unread,
                 count(*) FILTER (WHERE m.chip_amount > 0 AND um.claimed_at IS NULL) AS unclaimed
-            FROM user_messages um JOIN admin_messages m ON m.id=um.message_id WHERE um.user_id=:user
+            FROM user_messages um JOIN admin_messages m ON m.id=um.message_id WHERE um.user_id=:user AND um.deleted_at IS NULL
             """).param("user", userId).query().singleRow();
         List<InboxItem> items = jdbc.sql("""
             SELECT um.id, m.title, m.body, m.chip_amount, m.created_at::text AS created_at,
                 um.read_at IS NOT NULL AS read, um.claimed_at IS NOT NULL AS claimed
             FROM user_messages um JOIN admin_messages m ON m.id=um.message_id
-            WHERE um.user_id=:user ORDER BY um.id DESC LIMIT :limit OFFSET :offset
+            WHERE um.user_id=:user AND um.deleted_at IS NULL ORDER BY um.id DESC LIMIT :limit OFFSET :offset
             """).param("user", userId).param("limit", INBOX_PAGE_SIZE).param("offset", (long) page * INBOX_PAGE_SIZE)
             .query((rs, n) -> new InboxItem(rs.getLong("id"), rs.getString("title"), rs.getString("body"), rs.getLong("chip_amount"),
                 rs.getString("created_at"), rs.getBoolean("read"), rs.getBoolean("claimed"))).list();
@@ -126,7 +127,7 @@ public class MessageService {
     /** 이미 읽은 메시지도 성공으로 본다. 다른 회원의 메시지는 없는 것으로 답한다. */
     @Transactional
     public void markRead(long userId, long id) {
-        int found = jdbc.sql("UPDATE user_messages SET read_at=coalesce(read_at, now()) WHERE id=:id AND user_id=:user")
+        int found = jdbc.sql("UPDATE user_messages SET read_at=coalesce(read_at, now()) WHERE id=:id AND user_id=:user AND deleted_at IS NULL")
             .param("id", id).param("user", userId).update();
         if (found == 0) throw notFound();
     }
@@ -144,7 +145,7 @@ public class MessageService {
         if (replay.isPresent()) return replay.get();
         var row = jdbc.sql("""
             SELECT m.chip_amount, um.claimed_at IS NOT NULL AS claimed FROM user_messages um JOIN admin_messages m ON m.id=um.message_id
-            WHERE um.id=:id AND um.user_id=:user FOR UPDATE OF um
+            WHERE um.id=:id AND um.user_id=:user AND um.deleted_at IS NULL FOR UPDATE OF um
             """).param("id", id).param("user", userId).query().listOfRows().stream().findFirst().orElseThrow(MessageService::notFound);
         long chips = ((Number) row.get("chip_amount")).longValue();
         if (chips == 0) throw ApiException.badRequest("NO_CHIPS", "칩이 없는 메시지입니다.");
@@ -165,6 +166,25 @@ public class MessageService {
         var result = new ClaimResult(requestId, id, chips, after);
         requests.complete(action, result);
         return result;
+    }
+
+    /**
+     * 읽은 메시지(onlyRead) 또는 전체를 회원 목록에서 지운다. 받지 않은 칩이 붙은 메시지는 칩을 잃지 않게 남기고 그 수를 알려 준다.
+     * 받기와 겹치면 받기가 잠근 행을 기다린 뒤 받은 상태로 판단한다.
+     */
+    @Transactional
+    public DeleteResult delete(long userId, boolean onlyRead) {
+        String scope = onlyRead ? " AND um.read_at IS NOT NULL" : "";
+        long deleted = jdbc.sql("""
+            UPDATE user_messages um SET deleted_at=now() FROM admin_messages m
+            WHERE m.id=um.message_id AND um.user_id=:user AND um.deleted_at IS NULL
+                AND (m.chip_amount = 0 OR um.claimed_at IS NOT NULL)""" + scope)
+            .param("user", userId).update();
+        long kept = jdbc.sql("""
+            SELECT count(*) FROM user_messages um JOIN admin_messages m ON m.id=um.message_id
+            WHERE um.user_id=:user AND um.deleted_at IS NULL AND m.chip_amount > 0 AND um.claimed_at IS NULL""" + scope)
+            .param("user", userId).query(Long.class).single();
+        return new DeleteResult(deleted, kept);
     }
 
     private static ApiException notFound() {

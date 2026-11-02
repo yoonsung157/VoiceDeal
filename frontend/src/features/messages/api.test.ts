@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { applyClaim, applyRead, claimChips, isInbox } from './api';
+import { applyClaim, applyRead, claimChips, deleteMessages, deleteNotice, isInbox } from './api';
 import type { Inbox } from './api';
 import { messageError } from '../admin/api';
 
@@ -20,6 +20,15 @@ it('읽음과 받기는 해당 메시지만 바꾸고 두 번 세지 않는다',
   expect(claimed).toMatchObject({ unread: 1, unclaimed: 0 });
   expect(claimed.items[0]).toMatchObject({ read: true, claimed: true });
   expect(applyClaim(claimed, 7)).toBe(claimed);
+});
+it('삭제는 범위를 보내고 남긴 칩 메시지를 알려 준다', async () => {
+  const fetcher = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ deleted: 2, kept: 1 })));
+  vi.stubGlobal('fetch', fetcher);
+  expect(await deleteMessages('READ')).toEqual({ deleted: 2, kept: 1 });
+  expect(fetcher.mock.calls[0][0]).toBe('/api/messages/delete');
+  expect(fetcher.mock.calls[0][1].body).toBe('{"scope":"READ"}');
+  expect(deleteNotice({ deleted: 2, kept: 1 })).toBe('메시지 2개를 지웠어요. 받지 않은 칩이 있는 메시지 1개는 남겨 두었어요.');
+  expect(deleteNotice({ deleted: 0, kept: 0 })).toBe('지울 메시지가 없어요.');
 });
 it('받기 재시도는 같은 요청 ID를 보낸다', async () => {
   const fetcher = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ requestId: 'k', messageId: 7, amount: 500, balanceAfter: 10500 })));

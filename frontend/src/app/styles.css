@@ -390,6 +390,8 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 @media (prefers-reduced-motion: reduce) { .inbox-detail { animation: none; } }
 .inbox-panel header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
 .inbox-panel h2 { margin: 0; font-size: 1rem; }
+.inbox-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.inbox-actions .ghost { padding: 6px 12px; font-size: .8rem; }
 .inbox-note { margin: 0; color: var(--cyan); font-size: .8rem; font-weight: 700; }
 .inbox-panel ul { list-style: none; margin: 0; padding: 0; }
 .inbox-panel li { border-top: 1px solid var(--line); }

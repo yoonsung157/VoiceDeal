@@ -21,6 +21,7 @@ public class MessageController {
     public MessageController(MessageService messages, CurrentUserProvider currentUser) { this.messages = messages; this.currentUser = currentUser; }
     public record SendRequest(UUID requestId, Long userId, String title, String body, BigDecimal chips) {}
     public record ClaimRequest(UUID requestId) {}
+    public record DeleteRequest(String scope) {}
 
     @PostMapping("/api/admin/messages")
     public MessageService.SendResult send(@AuthenticationPrincipal AuthenticatedUser admin, @RequestBody SendRequest body) {
@@ -41,6 +42,14 @@ public class MessageController {
     @PostMapping("/api/messages/{id}/claim")
     public MessageService.ClaimResult claim(HttpServletRequest http, @PathVariable long id, @RequestBody ClaimRequest body) {
         return messages.claim(currentUser.requireUserId(http), id, body.requestId());
+    }
+
+    /** scope가 READ면 읽은 메시지만, ALL이면 전부 지운다. 받지 않은 칩이 붙은 메시지는 남는다. */
+    @PostMapping("/api/messages/delete")
+    public MessageService.DeleteResult delete(HttpServletRequest http, @RequestBody DeleteRequest body) {
+        String scope = body.scope();
+        if (!"READ".equals(scope) && !"ALL".equals(scope)) throw ApiException.badRequest("INVALID_SCOPE", "지울 범위를 확인해 주세요.");
+        return messages.delete(currentUser.requireUserId(http), "READ".equals(scope));
     }
 
     private static Long integer(BigDecimal value) {

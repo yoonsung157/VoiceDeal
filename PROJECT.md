@@ -506,6 +506,8 @@ VoiceDeal/
 
 ### 2026-11-02
 
+- 사용자 지시로 메시지함에 "읽은 메시지 삭제"·"모두 삭제"를 추가했다(`codex/inbox-delete`). 사용자 결정: 받지 않은 칩이 붙은 메시지는 두 삭제 모두 지우지 않고 남긴다. V9(`user_messages.deleted_at`)로 회원 목록에서만 숨기고 관리자 발송 기록·칩 거래 연결은 남긴다. `POST /api/messages/delete`(`scope` READ·ALL, 결과 `deleted`·`kept`), 지운 메시지는 읽음·받기도 없는 것으로 답한다. 모두 삭제는 확인 창을 띄운다. 백엔드 `mvnw verify` 통과(실제 DB, 메시지 7개 포함), Vitest 통과, 로컬(8081·5174)에서 읽은 것만 삭제 1개·칩 메시지 남김, 모두 삭제 후 칩 메시지 1개만 남고 배지 사라짐 확인. 운영 배포는 하지 않았다(V9 포함).
+
 - 사용자 지시로 바카라 테이블 세 가지를 고쳤다(`codex/baccarat-table-tweaks`): 카드가 공개되는 동안에도 공개된 카드만으로 계산한 점수를 PLAYER·BANKER 옆에 보여 주고(`cards.ts`의 `shownScore`), 베팅 자리를 고르거나 칩을 올려도 글자가 위로 밀리지 않게 칩 더미·금액을 자리 안에 겹쳐 띄웠으며, 칩이 글자 아래가 아니라 글자 위에 올라가게 했다. 빌드·Vitest 245개 통과, 로컬(8081·5174)에서 고르기·칩 2개 뒤에도 글자 위치 그대로, 한 판 진행 중 점수 2→8 등 단계별 표시, 375px 가로 넘침 없음 확인. 운영 배포는 하지 않았다.
 
 - 사용자 요청으로 카드 공개 간격 1.3초(21d0570)를 origin에 푸시하고 운영에 배포했다(DB 변경 없음). 배포 스크립트의 프론트 243개·백엔드 빌드 테스트 통과, 서버 health UP, 공개 health OK, 운영 번들(`index-CKddfsA7.js`)에 1300 값 확인.
@@ -668,6 +670,14 @@ YYYY-MM-DD — 작업명
 - 테스트 결과:
 - 남은 문제:
 ```
+
+### 2026-11-02 — 메시지함 읽은 메시지·모두 삭제
+
+- 구현 목적: 사용자 지시. 회원이 메시지함을 정리할 수 있게 한다.
+- 수정 파일: `V9__user_message_delete.sql`(새 파일), `message/MessageService.java`·`MessageController.java`, `MessageApiTest.java`, `CoreSchemaMigrationTest.java`(최신 버전 9), `frontend/src/features/messages/api.ts`·`api.test.ts`·`InboxButton.tsx`, `styles.css`
+- 구현 방법 및 선택 이유: 행을 지우지 않고 `deleted_at`만 채운다. 관리자 발송 목록의 읽음·받기 수와 `claim_transaction_id` 연결이 감사 기록이라 남겨야 하기 때문이다. 받지 않은 칩 메시지는 칩을 잃지 않게 UPDATE 조건에서 빼고, 남긴 수를 돌려줘 화면에 알린다. 받기와 겹치면 받기가 잡은 행 잠금이 풀린 뒤 다시 조건을 확인하므로 받은 메시지로만 지운다.
+- 테스트 결과: `mvnw verify` 성공(통합 테스트 1개 추가), Vitest 1개 추가 포함 통과, 로컬 브라우저 확인.
+- 남은 문제: 운영 배포 안 함.
 
 ### 2026-11-02 — 바카라 진행 중 점수·베팅 자리 칩 겹침
 

@@ -75,6 +75,35 @@ class MessageApiTest extends PostgresIntegrationTest {
         admin.client.post("/api/admin/messages", send(UUID.randomUUID(), gone.id, "탈퇴 회원", 100)).andExpect(status().isConflict());
     }
 
+    @Test void deleteHidesReadOrAllMessagesButKeepsUnclaimedChips() throws Exception {
+        var admin = actor(true); var user = actor(false); var other = actor(false);
+        for (String title : new String[]{ "공지1", "공지2", "칩 보상" })
+            admin.client.post("/api/admin/messages", send(UUID.randomUUID(), user.id, title, title.equals("칩 보상") ? 500 : 0)).andExpect(status().isOk());
+        admin.client.post("/api/admin/messages", send(UUID.randomUUID(), other.id, "다른 회원", 0)).andExpect(status().isOk());
+        long gift = inboxId(user);
+        user.client.post("/api/messages/"+gift+"/read", "{}").andExpect(status().isNoContent());
+        user.client.post("/api/messages/"+(gift-1)+"/read", "{}").andExpect(status().isNoContent());
+
+        // 읽은 메시지만: 읽은 공지2는 지우고, 읽었지만 칩을 안 받은 칩 보상은 남긴다.
+        user.client.post("/api/messages/delete", "{\"scope\":\"READ\"}").andExpect(status().isOk())
+            .andExpect(jsonPath("$.deleted").value(1)).andExpect(jsonPath("$.kept").value(1));
+        user.client.get("/api/messages").andExpect(jsonPath("$.total").value(2)).andExpect(jsonPath("$.unread").value(1));
+        user.client.post("/api/messages/"+(gift-1)+"/read", "{}").andExpect(status().isNotFound());
+
+        user.client.post("/api/messages/delete", "{\"scope\":\"ALL\"}").andExpect(status().isOk())
+            .andExpect(jsonPath("$.deleted").value(1)).andExpect(jsonPath("$.kept").value(1));
+        user.client.get("/api/messages").andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.unclaimed").value(1));
+        user.client.post("/api/messages/"+gift+"/claim", claim(UUID.randomUUID())).andExpect(status().isOk());
+        user.client.post("/api/messages/delete", "{\"scope\":\"ALL\"}").andExpect(jsonPath("$.deleted").value(1)).andExpect(jsonPath("$.kept").value(0));
+        user.client.get("/api/messages").andExpect(jsonPath("$.total").value(0));
+
+        other.client.get("/api/messages").andExpect(jsonPath("$.total").value(1));
+        admin.client.get("/api/admin/messages").andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT count(*) FROM user_messages WHERE user_id=:id").param("id",user.id).query(Long.class).single()).isEqualTo(3);
+        user.client.post("/api/messages/delete", "{\"scope\":\"SOME\"}").andExpect(status().isBadRequest());
+        newClient().primeCsrf().post("/api/messages/delete", "{\"scope\":\"ALL\"}").andExpect(status().isUnauthorized());
+    }
+
     @Test void invalidInputsAreRejectedWithoutWriting() throws Exception {
         var admin = actor(true); var user = actor(false);
         for (String body : new String[]{ send(UUID.randomUUID(), user.id, "", 0), send(UUID.randomUUID(), user.id, "제목", -1),

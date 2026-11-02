@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../shared/api/client';
 import { formatChips } from '../../shared/cards';
-import { applyClaim, applyRead, claimChips, getInbox, markRead } from './api';
+import { applyClaim, applyRead, claimChips, deleteMessages, deleteNotice, getInbox, markRead } from './api';
 import type { Inbox } from './api';
 
 const REFRESH_MS = 60_000;
@@ -13,6 +13,7 @@ const time = (value: string) => {
 /**
  * 상단 메시지함. 안 읽은 수를 배지로 보이고, 누르면 최근 메시지 목록이 열린다. 고른 메시지는 목록 왼쪽에 펼친다.
  * 칩이 붙은 메시지는 받기를 눌러야 잔액에 들어가며, 결과가 불명확하면 같은 요청 ID로만 다시 보낸다.
+ * 읽은 메시지 삭제·모두 삭제는 받지 않은 칩이 붙은 메시지를 남긴다.
  */
 export function InboxButton({ userId }: { userId: number }) {
   const [inbox, setInbox] = useState<Inbox>();
@@ -20,6 +21,8 @@ export function InboxButton({ userId }: { userId: number }) {
   const [expanded, setExpanded] = useState<number>();
   const [pending, setPending] = useState<number>();
   const [notice, setNotice] = useState<{ id: number; text: string; ok: boolean }>();
+  const [deleting, setDeleting] = useState(false);
+  const [listNotice, setListNotice] = useState<{ text: string; ok: boolean }>();
   const retryKeys = useRef(new Map<number, string>());
   const root = useRef<HTMLDivElement>(null);
 
@@ -45,7 +48,7 @@ export function InboxButton({ userId }: { userId: number }) {
     return () => { document.removeEventListener('keydown', close); document.removeEventListener('pointerdown', close); };
   }, [open]);
 
-  const toggle = () => { if (!open) load(); setOpen(!open); };
+  const toggle = () => { if (!open) { load(); setListNotice(undefined); } setOpen(!open); };
   const expand = (id: number) => {
     setExpanded(expanded === id ? undefined : id);
     const item = inbox?.items.find((entry) => entry.id === id);
@@ -73,6 +76,22 @@ export function InboxButton({ userId }: { userId: number }) {
         setNotice({ id, ok: false, text: '받기 결과를 확인하지 못했어요. 다시 누르면 같은 요청으로 확인해요.' });
       }
     } finally { setPending(undefined); }
+  };
+
+  const remove = async (scope: 'READ' | 'ALL') => {
+    if (deleting) return;
+    if (scope === 'ALL' && !window.confirm('메시지를 모두 지울까요? 받지 않은 칩이 있는 메시지는 남겨 둬요.')) return;
+    setDeleting(true); setListNotice(undefined);
+    try {
+      const result = await deleteMessages(scope);
+      setListNotice({ ok: true, text: deleteNotice(result) });
+      const next = await getInbox();
+      setInbox(next);
+      if (!next.items.some((item) => item.id === expanded)) setExpanded(undefined);
+    } catch (error) {
+      setListNotice({ ok: false, text: error instanceof ApiError ? error.message : '삭제 결과를 확인하지 못했어요. 목록을 다시 열어 확인해 주세요.' });
+      load();
+    } finally { setDeleting(false); }
   };
 
   const unread = inbox?.unread ?? 0;
@@ -107,6 +126,11 @@ export function InboxButton({ userId }: { userId: number }) {
           </button>
         </li>)}</ul>}
         {inbox && inbox.total > inbox.items.length && <p className="muted inbox-more">최근 {inbox.items.length}개만 보여요.</p>}
+        {inbox && inbox.items.length > 0 && <div className="inbox-actions">
+          <button type="button" className="ghost" disabled={deleting || inbox.total === inbox.unread} onClick={() => void remove('READ')}>읽은 메시지 삭제</button>
+          <button type="button" className="ghost" disabled={deleting} onClick={() => void remove('ALL')}>모두 삭제</button>
+        </div>}
+        {listNotice && <p className={listNotice.ok ? 'form-ok' : 'form-error'} role={listNotice.ok ? 'status' : 'alert'}>{listNotice.text}</p>}
       </section>
     </div>}
   </div>;
