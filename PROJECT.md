@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 룰렛·다이사이 운영 배포(사용자 지시 "배포해", V11·V12 포함) · **배포 중** · 기본 클론 `main`(커밋 없음) · 서버 백업 → `deploy-lightsail.ps1 deploy`
 - 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 다음 할 일 1번: 한국어 PTT 실제 마이크 검증(사용자 Chrome, 시험 문장에서 "칩" 빼기 포함) · 시험 문장 운영 배포 완료(3a8ceee), **사용자 실제 마이크 시험 대기** · 폴더 `C:/Users/yoons/vd-worktrees/voice-check` · 브랜치 `codex/voice-check` · `frontend/src/features/voice/`, 각 게임 `voiceCommand.ts`, `PROJECT.md`
 - 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 룰렛 추가(사용자 지시): 규칙 확정 → 엔진·V11·스핀 API·화면·음성·도움말 · 완료·`main`에 합침, **운영 배포 대기(사용자 확인 필요)** · 폴더 `C:/Users/yoons/vd-worktrees/roulette` · 브랜치 `codex/roulette` · `backend/.../roulette/`, `V11__add_roulette.sql`, `frontend/src/features/roulette/`, `routes.ts`·`App.tsx`·`HomePage.tsx`·`styles.css`, `PROJECT.md`
 
