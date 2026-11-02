@@ -14,7 +14,7 @@ import type { FlowDeps, PendingRound } from './roundFlow';
 
 export type TablePhase = 'loading' | 'idle' | 'starting' | 'retrying' | 'uncertain' | 'revealing' | 'done' | 'offline';
 const BUSY: TablePhase[] = ['loading', 'starting', 'retrying', 'revealing'];
-const REVEAL_MS = 450;
+const REVEAL_MS = 1300;
 
 const deps: FlowDeps = {
   start: startRound, lookup: lookupRound, storage: browserStorage,
