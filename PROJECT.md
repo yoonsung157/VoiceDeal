@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 마무리 점검(사용자 지시): 슬롯 도움말 추가·문서 현행화·운영 배포 · 폴더 `C:/Users/yoons/vd-worktrees/finish-up` · 브랜치 `codex/finish-up` · `frontend/src/features/slot/`(도움말 추가·제목 줄), `PROJECT.md`
+- 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 마무리 점검(사용자 지시): 슬롯 도움말 추가·문서 현행화·운영 배포 · **배포 중** · 폴더 `C:/Users/yoons/vd-worktrees/finish-up` · 브랜치 `codex/finish-up` · `frontend/src/features/slot/`(도움말 추가·제목 줄), `PROJECT.md`
 
 ## 사용자 지시 작업 — 최우선
 
