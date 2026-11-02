@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 07:40 · `C:/Users/yoons/code/VoiceDeal` PC · 룰렛 한 화면 배치(PC 두 칸, 휴대폰 작은 휠·아래 고정 칩/SPIN·돌릴 때 휠 띄움) · `C:/Users/yoons/vd-worktrees/roulette-fit` · `codex/roulette-fit` · `frontend/src/features/roulette/`, `styles.css` 룰렛 부분
 
 ## 사용자 지시 작업 — 최우선
 
@@ -41,6 +41,7 @@
 
 ### 대기·진행 중
 
+- 2026-11-03 룰렛 화면이 한 화면에 안 들어와 위아래로 오가야 하는 문제 개선 — 진행 중. PC는 왼쪽 휠·결과·기록, 오른쪽 판·칩·SPIN 두 칸. 휴대폰은 휠을 작게 줄이고 칩·SPIN을 아래 고정, SPIN 때 휠을 판 위에 띄움(사용자 승인).
 
 ## 다음에 할 일 — 항상 3개 유지
 
