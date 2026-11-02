@@ -141,10 +141,6 @@ export function SevenPokerRoom({ roomId }: { roomId: number }) {
         <div className="title-row"><h2 id="poker-room-title">{room.name}</h2><SevenPokerHelp /></div>
         <p className={`link-status link-${game.link}`}>{LINK_TEXT[game.link]}</p>
       </div>
-      <div className="balance">
-        <span className="coin" aria-hidden="true">₩</span>
-        <div><p className="label">CHIP BALANCE</p><p className="amount">{formatChips(room.balance)} 칩</p></div>
-      </div>
     </div>
 
     {hand && <div className="poker-pot">

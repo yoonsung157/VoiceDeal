@@ -127,13 +127,9 @@ export function BaccaratTable() {
         <p className="eyebrow">LIVE PLAY · 8-DECK SHOE</p>
         <div className="title-row"><h2 id="baccarat-title">바카라 (Baccarat)</h2><BaccaratHelp /></div>
       </div>
-      <div className="balance">
-        <span className="coin" aria-hidden="true">₩</span>
-        <div><p className="label">CHIP BALANCE</p><p className="amount">{table ? formatChips(table.balance) : '—'} 칩</p></div>
-        <button type="button" className="charge" onClick={() => void game.charge()}
-          disabled={!game.editable || !table || table.balance >= TOP_UP_BELOW}
-          aria-label="무료 충전" title="잔액이 100칩 미만일 때 충전할 수 있어요">+충전</button>
-      </div>
+      <button type="button" className="charge" onClick={() => void game.charge()}
+        disabled={!game.editable || !table || table.balance >= TOP_UP_BELOW}
+        aria-label="무료 충전" title="잔액이 100칩 미만일 때 충전할 수 있어요">+충전</button>
     </div>
 
     <div className="bac-layout">

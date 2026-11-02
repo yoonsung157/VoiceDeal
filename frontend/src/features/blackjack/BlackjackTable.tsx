@@ -122,13 +122,9 @@ export function BlackjackTable() {
         <p className="eyebrow">LIVE PLAY · 6-DECK · DEALER HITS SOFT 17</p>
         <div className="title-row"><h2 id="blackjack-title">블랙잭 (Blackjack)</h2><BlackjackHelp /></div>
       </div>
-      <div className="balance">
-        <span className="coin" aria-hidden="true">₩</span>
-        <div><p className="label">CHIP BALANCE</p><p className="amount">{table ? formatChips(table.balance) : '—'} 칩</p></div>
-        <button type="button" className="charge" onClick={() => void game.charge()}
-          disabled={!game.canBet || !table || table.balance >= TOP_UP_BELOW}
-          aria-label="무료 충전" title="잔액이 100칩 미만이고 진행 중인 판이 없을 때 충전할 수 있어요">+충전</button>
-      </div>
+      <button type="button" className="charge" onClick={() => void game.charge()}
+        disabled={!game.canBet || !table || table.balance >= TOP_UP_BELOW}
+        aria-label="무료 충전" title="잔액이 100칩 미만이고 진행 중인 판이 없을 때 충전할 수 있어요">+충전</button>
     </div>
 
     <div className="bj-layout">

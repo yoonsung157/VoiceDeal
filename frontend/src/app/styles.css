@@ -42,10 +42,10 @@ button:not(:disabled) { cursor: pointer; }
 .baccarat, .blackjack, .slot { max-width: none; }
 .table-hud { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .table-hud h2 { margin: 4px 0 0; font-size: 1.4rem; }
-.balance { display: flex; align-items: center; gap: 12px; background: var(--chip-box); border: 1px solid rgb(0 242 254 / .4); border-radius: 12px; padding: 8px 12px; }
-.balance .label { margin: 0; font-size: .6rem; }
-.balance .amount { margin: 0; color: var(--cyan); font-weight: 900; }
 .coin { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, var(--cyan), var(--cyan-2)); color: var(--on-cyan); font-weight: 900; font-size: .75rem; }
+/* 잔액은 상단 바에만 두고, 게임 제목 줄 오른쪽에는 무료 충전 버튼만 둔다. */
+.table-hud > .charge { flex: none; align-self: flex-start; margin-top: 4px; }
+.table-hud:has(> .charge) { flex-wrap: nowrap; }
 .charge { padding: 4px 10px; border: none; border-radius: 6px; background: linear-gradient(135deg, var(--cyan), var(--cyan-2)); color: var(--on-cyan); font-weight: 900; font-size: .8rem; }
 .hands { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 20px; }
 .hand { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; text-align: center; }
