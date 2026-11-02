@@ -131,6 +131,7 @@ export function BlackjackTable() {
       </div>
     </div>
 
+    <div className="bj-layout">
     <div className="felt bj-table">
       <RaccoonDealer dealing={game.dealing} />
       <div className="hand hand-banker bj-dealer">
@@ -148,6 +149,7 @@ export function BlackjackTable() {
 
     {banner && <ResultBanner round={banner} onClose={closeBanner} />}
 
+    <div className="bj-controls">
     {settled && round && <Settlement round={round} />}
 
     {round?.phase === 'INSURANCE' && <div className="bj-insurance" role="group" aria-label="보험">
@@ -169,8 +171,8 @@ export function BlackjackTable() {
     </div>}
 
     {!game.inRound && <>
-      <p className="label">BET AMOUNT · <b className="stake">{formatChips(game.stake)}칩</b> <span className="muted">(100~10,000 · 블랙잭 3:2)</span></p>
-      <div className="chips">
+      <p className="label bj-bet-label">BET AMOUNT · <b className="stake">{formatChips(game.stake)}칩</b> <span className="muted">(100~10,000 · 블랙잭 3:2)</span></p>
+      <div className="chips bj-bet-chips">
         {CHIPS.map((amount) => <button key={amount} type="button" disabled={!game.canBet} onClick={() => game.add(amount)}>+{formatChips(amount)}</button>)}
         <button type="button" className="ghost" disabled={!game.canBet} onClick={game.reset}>초기화</button>
       </div>
@@ -182,6 +184,8 @@ export function BlackjackTable() {
           : !game.inRound && <button type="button" className="primary" disabled={!game.canBet || Boolean(game.blocked)} onClick={game.start}>
             {phase === 'sending' || phase === 'retrying' ? '진행 중…' : round ? '새 판 시작' : '카드 받기'}</button>}
       <span role="status" className="table-status">{game.message || status}</span>
+    </div>
+    </div>
     </div>
 
     <BlackjackVoice game={game} />
