@@ -34,7 +34,7 @@ class CoreSchemaMigrationTest {
 	private final String password = System.getenv("TEST_DB_PASSWORD");
 	private final String schema = "vd_test_" + UUID.randomUUID().toString().replace("-", "");
 	private Connection connection;
-	private static final int LATEST_VERSION = 12;
+	private static final int LATEST_VERSION = 13;
 
 	private Flyway flyway() {
 		return Flyway.configure().dataSource(url, user, password).schemas(schema).createSchemas(true).load();
@@ -404,6 +404,22 @@ class CoreSchemaMigrationTest {
 		assertRejected(insert + "1, 7, 1)", "sic_bo_results_dice");
 		execute(insert + "6, 6, 6)");
 		assertRejected(insert + "1, 2, 3)", "sic_bo_results_pkey");
+	}
+
+	@Test
+	void videoPokerBetIsOneRowAndStoresServerState() throws SQLException {
+		long userId = insertUser(10_000);
+		long sessionId = queryId("INSERT INTO game_sessions (game_type, status) VALUES ('VIDEO_POKER', 'OPEN') RETURNING id");
+		long playerId = insertPlayer(sessionId, userId, 1);
+		long roundId = insertRound(sessionId);
+		insertBet(roundId, playerId, "VIDEO_POKER", 10_000);
+		assertRejected(() -> insertBet(insertRound2(sessionId), playerId, "VIDEO_POKER", 150), "bets_stake_amount");
+
+		String insert = "INSERT INTO video_poker_rounds (round_id, phase, state) VALUES (" + roundId + ", ";
+		assertRejected(insert + "'DRAWING', '{}')", "video_poker_rounds_phase");
+		assertRejected(insert + "'DEALT', '[]')", "video_poker_rounds_state_object");
+		execute(insert + "'DEALT', '{\"stake\":10000}')");
+		assertRejected(insert + "'SETTLED', '{}')", "video_poker_rounds_pkey");
 	}
 
 	// Fixtures
