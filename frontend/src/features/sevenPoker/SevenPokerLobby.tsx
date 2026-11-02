@@ -7,28 +7,27 @@ import type { LinkStatus } from './socket';
 import { SevenPokerHelp } from './SevenPokerHelp';
 
 export const LINK_TEXT: Record<LinkStatus, string> = { connecting: '실시간 연결 중', live: '실시간 연결됨', down: '실시간 연결 끊김 · 다시 연결 중' };
-/** 한 장에 보이는 방 칸 수. 모자라면 빈방으로 채우고, 넘치면 다음 장으로 넘겨 옆으로 끌어 본다. */
-export const ROOM_SLOTS = 6;
+/** 가로 한 줄에 최소로 두는 방 칸 수. 모자라면 빈방으로 채운다. */
+export const ROOM_SLOTS = 4;
 /** 마우스를 이만큼(px) 넘게 움직여야 끌기로 본다. 그보다 짧으면 버튼 클릭으로 둔다. */
 const DRAG_THRESHOLD = 6;
 
-/** 방 목록을 ROOM_SLOTS칸씩 나누고 마지막 장의 남는 칸은 null(빈방)로 채운다. */
-export function roomPages(rooms: RoomSummary[]): (RoomSummary | null)[][] {
-  const pageCount = Math.max(1, Math.ceil(rooms.length / ROOM_SLOTS));
-  return Array.from({ length: pageCount }, (_, p) =>
-    Array.from({ length: ROOM_SLOTS }, (_, i) => rooms[p * ROOM_SLOTS + i] ?? null));
+/** 방들을 가로 한 줄에 놓고 뒤에 빈방(null)을 붙인다. 최소 ROOM_SLOTS칸, 방이 그보다 많아도 끝에 빈방 한 칸을 둔다. */
+export function roomSlots(rooms: RoomSummary[]): (RoomSummary | null)[] {
+  const length = Math.max(ROOM_SLOTS, rooms.length + 1);
+  return Array.from({ length }, (_, i) => rooms[i] ?? null);
 }
 
-/** 마우스로 가로 목록을 끌어 넘긴다. 터치는 브라우저 기본 가로 스크롤을 쓴다. */
+/** 마우스로 가로 목록을 끌어 넘긴다. 터치는 브라우저 기본 가로 스크롤(scroll-snap)을 쓴다. */
 function useDragScroll() {
   const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
   const [dragging, setDragging] = useState(false);
   return {
     dragging,
-    onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
+    onPointerDown: (e: PointerEvent<HTMLUListElement>) => {
       if (e.pointerType === 'mouse' && e.button === 0) drag.current = { x: e.clientX, left: e.currentTarget.scrollLeft, moved: false };
     },
-    onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
+    onPointerMove: (e: PointerEvent<HTMLUListElement>) => {
       const d = drag.current;
       if (!d) return;
       const dx = e.clientX - d.x;
@@ -36,12 +35,12 @@ function useDragScroll() {
       if (!d.moved) { d.moved = true; setDragging(true); e.currentTarget.setPointerCapture(e.pointerId); }
       e.currentTarget.scrollLeft = d.left - dx;
     },
-    onPointerUp: (e: PointerEvent<HTMLDivElement>) => {
+    onPointerUp: (e: PointerEvent<HTMLUListElement>) => {
       const d = drag.current;
       drag.current = null;
       if (!d?.moved) return;
       setDragging(false);
-      // 끌기를 놓은 곳에서 가까운 장으로 맞춘다.
+      // 끌기를 놓은 곳에서 가까운 방 칸으로 맞춘다.
       const el = e.currentTarget;
       const lefts = Array.from(el.children, (c) => (c as HTMLElement).offsetLeft - el.offsetLeft);
       const nearest = lefts.reduce((a, b) => Math.abs(b - el.scrollLeft) < Math.abs(a - el.scrollLeft) ? b : a, 0);
@@ -55,7 +54,7 @@ export function SevenPokerLobby() {
   const [name, setName] = useState('');
   const myRoomId = lobby.list?.myRoomId ?? null;
   const dragScroll = useDragScroll();
-  const pages = lobby.list ? roomPages(lobby.list.rooms) : [];
+  const slots = lobby.list ? roomSlots(lobby.list.rooms) : [];
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -76,26 +75,24 @@ export function SevenPokerLobby() {
     <div className="room-board">
       {lobby.list === null ? <p className="status">방 목록을 불러오는 중</p>
         : <>
-          <div className={`room-pages${dragScroll.dragging ? ' dragging' : ''}`} onPointerDown={dragScroll.onPointerDown}
+          <ul className={`room-row${dragScroll.dragging ? ' dragging' : ''}`} aria-label="방 목록" onPointerDown={dragScroll.onPointerDown}
             onPointerMove={dragScroll.onPointerMove} onPointerUp={dragScroll.onPointerUp} onPointerCancel={dragScroll.onPointerUp}>
-            {pages.map((page, p) => <ul key={p} className="room-list" aria-label={`방 목록 ${p + 1}/${pages.length}쪽`}>
-              {page.map((room, i) => room === null
-                ? <li key={`empty-${i}`} className="room-empty">
-                  <b>빈방</b>
-                  <span className="muted">아래에서 새 방을 만들 수 있어요</span>
-                </li>
-                : <li key={room.id}>
-                  <div>
-                    <b>{room.name}</b>
-                    <span className="muted"> · {room.players}/4명{room.inHand ? ' · 게임 중' : ' · 대기 중'}</span>
-                  </div>
-                  {room.id === myRoomId ? <a className="button" href={roomHref(room.id)} draggable={false}>돌아가기</a>
-                    : <button type="button" disabled={lobby.busy || myRoomId !== null || room.players >= 4} onClick={() => lobby.join(room.id)}>
-                      {room.players >= 4 ? '가득 참' : '들어가기'}</button>}
-                </li>)}
-            </ul>)}
-          </div>
-          {pages.length > 1 && <p className="room-pages-hint muted">방 {lobby.list.rooms.length}개 · 옆으로 끌어서 더 보기 ({pages.length}쪽)</p>}
+            {slots.map((room, i) => room === null
+              ? <li key={`empty-${i}`} className="room-empty">
+                <b>빈방</b>
+                <span className="muted">아래에서 새 방을 만들 수 있어요</span>
+              </li>
+              : <li key={room.id}>
+                <div>
+                  <b>{room.name}</b>
+                  <span className="muted">{room.players}/4명{room.inHand ? ' · 게임 중' : ' · 대기 중'}</span>
+                </div>
+                {room.id === myRoomId ? <a className="button" href={roomHref(room.id)} draggable={false}>돌아가기</a>
+                  : <button type="button" disabled={lobby.busy || myRoomId !== null || room.players >= 4} onClick={() => lobby.join(room.id)}>
+                    {room.players >= 4 ? '가득 참' : '들어가기'}</button>}
+              </li>)}
+          </ul>
+          <p className="room-row-hint muted">방 {lobby.list.rooms.length}개 · 옆으로 끌어서 더 보기</p>
         </>}
     </div>
 

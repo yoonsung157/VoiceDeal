@@ -428,17 +428,22 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .poker-notice a { color: var(--cyan); font-weight: 700; }
 .poker-create { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin-top: 20px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
 .poker-create .field { flex: 1 1 240px; }
-.room-board { margin-top: 20px; padding: 16px; min-height: 360px; border: 1px solid var(--line-strong); border-radius: 18px; background: var(--panel-deep); }
+.room-board { margin-top: 20px; padding: 16px; border: 1px solid var(--line-strong); border-radius: 18px; background: var(--panel-deep); }
 .room-board > .status { margin: 0; }
-.room-pages { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: thin; cursor: grab; }
-.room-pages.dragging { scroll-snap-type: none; cursor: grabbing; user-select: none; }
-.room-pages.dragging * { pointer-events: none; }
-.room-pages-hint { margin: 10px 0 0; text-align: center; font-size: .85rem; }
-.room-list { flex: 0 0 100%; scroll-snap-align: start; list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
-.room-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 96px; padding: 16px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
-.room-list li.room-empty { flex-direction: column; justify-content: center; gap: 4px; text-align: center; background: transparent; border-style: dashed; color: var(--text-muted); }
-.room-list li > div { min-width: 0; overflow-wrap: anywhere; }
-.room-list button, .room-list a.button { padding: 8px 16px; color: var(--text); border: 1px solid var(--line-strong); }
+/* 방 카드를 가로 한 줄에 두고 마우스로 끌거나 터치로 밀어 넘긴다. 칸 끝에 맞춰 멈춘다. */
+.room-row { display: grid; grid-auto-flow: column; grid-auto-columns: 240px; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; list-style: none; margin: 0; padding: 2px 2px 10px; cursor: grab;
+  scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.room-row.dragging { scroll-snap-type: none; cursor: grabbing; user-select: none; }
+.room-row.dragging * { pointer-events: none; }
+.room-row-hint { margin: 6px 0 0; text-align: center; font-size: .85rem; }
+.room-row li { scroll-snap-align: start; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-height: 140px; box-sizing: border-box;
+  padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.room-row li.room-empty { justify-content: center; gap: 4px; text-align: center; background: transparent; border-style: dashed; color: var(--text-muted); }
+.room-row li > div { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.room-row li > div b { font-size: 1.05rem; }
+.room-row button, .room-row a.button { align-self: stretch; padding: 8px 16px; color: var(--text); border: 1px solid var(--line-strong); text-align: center; }
+@media (max-width: 720px) { .room-row { grid-auto-columns: 72%; } }
 .poker-pot { margin-top: 20px; padding: 12px 16px; text-align: center; border: 1px solid var(--line); border-radius: 16px; background: radial-gradient(ellipse at 50% 0%, rgb(0 242 254 / .12), transparent 70%), var(--panel-deep); }
 .poker-pot p { margin: 4px 0; }
 .poker-pot b { color: var(--cyan); font-size: 1.4rem; }
