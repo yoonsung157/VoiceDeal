@@ -3,7 +3,7 @@ import type { Card } from '../../shared/api/client';
 import { cardFace, formatChips } from '../../shared/cards';
 import type { Side } from './api';
 import { SIDE_LABELS, TOP_UP_BELOW } from './betting';
-import { revealOrder } from './cards';
+import { revealOrder, shownScore } from './cards';
 import { BaccaratVoice } from './BaccaratVoice';
 import { Chip, ChipRack } from './ChipRack';
 import { chipStack } from './chips';
@@ -30,7 +30,8 @@ function BetZone({ side, payout, selected, stake, winner, disabled, onPick, stac
     className={`bet-zone zone-${side.toLowerCase()}${selected ? ' selected' : ''}${winner ? ' winner' : ''}`}
     disabled={disabled} onClick={onPick}>
     <span className="zone-name">{side}</span><b>{payout}</b><small>{SIDE_LABELS[side]}</small>
-    {/* 맨 위 칩은 금액이 바뀔 때마다 새로 그려 날아온 칩이 내려앉는 연출을 한다. */}
+    {/* 칩 더미와 금액은 글자 위에 겹쳐 띄워 자리를 고르거나 칩을 올려도 글자가 움직이지 않는다.
+        맨 위 칩은 금액이 바뀔 때마다 새로 그려 날아온 칩이 내려앉는 연출을 한다. */}
     <span className="chip-stack" ref={stackRef}>
       {stack.map((value, i) => <Chip key={i === stack.length - 1 ? `top-${stake}` : i} value={value} mini />)}
     </span>
@@ -84,9 +85,9 @@ export function BaccaratTable() {
       <RaccoonDealer dealing={phase === 'revealing'} />
       <div className="spots" role="radiogroup" aria-label="베팅 대상">
         <Hand title="PLAYER" side="player" cards={result?.playerCards ?? []} shown={shown}
-          score={finished ? result.playerScore : null} winner={wins('PLAYER')} />
+          score={result && shownScore(result.playerCards, 'player', shown)} winner={wins('PLAYER')} />
         <Hand title="BANKER" side="banker" cards={result?.bankerCards ?? []} shown={shown}
-          score={finished ? result.bankerScore : null} winner={wins('BANKER')} />
+          score={result && shownScore(result.bankerCards, 'banker', shown)} winner={wins('BANKER')} />
         {SIDES.map(({ side, payout }) => <BetZone key={side} side={side} payout={payout} selected={bet.target === side}
           stake={bet.stake} winner={wins(side)} disabled={!game.editable} onPick={() => game.pick(side)}
           stackRef={(el) => { stacks.current[side] = el; }} />)}

@@ -93,7 +93,7 @@ button:not(:disabled) { cursor: pointer; }
 .spots .hand-banker { grid-area: bh; }
 .spots .hand-cards { gap: 6px; min-height: 0; }
 .spots .card { width: clamp(40px, 8vw, 70px); height: auto; aspect-ratio: 7 / 10; font-size: clamp(.95rem, 2.4vw, 1.4rem); }
-.bet-zone { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 120px; padding: 12px 8px;
+.bet-zone { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 120px; padding: 12px 8px;
   border-radius: 50%; border: 1.5px dashed var(--line-strong); background: var(--panel); transition: border-color .2s, box-shadow .2s, background .2s; }
 .zone-player { grid-area: pz; }
 .zone-banker { grid-area: bz; }
@@ -101,7 +101,8 @@ button:not(:disabled) { cursor: pointer; }
 .zone-name { font-size: .72rem; letter-spacing: .1em; font-weight: 800; }
 .bet-zone b { font-size: 1.1rem; font-weight: 900; color: var(--text); }
 .bet-zone small { color: var(--text-secondary); font-weight: 500; }
-.zone-stake { margin-top: 4px; color: var(--text); font-weight: 900; font-size: .85rem; }
+.zone-stake { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 2; pointer-events: none;
+  padding: 1px 8px; border-radius: 999px; background: rgb(0 0 0 / .55); color: var(--text); font-weight: 900; font-size: .85rem; white-space: nowrap; }
 .zone-player .zone-name { color: var(--cyan); }
 .zone-banker .zone-name { color: var(--rose); }
 .zone-tie .zone-name { color: var(--purple); }
@@ -130,8 +131,8 @@ button:not(:disabled) { cursor: pointer; }
 .chip-1000 { --chip: var(--chip-1000); --chip-edge: #ffffff; --chip-ink: #ffffff; }
 .chip-5000 { --chip: var(--chip-5000); --chip-edge: #ffffff; --chip-ink: #ffffff; }
 .chip.mini { width: 30px; height: 30px; border-width: 1.5px; box-shadow: 0 2px 3px rgb(0 0 0 / .6); }
-.chip-stack { display: flex; flex-direction: column-reverse; align-items: center; margin-top: 4px; }
-.bet-zone.selected .chip-stack { min-height: 30px; }
+.chip-stack { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; pointer-events: none;
+  display: flex; flex-direction: column-reverse; align-items: center; }
 .chip-stack .chip + .chip { margin-bottom: -24px; }
 .chip-stack .chip:last-child { animation: chip-land .18s ease-out .32s backwards; }
 @keyframes chip-land { from { opacity: 0; transform: translateY(-10px) scale(1.15); } }
