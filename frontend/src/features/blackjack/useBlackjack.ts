@@ -3,7 +3,7 @@ import { ApiError, holdChips, topUp } from '../../shared/api/client';
 import { useSession } from '../auth/session';
 import { act, getState, startRound } from './api';
 import type { Action, RoundView } from './api';
-import { DEALER_DRAW_MS, dealerShownFrom } from './dealer';
+import { DEALER_DRAW_MS, RESULT_DELAY_MS, dealerShownFrom } from './dealer';
 import { addStake, isNewer, sendSame, stakeBlock } from './flow';
 import type { SendDeps } from './flow';
 import { ACTION_LABELS, isStale } from './voiceCommand';
@@ -42,6 +42,8 @@ export function useBlackjack() {
   current.current = round;
   // 지금 보이는 딜러 카드 수. 서버가 한꺼번에 준 딜러 카드를 DEALER_DRAW_MS 간격으로 한 장씩 늘린다.
   const [dealerShown, setDealerShown] = useState(0);
+  // 딜러 카드를 공개하는 중이거나, 마지막 카드 뒤 결과를 띄우기 전 잠깐 기다리는 중이다.
+  const [revealing, setRevealing] = useState(false);
   const timers = useRef<number[]>([]);
   // 요청부터 딜러 카드 공개가 끝날 때까지 상단 잔액 갱신을 미루는 잠금.
   const releaseChips = useRef<(() => void) | null>(null);
@@ -60,13 +62,15 @@ export function useBlackjack() {
     const total = view.dealerCards.length;
     const from = animate ? dealerShownFrom(previous, view) : total;
     setDealerShown(from);
-    if (from >= total) { setTable(settled); releaseHold(); return; }
+    if (from >= total) { setRevealing(false); setTable(settled); releaseHold(); return; }
     // 공개 중에는 지급 전 잔액을 보여 주어 결과가 미리 드러나지 않게 한다.
     setTable({ ...settled, balance: view.balanceAfter - (view.totalPayout ?? 0) });
+    setRevealing(true);
     for (let shown = from + 1; shown <= total; shown++) {
       timers.current.push(window.setTimeout(() => {
         setDealerShown(shown);
-        if (shown === total) { setTable(settled); releaseHold(); }
+        // 마지막 카드를 본 뒤 RESULT_DELAY_MS가 지나야 결과·정산·잔액을 보여 준다.
+        if (shown === total) timers.current.push(window.setTimeout(() => { setRevealing(false); setTable(settled); releaseHold(); }, RESULT_DELAY_MS));
       }, (shown - from) * DEALER_DRAW_MS));
     }
   }, []);
@@ -82,7 +86,7 @@ export function useBlackjack() {
   const load = useCallback(async () => {
     const gen = ++generation.current;
     current.current = null;
-    clearTimers(); releaseHold();
+    clearTimers(); releaseHold(); setRevealing(false);
     setPhase('loading'); setRound(null); setMessage(''); pending.current = null;
     try {
       await refresh();
@@ -136,7 +140,7 @@ export function useBlackjack() {
     }
   };
 
-  const dealing = Boolean(round && dealerShown < round.dealerCards.length);
+  const dealing = Boolean(round && (revealing || dealerShown < round.dealerCards.length));
   const busy = BUSY.includes(phase) || phase === 'uncertain' || phase === 'offline' || dealing;
   const inRound = Boolean(round && round.phase !== 'SETTLED');
   const canBet = !busy && !inRound && Boolean(table);

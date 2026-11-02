@@ -4,6 +4,8 @@ import type { RoundView } from './api';
 
 /** 딜러가 카드를 한 장 공개하는 간격(바카라 카드 공개와 같다). */
 export const DEALER_DRAW_MS = 1300;
+/** 딜러가 마지막 카드를 받은 뒤 결과를 보여 주기까지 기다리는 시간. 사용자가 카드를 먼저 확인하게 한다. */
+export const RESULT_DELAY_MS = 1200;
 
 const VALUES: Record<string, number> = {
   ACE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5, SIX: 6, SEVEN: 7, EIGHT: 8, NINE: 9, TEN: 10, JACK: 10, QUEEN: 10, KING: 10,

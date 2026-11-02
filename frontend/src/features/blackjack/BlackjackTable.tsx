@@ -24,11 +24,15 @@ const STATUS: Partial<Record<TablePhase, string>> = {
 };
 const OUTCOME: Record<HandOutcome, string> = { BLACKJACK: '블랙잭 승', WIN: '승', LOSE: '패', PUSH: '푸시 · 원금 반환' };
 
-function Cards({ cards, hidden = 0, label }: { cards: Card[]; hidden?: number; label: string }) {
+/** flip 번째 카드는 뒷면에서 앞면으로 뒤집히며 나타난다(딜러 홀 카드). 나머지는 평소처럼 놓인다. */
+function Cards({ cards, hidden = 0, label, flip = -1 }: { cards: Card[]; hidden?: number; label: string; flip?: number }) {
   return <div className="hand-cards" aria-label={label}>
     {cards.map((card, i) => {
       const face = cardFace(card);
-      return <div key={i} className={`card face${face.red ? ' red' : ''}`} aria-label={face.label}><span>{face.rank}</span><span>{face.suit}</span></div>;
+      const front = <div key={i} className={`card face${face.red ? ' red' : ''}`} aria-label={face.label}><span>{face.rank}</span><span>{face.suit}</span></div>;
+      return i === flip
+        ? <div key={i} className="card card-flip"><div className="card-flip-inner">{front}<div className="card back" aria-hidden="true" /></div></div>
+        : front;
     })}
     {Array.from({ length: hidden }, (_, i) => <div key={`h${i}`} className="card back" aria-label="숨은 카드" />)}
   </div>;
@@ -132,7 +136,7 @@ export function BlackjackTable() {
       <RaccoonDealer dealing={game.dealing} />
       <div className="hand hand-banker bj-dealer">
         <p className="hand-title">DEALER{round && <b> · {round.holeHidden || dealerCards.length < 2 ? `보이는 카드 ${dealerTotal}` : dealerTotal}</b>}</p>
-        {round ? <Cards cards={dealerCards} hidden={round.holeHidden || dealerCards.length < 2 ? 1 : 0} label="딜러 카드" />
+        {round ? <Cards cards={dealerCards} hidden={round.holeHidden || dealerCards.length < 2 ? 1 : 0} label="딜러 카드" flip={1} />
           : <div className="hand-cards"><div className="card back empty" aria-hidden="true" /><div className="card back empty" aria-hidden="true" /></div>}
       </div>
       <div className="hands">
