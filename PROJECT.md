@@ -30,6 +30,7 @@
 
 - 2026-11-03 08:45 · `C:/Users/yoons/code/VoiceDeal` PC · 일곱 번째 게임 비디오 포커(엔진·V13·API·화면·음성·도움말) · `C:/Users/yoons/vd-worktrees/video-poker` · `codex/video-poker` · `backend/.../videopoker/`, `V13__add_video_poker.sql`, `frontend/src/features/videoPoker/`, 라우트·로비 카드·관리자 게임 필터, `styles.css` 비디오 포커 부분
 - 2026-11-03 11:10 · `C:/Users/yoons/code/VoiceDeal` PC · 여덟 번째 게임 드래곤 타이거(V14, 비디오 포커와 동시 진행 후 합침 — 사용자 결정) · `C:/Users/yoons/vd-worktrees/dragon-tiger` · `codex/dragon-tiger` · `backend/.../dragontiger/`, `V14__add_dragon_tiger.sql`, `frontend/src/features/dragonTiger/`, 라우트·로비 카드·관리자 게임 필터, `styles.css` 끝 드래곤 타이거 부분
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 마이페이지 문의하기·관리자 문의함(V15, 비디오 포커 V13·드래곤 타이거 V14가 `main`에 합쳐진 뒤 합침) · 구현·브라우저 확인 완료, **`main` 합치기 대기** · `C:/Users/yoons/vd-worktrees/inquiry` · `codex/inquiry` · `backend/.../inquiry/`, `V15__add_inquiries.sql`, `AdminService` 대시보드, `frontend/src/features/inquiry/`, `pages/MyPage.tsx`·`pages/AdminPage.tsx`, `styles.css` 문의 부분
 
 ## 사용자 지시 작업 — 최우선
 
@@ -43,7 +44,7 @@
 ### 대기·진행 중
 
 - 2026-11-03 일곱 번째 게임 비디오 포커 추가("비디오포커 ㄱㄱ") — 진행 중. 규칙은 사용자 확인 후 이 줄에 덧붙인다.
-- 없음
+- 2026-11-03 마이페이지에 문의하기, 관리자 화면에 문의 확인 공간 만들기 — 진행 중(`codex/inquiry`). 사용자 결정: 답변은 마이페이지에 표시하고 상단 메시지함 알림도 보냄(2번안). 답변 대기 문의는 회원당 3개, 답변 고치기 가능.
 - 2026-11-03 여덟 번째 게임 드래곤 타이거 추가("드래곤타이거 만들자") — 진행 중. 사용자 결정: 드래곤·타이거 1:1, 타이 8:1, 같은 무늬 타이 50:1, 타이면 드래곤·타이거 베팅 절반 반환, 한 판 여러 자리, 바카라식 빅로드, 비디오 포커와 동시 진행(V14).
 
 ## 다음에 할 일 — 항상 3개 유지
