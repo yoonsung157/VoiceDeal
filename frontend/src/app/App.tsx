@@ -14,6 +14,7 @@ import { MyPage } from '../pages/MyPage';
 import { SevenPokerPage } from '../pages/SevenPokerPage';
 import { RoulettePage } from '../pages/RoulettePage';
 import { SicBoPage } from '../pages/SicBoPage';
+import { DragonTigerPage } from '../pages/DragonTigerPage';
 import { SlotPage } from '../pages/SlotPage';
 import { VoiceLabPage } from '../pages/VoiceLabPage';
 import { ROUTE_HREF, useRoute } from './routes';
@@ -44,7 +45,7 @@ export function App() {
     : !session ? <><a className="back-link" href={ROUTE_HREF.home}>← 로비</a>{gate}</>
     : route === 'my' ? <MyPage />
     : route === 'admin' ? (me?.role === 'ADMIN' ? <AdminPage /> : <p className="message" role="alert">관리자 권한이 필요합니다. <a href={ROUTE_HREF.home}>로비로 돌아가기</a></p>)
-    : route === 'baccarat' ? <BaccaratPage /> : route === 'blackjack' ? <BlackjackPage /> : route === 'slot' ? <SlotPage /> : route === 'roulette' ? <RoulettePage /> : route === 'sic-bo' ? <SicBoPage /> : <SevenPokerPage />;
+    : route === 'baccarat' ? <BaccaratPage /> : route === 'blackjack' ? <BlackjackPage /> : route === 'slot' ? <SlotPage /> : route === 'roulette' ? <RoulettePage /> : route === 'sic-bo' ? <SicBoPage /> : route === 'dragon-tiger' ? <DragonTigerPage /> : <SevenPokerPage />;
 
   return <main>
     <header className="topbar">

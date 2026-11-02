@@ -4,7 +4,7 @@ import { parseRoomId, parseRoute } from './routes';
 it.each([
   ['', 'home'], ['#', 'home'], ['#/', 'home'], ['#/baccarat', 'baccarat'], ['#baccarat', 'baccarat'],
   ['#/baccarat/', 'baccarat'], ['#/voice-lab', 'voice-lab'], ['#/voice-lab?x=1', 'voice-lab'],
-  ['#/blackjack', 'blackjack'], ['#/blackjack/', 'blackjack'], ['#/seven-poker', 'seven-poker'], ['#/seven-poker/12', 'seven-poker'], ['#/slot', 'slot'], ['#/sic-bo', 'sic-bo'], ['#/sicbo', 'home'], ['#/my', 'my'], ['#/my/', 'my'], ['#/roulette', 'roulette'], ['#/roulette/', 'roulette'], ['#/ROULETTE', 'home'], ['#/BACCARAT', 'home'],
+  ['#/blackjack', 'blackjack'], ['#/blackjack/', 'blackjack'], ['#/seven-poker', 'seven-poker'], ['#/seven-poker/12', 'seven-poker'], ['#/slot', 'slot'], ['#/sic-bo', 'sic-bo'], ['#/sicbo', 'home'], ['#/dragon-tiger', 'dragon-tiger'], ['#/dragontiger', 'home'], ['#/my', 'my'], ['#/my/', 'my'], ['#/roulette', 'roulette'], ['#/roulette/', 'roulette'], ['#/ROULETTE', 'home'], ['#/BACCARAT', 'home'],
 ])('%s → %s', (hash, route) => expect(parseRoute(hash)).toBe(route));
 
 it.each([
