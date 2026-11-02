@@ -326,10 +326,17 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .link-status.link-down::before { background: var(--rose); }
 .poker-notice { padding: 12px 16px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel); }
 .poker-notice a { color: var(--cyan); font-weight: 700; }
-.poker-create { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin-top: 20px; }
+.poker-create { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin-top: 20px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
 .poker-create .field { flex: 1 1 240px; }
-.room-list { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 10px; }
-.room-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.room-board { margin-top: 20px; padding: 16px; min-height: 360px; border: 1px solid var(--line-strong); border-radius: 18px; background: var(--panel-deep); }
+.room-board > .status { margin: 0; }
+.room-pages { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: thin; cursor: grab; }
+.room-pages.dragging { scroll-snap-type: none; cursor: grabbing; user-select: none; }
+.room-pages.dragging * { pointer-events: none; }
+.room-pages-hint { margin: 10px 0 0; text-align: center; font-size: .85rem; }
+.room-list { flex: 0 0 100%; scroll-snap-align: start; list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.room-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 96px; padding: 16px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.room-list li.room-empty { flex-direction: column; justify-content: center; gap: 4px; text-align: center; background: transparent; border-style: dashed; color: var(--text-muted); }
 .room-list li > div { min-width: 0; overflow-wrap: anywhere; }
 .room-list button, .room-list a.button { padding: 8px 16px; color: var(--text); border: 1px solid var(--line-strong); }
 .poker-pot { margin-top: 20px; padding: 12px 16px; text-align: center; border: 1px solid var(--line); border-radius: 16px; background: radial-gradient(ellipse at 50% 0%, rgb(0 242 254 / .12), transparent 70%), var(--panel-deep); }
