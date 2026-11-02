@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 운영 배포 중(블랙잭 홀 카드 뒤집기·결과 지연, 마이그레이션 없음) · 기본 클론 `main`
 - 2026-11-03 08:25 · `C:/Users/yoons/code/VoiceDeal` PC · 세븐 포커 방 목록 가로 한 줄·끌어서 넘기기 · `C:/Users/yoons/vd-worktrees/poker-room-row` · `codex/poker-room-row` · `frontend/src/features/sevenPoker/SevenPokerLobby.tsx`·`lobby.test.ts`, `styles.css` 방 목록 부분
 
 ## 사용자 지시 작업 — 최우선
