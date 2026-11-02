@@ -7,7 +7,8 @@
 새 세션은 이 요약부터 "미정 사항"까지 읽고 작업을 시작한다. 작업 순서는 "사용자 지시 작업"이 최우선이고, 대기 중인 지시 작업이 없을 때만 "다음에 할 일"을 진행한다. 아래 설계 절은 작업에 필요한 부분만 찾아 읽는다(작성 원칙의 "토큰 절약 작업 방식" 참고).
 
 - 브랜치·원격: 기준 브랜치 `main`(GitHub 기본 브랜치, 2026-11-02 확인). 새 작업은 `main`에서 `codex/` 브랜치를 만들어 진행하고 검증 후 `main`에 합친다("커밋 및 브랜치 규칙" 참고). 비공개 GitHub `https://github.com/yoonsung157/VoiceDeal`(origin). **작업 시작 전 항상 `git fetch` 후 `origin/main`과 비교한다**: 두 PC에서 작업하며, 2026-11-02에 한 PC가 오래된 `codex/project-bootstrap`에서 작업해 `main`과 갈라진 적이 있다(진행 기록 참고).
-- 최근 변경 — 메인화면·메시지(2026-11-02, 운영 배포 완료 574a445 기준): 로비 히어로·"바카라 시작하기" 제거, 계정 관리는 마이페이지 `#/my`, 상단 고정 머리글 오른쪽에 ✉ 메시지함과 잔액. 관리자 "메시지 보내기"로 회원 한 명 또는 활성 회원 전체에게 메시지·칩 발송(V8, 칩은 회원이 받기를 눌러야 지급, `MESSAGE_GIFT`), 메시지 내용은 목록 왼쪽 패널. 운영 WebSocket 403(프록시 https 출처)은 `server.forward-headers-strategy=native`로 고침. 운영 `yoonsung157`은 ADMIN. 운영에서 세븐 포커 3판 정산·잔액 일치 확인. 로컬 시험용 실행 설정 `backend-scratch`(8081, `vd_local_check` 스키마)·`frontend-scratch`(5174, `VOICEDEAL_API_TARGET`)는 `.claude/launch.json`(Git 제외)에 있다.
+- 최근 변경 — 바카라 화면·메시지함 삭제(2026-11-02, 운영 배포 완료 20ec49b, V9): 카드 공개 1.3초 간격, 공개 중 점수 표시, 베팅 칩이 글자 위에 겹침, 오른쪽 위 결과 기록판(빅로드, 이번 접속 기록만), 판 종료 시 가운데 결과 2.5초, 메시지함 읽은 메시지·모두 삭제(받지 않은 칩 메시지는 남김).
+- 그 전 변경 — 메인화면·메시지(2026-11-02, 운영 배포 완료 574a445 기준): 로비 히어로·"바카라 시작하기" 제거, 계정 관리는 마이페이지 `#/my`, 상단 고정 머리글 오른쪽에 ✉ 메시지함과 잔액. 관리자 "메시지 보내기"로 회원 한 명 또는 활성 회원 전체에게 메시지·칩 발송(V8, 칩은 회원이 받기를 눌러야 지급, `MESSAGE_GIFT`), 메시지 내용은 목록 왼쪽 패널. 운영 WebSocket 403(프록시 https 출처)은 `server.forward-headers-strategy=native`로 고침. 운영 `yoonsung157`은 ADMIN. 운영에서 세븐 포커 3판 정산·잔액 일치 확인. 로컬 시험용 실행 설정 `backend-scratch`(8081, `vd_local_check` 스키마)·`frontend-scratch`(5174, `VOICEDEAL_API_TARGET`)는 `.claude/launch.json`(Git 제외)에 있다.
 - 최근 변경 — 관리자(2026-11-02): `#/admin`, 대시보드·회원 검색/상세·게임/칩 거래·회원 잔액 수정 구현 완료. 서버 `e66c314`, 화면 `54f9a8d`를 목적별로 커밋하고 검증 후 main에 합쳐 origin에 푸시했다. V7은 users.role, ADMIN_ADJUSTMENT, admin_balance_audits를 추가한다. 로컬 미리보기 스키마 `vd_dealer_preview_20261102`에 적용했고 사용자 지정 `yoonsung157`을 ADMIN으로 승격했다. 브라우저에서 관리자 메뉴·대시보드·회원 상세·소수 잔액 거절·회원 거래·감사 표시 확인, 좁은 화면 가로 넘침 없음(361px). 프론트 191개·백엔드 269개 통과. 2026-11-02 운영 배포 완료(V7 적용, 최신 운영 버전 `61d9b13`, 비로그인 `/api/admin/*` 401 확인). 사용자 요청으로 운영 `yoonsung157`(id 1)을 ADMIN으로 지정했다.
 - 완료: 프로젝트 골격, 로컬 PostgreSQL 18.6(`%USERPROFILE%/.voicedeal/postgresql-18`, `scripts/local-db.ps1`), 승인 DB 스키마 `V1__create_core_schema.sql`과 제약 통합 테스트 12개, 바카라 순수 규칙·정산 엔진(단위 테스트 40개), 바카라 게임 시작 API·칩 트랜잭션(실제 PostgreSQL 통합 테스트 14개), 바카라 화면·버튼 베팅 흐름(Figma Cyber Neon 테마, Vitest 14개 추가), 한국어 음성 명령 해석과 바카라 베팅 연결(Vitest 44개 추가), 메인화면(로비)과 해시 경로(`#/`·`#/baccarat`·`#/voice-lab`), 블랙잭 규칙 확정과 순수 엔진(카드·슈 공용 패키지 `card` 분리, JUnit 80개 추가), 블랙잭 게임 API와 V2 스키마(`V2__add_blackjack.sql`, 통합 테스트 13개), 블랙잭 화면과 버튼 진행(`#/blackjack`, Vitest 10개 추가, 공통 API 호출·저장소는 `frontend/src/shared`), 블랙잭 음성 명령(행동 즉시 실행·시작은 확인, Vitest 42개 추가), 전체 검토 후 수정(요청 조회 대기, 끝난 판 슈 비우기, 쉬는 중 취소 안내 제거, 3시간 방치 블랙잭 판 자동 종료 `V3__blackjack_last_action.sql`), 세븐 포커 규칙·멀티플레이 구조 확정과 순수 엔진(`com.voicedeal.sevenpoker`, JUnit 46개 추가), 세븐 포커 DB 스키마(`V4__add_seven_poker.sql`, 제약 테스트 3개), 세븐 포커 방·판 API와 서버 시간 처리(통합 테스트 13개, 화면 없음), 바카라 테이블 개편(너구리 딜러 SVG·딜러 중앙 배치, 색이 다른 칩을 눌러 베팅 자리로 옮기는 베팅, Vitest 4개 추가), AWS Lightsail 단일 서버 배포(`infra/lightsail`, `scripts/deploy-lightsail.ps1`, 재부팅·자동 되돌리기·백업 복원 시험), 아이디·비밀번호 회원 기능(Spring Security·Spring Session JDBC, `V5__add_user_login.sql`·`V6__create_spring_session.sql`, dev 헤더는 dev 프로필 전용), 세븐 포커 화면과 WebSocket 실시간 알림(`#/seven-poker`·`#/seven-poker/<방 번호>`, `/api/seven-poker/ws`, Vitest 23개·통합 테스트 2개 추가, 2026-11-02).
 - 진행 중: 한국어 PTT 음성 시제품 — 구현·자동 테스트 완료, 실제 마이크 한국어 인식 시험만 남음. 세븐 포커 화면과 음성 명령(방 화면 VOICE PLAY, `features/sevenPoker/voiceCommand.ts`)은 2026-11-02 운영 배포(`61d9b13`)에 포함, 운영 WebSocket(6919a2c 수정)과 여러 계정 한 판 정산까지 2026-11-02 운영에서 확인, 실제 마이크 시험은 아직.
@@ -506,6 +507,8 @@ VoiceDeal/
 
 ### 2026-11-02
 
+- 사용자 요청으로 바카라 진행 중 점수·칩 겹침(beb3a38), 메시지함 삭제(0c23f66), 결과 기록판(84d1018), 가운데 결과 표시(20ec49b)를 origin에 푸시하고 운영에 배포했다. 배포 전 백업 `/var/backups/voicedeal/voicedeal-20261102T082401Z.dump`(V8, 회원 3명). 배포 스크립트의 프론트 250개·백엔드 빌드 테스트 통과, health UP·공개 health OK, Flyway V9 적용(`user_messages.deleted_at`, 회원 3명 유지), 배포 뒤 ERROR 없음, 비로그인 삭제 요청 거절(403), 운영 번들(`index-xQMNHnIr.js`)에 삭제 버튼·결과 기록판·가운데 결과 포함 확인. 운영에서 실제 게임·삭제는 하지 않았다(사용자 확인 몫).
+
 - 사용자 지시로 바카라 판이 끝나면 화면 가운데에 결과(PLAYER WIN·BANKER WIN·TIE, 점수, 내 베팅 적중·지급)를 2.5초 동안 크게 띄운다. 누르면 바로 닫히고, 다음 판을 시작하거나 새로고침으로 되찾은 결과에는 띄우지 않는다. 아래쪽 결과 문구는 그대로 둔다. 빌드·Vitest 250개 통과, 로컬에서 카드 공개가 끝난 뒤 화면 가운데(1024×768 기준 중심 504,384)에 뜨고 2.5초 뒤 사라짐 확인. 운영 배포는 하지 않았다.
 
 - 사용자 지시로 바카라 테이블 오른쪽 위에 결과 기록판(빅로드)을 넣었다. 같은 쪽이 연속으로 이기면 세로 한 줄로 내려 쓰고, 바뀌면 오른쪽 새 줄에 쓴다. 타이는 앞 칸 위 숫자로 표시하고, 한 줄은 6칸까지라 넘치면 다음 줄에 이어 쓴다. 기록은 기존 이번 접속 기록(새로고침하면 비워짐)을 쓰며 보관 판 수를 12에서 72로 늘렸다. 아래쪽 BEAD PLATE는 그대로 둔다. Vitest 4개 추가 통과, 로컬에서 플레이어·뱅커 연속 세로 표시와 타이 숫자, 375px에서 넘침 없음 확인. 운영 배포는 하지 않았다.
@@ -681,7 +684,7 @@ YYYY-MM-DD — 작업명
 - 수정 파일: `frontend/src/features/baccarat/BaccaratTable.tsx`, `styles.css`
 - 구현 방법 및 선택 이유: 단계가 `revealing`에서 `done`으로 바뀐 순간만 띄우는 `useResultBanner`를 두어, 새로고침으로 되찾은 결과(바로 `done`)는 다시 띄우지 않는다. 테이블이 화면 밖으로 스크롤돼 있어도 보이도록 `position: fixed`로 화면 가운데에 둔다. 아래 결과 문구가 같은 내용을 읽어 주므로 가운데 표시는 화면 낭독기에서 숨긴다.
 - 테스트 결과: 빌드 성공, Vitest 250개 통과, 로컬 브라우저 확인.
-- 남은 문제: 운영 배포 안 함.
+- 남은 문제: 운영 배포 완료(2026-11-02).
 
 ### 2026-11-02 — 바카라 결과 기록판(빅로드)
 
@@ -689,7 +692,7 @@ YYYY-MM-DD — 작업명
 - 수정 파일: `frontend/src/features/baccarat/road.ts`·`road.test.ts`(새 파일), `BaccaratTable.tsx`, `useBaccarat.ts`, `styles.css`
 - 구현 방법 및 선택 이유: 승자 목록을 줄(열) 목록으로 바꾸는 순수 함수 `bigRoad`를 따로 두고 테스트했다. 판이 많아지면 칸이 넘치므로 기록판을 오른쪽에 맞추고 넘친 옛 줄은 잘리게 했다. 서버에 기록 조회 API가 없어 새로고침 뒤에는 비어 있다("미정 사항"의 게임 기록 범위와 함께 정한다).
 - 테스트 결과: 빌드 성공, Vitest 4개 추가 통과, 로컬 브라우저 확인.
-- 남은 문제: 운영 배포 안 함. 새로고침하면 기록이 사라짐.
+- 남은 문제: 운영 배포 완료(2026-11-02). 새로고침하면 기록이 사라짐.
 
 ### 2026-11-02 — 메시지함 읽은 메시지·모두 삭제
 
@@ -697,7 +700,7 @@ YYYY-MM-DD — 작업명
 - 수정 파일: `V9__user_message_delete.sql`(새 파일), `message/MessageService.java`·`MessageController.java`, `MessageApiTest.java`, `CoreSchemaMigrationTest.java`(최신 버전 9), `frontend/src/features/messages/api.ts`·`api.test.ts`·`InboxButton.tsx`, `styles.css`
 - 구현 방법 및 선택 이유: 행을 지우지 않고 `deleted_at`만 채운다. 관리자 발송 목록의 읽음·받기 수와 `claim_transaction_id` 연결이 감사 기록이라 남겨야 하기 때문이다. 받지 않은 칩 메시지는 칩을 잃지 않게 UPDATE 조건에서 빼고, 남긴 수를 돌려줘 화면에 알린다. 받기와 겹치면 받기가 잡은 행 잠금이 풀린 뒤 다시 조건을 확인하므로 받은 메시지로만 지운다.
 - 테스트 결과: `mvnw verify` 성공(통합 테스트 1개 추가), Vitest 1개 추가 포함 통과, 로컬 브라우저 확인.
-- 남은 문제: 운영 배포 안 함.
+- 남은 문제: 운영 배포 완료(2026-11-02).
 
 ### 2026-11-02 — 바카라 진행 중 점수·베팅 자리 칩 겹침
 
@@ -705,7 +708,7 @@ YYYY-MM-DD — 작업명
 - 수정 파일: `frontend/src/features/baccarat/cards.ts`·`cards.test.ts`(새 파일)·`BaccaratTable.tsx`, `frontend/src/app/styles.css`
 - 구현 방법 및 선택 이유: 점수는 공개된 카드(`shown`)만 바카라 점수(10·J·Q·K=0, 합의 끝자리)로 더한다. 서버 최종 점수와 같은 계산이라 공개가 끝나면 결과 점수와 같다. 글자가 밀리던 원인은 선택 시 칩 더미 `min-height`와 금액 줄이 격자 흐름에 끼어든 것이어서, `.chip-stack`을 자리 가운데에 `position: absolute`로, `.zone-stake`를 아래쪽에 띄워 흐름에서 뺐다. 칩 날아가기 연출은 더미의 가운데를 목표로 해 그대로 맞는다.
 - 테스트 결과: 빌드 성공, Vitest 245개 통과(점수 2개 추가). 브라우저 확인 위 진행 기록 참고.
-- 남은 문제: 운영 배포 안 함.
+- 남은 문제: 운영 배포 완료(2026-11-02).
 
 ### 2026-11-02 — 바카라 카드 공개 간격 1.3초
 
