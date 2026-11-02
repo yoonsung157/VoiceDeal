@@ -1,9 +1,12 @@
+import { useEffect, useRef, useState } from 'react';
 import type { Card } from '../../shared/api/client';
 import { cardFace, formatChips } from '../../shared/cards';
 import { RaccoonDealer } from '../../shared/ui/RaccoonDealer';
 import type { Action, Hand, HandOutcome, RoundView } from './api';
 import { BlackjackVoice } from './BlackjackVoice';
 import { cardsTotal } from './dealer';
+import { resultTone } from './result';
+import type { ResultTone } from './result';
 import { actionCost } from './flow';
 import { useBlackjack } from './useBlackjack';
 import type { TablePhase } from './useBlackjack';
@@ -57,6 +60,50 @@ function Settlement({ round }: { round: RoundView }) {
   </p>;
 }
 
+// 가운데 결과를 띄우는 시간. styles.css의 .result-banner 사라지는 애니메이션(2.2초 + 0.3초)과 맞춘다.
+const RESULT_SHOW_MS = 2500;
+const BANNER: Record<ResultTone, { side: string; title: string; korean: string }> = {
+  win: { side: 'player', title: 'YOU WIN', korean: '승리' },
+  lose: { side: 'banker', title: 'DEALER WIN', korean: '패배' },
+  push: { side: 'tie', title: 'PUSH', korean: '무승부 · 원금 반환' },
+};
+
+/** 딜러 카드 공개가 끝난 판의 결과를 화면 가운데 크게 잠시 띄운다. 새로고침으로 되찾은 판이나 다음 판이 시작되면 띄우지 않는다. */
+function useResultBanner(dealing: boolean, round: RoundView | null) {
+  const [banner, setBanner] = useState<RoundView | null>(null);
+  const previous = useRef(dealing);
+  useEffect(() => {
+    const was = previous.current;
+    previous.current = dealing;
+    if (dealing || round?.phase !== 'SETTLED') { setBanner(null); return; }
+    if (!was) return;
+    setBanner(round);
+    const timer = window.setTimeout(() => setBanner(null), RESULT_SHOW_MS);
+    return () => window.clearTimeout(timer);
+  }, [dealing, round]);
+  return [banner, () => setBanner(null)] as const;
+}
+
+/** 화면 가운데 결과. 아래쪽 정산 문구가 같은 내용을 읽어 주므로 화면 낭독기에는 숨긴다. 누르면 바로 닫힌다. */
+function ResultBanner({ round, onClose }: { round: RoundView; onClose: () => void }) {
+  const tone = resultTone(round);
+  const blackjack = tone === 'win' && round.hands.some((hand) => hand.outcome === 'BLACKJACK');
+  const { side, title, korean } = BANNER[tone];
+  const stake = round.totalStake ?? 0;
+  const payout = round.totalPayout ?? 0;
+  const net = payout - stake;
+  const dealer = round.dealerTotal > 21 ? `${round.dealerTotal} 버스트` : round.dealerTotal;
+  return <div className="result-banner-layer" aria-hidden="true">
+    <div className={`result-banner result-${side}`} onClick={onClose}>
+      <p className="result-winner">{blackjack ? 'BLACKJACK' : title}</p>
+      <p className="result-korean">{blackjack ? '블랙잭 승리' : korean}</p>
+      <p className="result-score"><span className="score-player">P {round.hands.map((hand) => hand.total).join(' · ')}</span>
+        {' : '}<span className="score-banker">{dealer} D</span></p>
+      <p className={`result-mine outcome-${tone}`}>{net > 0 ? '+' : ''}{formatChips(net)}칩{payout > 0 && ` · ${formatChips(payout)}칩 지급`}</p>
+    </div>
+  </div>;
+}
+
 export function BlackjackTable() {
   const game = useBlackjack();
   const { table, round, phase } = game;
@@ -66,6 +113,7 @@ export function BlackjackTable() {
   const dealerCards = round?.dealerCards.slice(0, game.dealerShown) ?? [];
   const dealerTotal = round && (game.dealing ? cardsTotal(dealerCards) : round.dealerTotal);
   const settled = round?.phase === 'SETTLED' && !game.dealing;
+  const [banner, closeBanner] = useResultBanner(game.dealing, round);
 
   return <section className="blackjack" aria-labelledby="blackjack-title">
     <div className="table-hud">
@@ -96,6 +144,8 @@ export function BlackjackTable() {
             <div className="hand-cards"><div className="card back empty" aria-hidden="true" /><div className="card back empty" aria-hidden="true" /></div></div>}
       </div>
     </div>
+
+    {banner && <ResultBanner round={banner} onClose={closeBanner} />}
 
     {settled && round && <Settlement round={round} />}
 
