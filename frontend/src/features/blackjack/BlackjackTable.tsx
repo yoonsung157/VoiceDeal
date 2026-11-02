@@ -10,6 +10,7 @@ import type { ResultTone } from './result';
 import { actionCost } from './flow';
 import { useBlackjack } from './useBlackjack';
 import type { TablePhase } from './useBlackjack';
+import { BlackjackHelp } from './BlackjackHelp';
 
 const CHIPS = [100, 1000, 5000];
 const TOP_UP_BELOW = 100;
@@ -119,7 +120,7 @@ export function BlackjackTable() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">LIVE PLAY · 6-DECK · DEALER HITS SOFT 17</p>
-        <h2 id="blackjack-title">블랙잭 (Blackjack)</h2>
+        <div className="title-row"><h2 id="blackjack-title">블랙잭 (Blackjack)</h2><BlackjackHelp /></div>
       </div>
       <div className="balance">
         <span className="coin" aria-hidden="true">₩</span>

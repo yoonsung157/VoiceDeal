@@ -4,6 +4,7 @@ import { ANTE, MIN_BUY_IN } from './flow';
 import { roomHref, useSevenPokerLobby } from './useSevenPoker';
 import type { RoomSummary } from './api';
 import type { LinkStatus } from './socket';
+import { SevenPokerHelp } from './SevenPokerHelp';
 
 export const LINK_TEXT: Record<LinkStatus, string> = { connecting: '실시간 연결 중', live: '실시간 연결됨', down: '실시간 연결 끊김 · 다시 연결 중' };
 /** 한 장에 보이는 방 칸 수. 모자라면 빈방으로 채우고, 넘치면 다음 장으로 넘겨 옆으로 끌어 본다. */
@@ -65,7 +66,7 @@ export function SevenPokerLobby() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">MULTIPLAYER · 2~4 PLAYERS · ANTE {ANTE}</p>
-        <h2 id="poker-lobby-title">세븐 포커 방 목록</h2>
+        <div className="title-row"><h2 id="poker-lobby-title">세븐 포커 방 목록</h2><SevenPokerHelp /></div>
       </div>
       <p className={`link-status link-${lobby.link}`} role="status">{LINK_TEXT[lobby.link]}</p>
     </div>

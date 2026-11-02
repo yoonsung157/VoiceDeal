@@ -498,3 +498,24 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
   .sym-bar { font-size: 1rem; } .slot-lines { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .reel-roll, .slot-cell.landed { animation: none; } }
+/* 게임 도움말 팝업 */
+.title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.help-open { padding: 4px 12px; border-radius: 999px; background: transparent; color: var(--cyan); font-size: .8rem; }
+.help-open:hover, .help-open:focus-visible { border-color: var(--cyan); box-shadow: var(--glow); }
+.help-dialog { width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0; box-sizing: border-box;
+  border: 1.5px solid var(--line-strong); border-radius: 20px; color: var(--text);
+  background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); }
+.help-dialog::backdrop { background: rgb(4 5 8 / .75); }
+.help-body { padding: 24px; }
+.help-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.help-head h2 { margin: 4px 0 8px; font-size: 1.4rem; }
+.help-x { padding: 2px 12px; background: transparent; color: var(--text-secondary); font-size: 1.2rem; line-height: 1.4; }
+.help-body h3 { margin: 20px 0 8px; font-size: 1rem; color: var(--cyan); }
+.help-body p, .help-body li { color: var(--text-soft); font-size: .92rem; }
+.help-body p { margin: 0 0 8px; }
+.help-body ul, .help-body ol { margin: 0; padding-left: 20px; line-height: 1.7; }
+.help-body table { width: 100%; border-collapse: collapse; font-size: .88rem; margin-bottom: 8px; }
+.help-body th, .help-body td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); color: var(--text-soft); vertical-align: top; }
+.help-body td:first-child { white-space: nowrap; }
+.help-body th { color: var(--text-muted); font-size: .75rem; letter-spacing: .05em; }
+.help-close { display: block; margin: 24px 0 0 auto; }
