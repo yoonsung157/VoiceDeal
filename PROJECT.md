@@ -29,6 +29,7 @@
 ### 목록
 
 - 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 다음 할 일 1번: 한국어 PTT 실제 마이크 검증(사용자 Chrome, 시험 문장에서 "칩" 빼기 포함) · 시험 문장 운영 배포 완료(3a8ceee), **사용자 실제 마이크 시험 대기** · 폴더 `C:/Users/yoons/vd-worktrees/voice-check` · 브랜치 `codex/voice-check` · `frontend/src/features/voice/`, 각 게임 `voiceCommand.ts`, `PROJECT.md`
+- 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 다이사이 추가(사용자 지시): 엔진·V12·굴리기 API·화면·음성·도움말 · 진행 중 · 폴더 `C:/Users/yoons/vd-worktrees/sic-bo` · 브랜치 `codex/sic-bo` · `backend/.../sicbo/`, `V12__add_sic_bo.sql`, `frontend/src/features/sicBo/`, `routes.ts`·`App.tsx`·`HomePage.tsx`·`AdminPage.tsx`·`AdminService.java`·`styles.css`, `PROJECT.md`, `README.md` (룰렛과 겹치는 파일은 나중에 합친 쪽이 충돌 정리)
 - 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 룰렛 추가(사용자 지시): 규칙 확정 → 엔진·V11·스핀 API·화면·음성·도움말 · 진행 중(규칙 사용자 확인 대기) · 폴더 `C:/Users/yoons/vd-worktrees/roulette` · 브랜치 `codex/roulette` · `backend/.../roulette/`, `V11__add_roulette.sql`, `frontend/src/features/roulette/`, `routes.ts`·`App.tsx`·`HomePage.tsx`·`styles.css`, `PROJECT.md`
 
 ## 사용자 지시 작업 — 최우선
@@ -42,6 +43,7 @@
 
 ### 대기·진행 중
 
+- 2026-11-02 지시: 다이사이 게임 추가("다이사이게임 개발가자"). 사용자 결정: 마카오 표준 전체 베팅(대/소·홀/짝·합계·단일 숫자·아무/특정 트리플·특정 더블·두 숫자 조합), 한 판 여러 자리 동시 베팅(합계 100~10,000칩), 룰렛과 동시 진행 후 나중에 합침(V12). 규칙·변경안 승인. 상태: 진행 중(`codex/sic-bo`).
 - 2026-11-02 지시: 룰렛 게임 추가("룰렛 ㄱㄱ"). 상태: 진행 중(`codex/roulette`), 규칙·배당 안 사용자 확인 대기.
 
 ## 다음에 할 일 — 항상 3개 유지
