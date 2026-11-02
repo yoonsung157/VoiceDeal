@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('package', 'setup', 'deploy', 'rollback', 'status')]
+    [ValidateSet('package', 'setup', 'deploy', 'rollback', 'status', 'unlock')]
     [string]$Action = 'deploy',
     [string]$HostName,
     [string]$KeyPath,
@@ -8,9 +8,20 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+# In a git worktree the Git-ignored files (.env.deploy, .tools) stay in the main clone, so look there too.
+$sharedRoot = $root
+$commonDir = git -C $root rev-parse --path-format=absolute --git-common-dir 2>$null
+if ($LASTEXITCODE -eq 0 -and $commonDir) { $sharedRoot = Split-Path -Parent $commonDir }
+function Find-Local([string]$Relative) {
+    foreach ($base in @($root, $sharedRoot)) {
+        $path = Join-Path $base $Relative
+        if (Test-Path -LiteralPath $path) { return $path }
+    }
+    return Join-Path $root $Relative
+}
 
 # Settings come from parameters, then environment variables, then the Git-ignored .env.deploy file.
-$deployFile = Join-Path $root '.env.deploy'
+$deployFile = Find-Local '.env.deploy'
 $fileSettings = @{}
 if (Test-Path -LiteralPath $deployFile) {
     foreach ($line in Get-Content -LiteralPath $deployFile) {
@@ -61,7 +72,7 @@ function Copy-ToRemote([string]$Source, [string]$Target) {
 function Use-Java21 {
     $releaseFile = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'release' } else { $null }
     if ($releaseFile -and (Test-Path -LiteralPath $releaseFile) -and (Select-String -LiteralPath $releaseFile -Pattern 'JAVA_VERSION="21' -Quiet)) { return }
-    $local = Get-ChildItem -Directory (Join-Path $root '.tools/jdk21') -Filter 'jdk-21*' -ErrorAction SilentlyContinue | Select-Object -First 1
+    $local = Get-ChildItem -Directory (Find-Local '.tools/jdk21') -Filter 'jdk-21*' -ErrorAction SilentlyContinue | Select-Object -First 1
     if (!$local) { throw 'Java 21 not found. Set JAVA_HOME to a Java 21 installation.' }
     $env:JAVA_HOME = $local.FullName
 }
@@ -85,6 +96,52 @@ function New-Release {
     Write-Host "Release ready: $stage"
     return $stage
 }
+# Several sessions share this repository, so a deploy must ship exactly origin/main with nothing else mixed in.
+function Assert-DeployableMain {
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        git -C $root fetch -q origin main 2>&1 | Out-Host
+        Assert-NativeSuccess 'git fetch origin main failed.'
+        $head = (git -C $root rev-parse HEAD).Trim()
+        $main = (git -C $root rev-parse origin/main).Trim()
+        # Tracked changes anywhere, plus untracked files where the build would pick them up.
+        $dirty = @(git -C $root status --porcelain --untracked-files=all -- . | Where-Object {
+            $_ -notmatch '^\?\? ' -or $_ -match '^\?\? (frontend|backend|infra|scripts)/'
+        })
+    } finally { $ErrorActionPreference = $previous }
+    if ($dirty.Count) {
+        throw "Deploy stopped: uncommitted changes in $root`n$($dirty -join "`n")`nCommit them or deploy from a clean checkout of main."
+    }
+    if ($head -ne $main) {
+        throw "Deploy stopped: this checkout is at $($head.Substring(0, 7)), but origin/main is $($main.Substring(0, 7)). Push to main and deploy from an up-to-date main."
+    }
+    Write-Host "Deploying origin/main $($main.Substring(0, 7))"
+}
+
+# Only one deploy or rollback runs at a time. The lock lives in /run/lock on the server, which a reboot clears.
+$lockDir = '/run/lock/voicedeal-deploy'
+function Enter-DeployLock([string]$What) {
+    $options = Get-SshOptions
+    $sha = (git -C $root rev-parse --short HEAD 2>$null)
+    $owner = "$What $sha from $env:COMPUTERNAME/$(Split-Path -Leaf $root) at $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
+    $command = "sudo mkdir $lockDir 2>/dev/null && echo '$owner' | sudo tee $lockDir/owner >/dev/null || { cat $lockDir/owner 2>/dev/null; exit 3; }"
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { $output = ssh @options "$User@$HostName" $command 2>&1 } finally { $ErrorActionPreference = $previous }
+    if ($LASTEXITCODE -eq 3) {
+        throw "Deploy stopped: another deploy is running ($($output -join ' ')). If it is stale, run: scripts/deploy-lightsail.ps1 unlock"
+    }
+    Assert-NativeSuccess "Could not take the deploy lock: $($output -join ' ')"
+}
+function Exit-DeployLock {
+    $options = Get-SshOptions
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { ssh @options "$User@$HostName" "sudo rm -rf $lockDir" 2>&1 | Out-Null } finally { $ErrorActionPreference = $previous }
+    if ($LASTEXITCODE -ne 0) { Write-Warning "Could not release the deploy lock; run: scripts/deploy-lightsail.ps1 unlock" }
+}
+
 function Test-PublicHealth {
     if (!$Domain) { Write-Host 'No domain set; skipped public HTTPS check.'; return }
     $url = "https://$Domain/api/health"
@@ -103,16 +160,27 @@ switch ($Action) {
     }
     'deploy' {
         Assert-Remote
-        $stage = New-Release
-        $remote = '/tmp/voicedeal-release-' + (Get-Date -Format 'yyyyMMddHHmmss')
-        Copy-ToRemote $stage $remote
-        Invoke-Remote "sudo voicedeal-install-release '$remote'"
-        Test-PublicHealth
+        Assert-DeployableMain
+        Enter-DeployLock 'deploy'
+        try {
+            $stage = New-Release
+            $remote = '/tmp/voicedeal-release-' + (Get-Date -Format 'yyyyMMddHHmmss')
+            Copy-ToRemote $stage $remote
+            Invoke-Remote "sudo voicedeal-install-release '$remote'"
+            Test-PublicHealth
+        } finally { Exit-DeployLock }
     }
     'rollback' {
         Assert-Remote
-        Invoke-Remote 'sudo voicedeal-install-release --rollback'
-        Test-PublicHealth
+        Enter-DeployLock 'rollback'
+        try {
+            Invoke-Remote 'sudo voicedeal-install-release --rollback'
+            Test-PublicHealth
+        } finally { Exit-DeployLock }
+    }
+    'unlock' {
+        Assert-Remote
+        Invoke-Remote "cat $lockDir/owner 2>/dev/null || echo 'No deploy lock.'; sudo rm -rf $lockDir"
     }
     'status' {
         Assert-Remote
