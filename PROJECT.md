@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 다음 할 일 1번: 한국어 PTT 실제 마이크 검증(사용자 Chrome, 시험 문장에서 "칩" 빼기 포함) · 1차 시험 완료, 끝말 잘림·"타이" 오인식 수정 운영 배포 완료(f01796b), **사용자 재시험 대기** · 폴더 `C:/Users/yoons/vd-worktrees/voice-check` · 브랜치 `codex/voice-check` · `frontend/src/features/voice/`, 각 게임 `voiceCommand.ts`, `PROJECT.md`
+- 없음
 
 ## 사용자 지시 작업 — 최우선
 
