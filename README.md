@@ -20,9 +20,9 @@ npm ci
 npm run dev
 ```
 
-http://127.0.0.1:5173 에서 확인합니다. 개발 서버는 `/api` 요청과 WebSocket(`/api/seven-poker/ws`)을 127.0.0.1:8080으로 전달합니다. 게임 화면(`#/baccarat`, `#/blackjack`, `#/seven-poker`, `#/seven-poker/<방 번호>`)을 쓰려면 백엔드를 dev 프로필 8080으로 실행합니다(아래 "개발용 게임 API"). 배포 시 같은 출처의 `/api` 라우팅은 별도 구성해야 합니다.
+http://127.0.0.1:5173 에서 확인합니다. 개발 서버는 `/api` 요청과 WebSocket(`/api/seven-poker/ws`)을 127.0.0.1:8080으로 전달합니다(환경변수 `VOICEDEAL_API_TARGET`으로 바꿀 수 있음). 게임 화면(`#/baccarat`, `#/blackjack`, `#/seven-poker`, `#/seven-poker/<방 번호>`)을 쓰려면 백엔드를 dev 프로필 8080으로 실행합니다(아래 "개발용 게임 API"). 배포 시 같은 출처의 `/api` 라우팅은 별도 구성해야 합니다.
 
-로그인하면 상단 머리글(화면 위에 고정)의 오른쪽에 보유 칩이 보입니다. 게임 요청이 끝나거나 화면을 옮기거나 창으로 돌아올 때 `/api/chips/balance`를 다시 읽습니다. 닉네임을 누르면 마이페이지(`#/my`)로 가서 닉네임·비밀번호 변경, 로그아웃, 탈퇴를 합니다. 로비에는 로그인하지 않았을 때만 로그인·가입 영역이 나옵니다.
+로그인하면 상단 머리글(화면 위에 고정)의 오른쪽에 메시지함(✉, 안 읽은 수 배지)과 보유 칩이 보입니다. 게임 요청이 끝나거나 화면을 옮기거나 창으로 돌아올 때 `/api/chips/balance`를 다시 읽습니다. 닉네임을 누르면 마이페이지(`#/my`)로 가서 닉네임·비밀번호 변경, 로그아웃, 탈퇴를 합니다. 로비에는 로그인하지 않았을 때만 로그인·가입 영역이 나옵니다.
 
 ## 백엔드 — DB 없는 골격 확인
 
@@ -87,6 +87,9 @@ cd backend
 | `GET /api/me` · `PATCH /api/me/nickname` `{nickname}` | 내 정보(`id, loginId, nickname, balance`)·닉네임 변경 |
 | `POST /api/me/password` `{currentPassword, newPassword}` | 비밀번호 변경. 다른 기기 세션은 끝난다 |
 | `DELETE /api/me` `{password}` | 탈퇴(비활성화). 거래 기록은 남고 아이디는 다시 쓸 수 없다 |
+| `GET /api/messages?page=` | 내 메시지함(최근 20개씩, `items[].{id,title,body,chips,createdAt,read,claimed}`, `unread`, `unclaimed`) |
+| `POST /api/messages/{id}/read` | 읽음 처리(204). 다른 회원의 메시지는 404 |
+| `POST /api/messages/{id}/claim` `{requestId}` | 붙은 칩 받기(`MESSAGE_GIFT` 거래). 같은 requestId 재전송은 같은 결과, 이미 받았으면 409 `ALREADY_CLAIMED`, 게임 중·포커 착석 중이면 409 `GAME_IN_PROGRESS` |
 
 `dev` 프로필에서는 테스트 편의를 위해 `X-Dev-User-Id` 헤더도 그 사용자로 로그인한 것으로 인정하고, `POST /api/dev/users` `{nickname}`로 로그인할 수 없는 개발용 사용자를 만들 수 있습니다(세션 쿠키 없는 요청은 CSRF 검사 제외). 인증이 아니므로 운영에서 `dev` 프로필을 켜지 않습니다. 기본 프로필에서는 이 헤더와 API를 무시합니다.
 
@@ -141,6 +144,11 @@ cd backend
 수정 결과는 회원 잔액·`ADMIN_ADJUSTMENT` 칩 거래·`admin_balance_audits`(관리자·대상·전후 잔액·사유)·중복 방지 요청 기록에 한 트랜잭션으로 저장됩니다. 같은 요청 ID와 본문은 재전송해도 한 번만 적용됩니다. 네트워크 결과가 불명확하면 **같은 요청 확인·재시도**로 확인합니다. 칩 거래의 관리자·사유 열에서 감사 내용을 조회합니다. 기록은 API로 덮어쓰지 않습니다.
 
 관리자 수정 거래는 `action_requests.user_id`가 관리자, `chip_transactions.user_id`가 대상 회원이며 감사 기록이 둘을 연결합니다. 일반 게임 거래와 달리 두 user_id가 다르다는 점을 기록 조회·추가 기능에서 유지해야 합니다.
+
+
+### 메시지·칩 보내기
+
+관리자 페이지 **메시지 보내기** 탭(또는 회원 상세의 **메시지 보내기**)에서 회원 한 명이나 지금 활성인 회원 전체에게 제목(1~60자)·내용(1~1,000자)과 칩(0~10,000,000, 0이면 메시지만)을 보냅니다(`POST /api/admin/messages` `{requestId, userId|null, title, body, chips}`, `userId`가 null이면 전체). 보낸 목록(`GET /api/admin/messages`)에서 받은 사람 수·읽음·받기 수를 봅니다. 칩은 보낼 때가 아니라 회원이 상단 ✉ 메시지함에서 **받기**를 눌러야 잔액에 들어가고, 칩 거래에는 `MESSAGE_GIFT`(사유=메시지 제목, 관리자=보낸 사람)로 남습니다. 전체 발송 뒤 가입한 회원은 그 메시지를 받지 않습니다. 저장 구조는 `V8__admin_messages.sql`(`admin_messages`, `user_messages`)입니다.
 
 ## 검증 명령
 

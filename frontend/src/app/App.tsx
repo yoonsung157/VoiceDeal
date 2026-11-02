@@ -6,6 +6,7 @@ import { SessionContext } from '../features/auth/session';
 import type { Session } from '../features/auth/session';
 import { useAuth } from '../features/auth/useAuth';
 import { WalletBadge } from '../features/auth/WalletBadge';
+import { InboxButton } from '../features/messages/InboxButton';
 import { BaccaratPage } from '../pages/BaccaratPage';
 import { BlackjackPage } from '../pages/BlackjackPage';
 import { HomePage } from '../pages/HomePage';
@@ -49,6 +50,7 @@ export function App() {
         <p role="status" className="status" title={status}><span className={`dot${status === '서버 연결됨' ? ' ok' : ''}`} aria-hidden="true" /><span className="status-text">{status}</span></p>
         {me?.role === 'ADMIN' && <a className="topbar-link" href={ROUTE_HREF.admin}>관리자</a>}
         {me && <a className="topbar-link who" href={ROUTE_HREF.my} title="마이페이지">{me.nickname}</a>}
+        {me && <InboxButton userId={me.id} />}
         {me && <WalletBadge userId={me.id} />}
       </div>
     </header>

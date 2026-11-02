@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { dashboard, history, member, members } from '../features/admin/api';
+import { dashboard, history, member, members, sentMessages } from '../features/admin/api';
 import type { Dashboard, Member, Page, Row } from '../features/admin/api';
 import { BalanceEditor } from '../features/admin/BalanceEditor';
+import { MessageComposer } from '../features/admin/MessageComposer';
 
-type Tab = 'dashboard' | 'users' | 'games' | 'transactions';
-const tabs: Record<Tab,string> = { dashboard: '대시보드', users: '회원 관리', games: '게임 기록', transactions: '칩 거래' };
+type Tab = 'dashboard' | 'users' | 'games' | 'transactions' | 'messages';
+const tabs: Record<Tab,string> = { dashboard: '대시보드', users: '회원 관리', games: '게임 기록', transactions: '칩 거래', messages: '메시지 보내기' };
 const games: Record<string,string> = { BACCARAT:'바카라', BLACKJACK:'블랙잭', SEVEN_POKER:'세븐 포커' };
-const types: Record<string,string> = { INITIAL_GRANT:'초기 지급', TOP_UP:'무료 충전', BET_DEBIT:'베팅 차감', POT_DEBIT:'포커 베팅', POT_RETURN:'포커 반환', SETTLEMENT:'정산', REFUND:'환불', ADMIN_ADJUSTMENT:'관리자 수정' };
+const types: Record<string,string> = { INITIAL_GRANT:'초기 지급', TOP_UP:'무료 충전', BET_DEBIT:'베팅 차감', POT_DEBIT:'포커 베팅', POT_RETURN:'포커 반환', SETTLEMENT:'정산', REFUND:'환불', ADMIN_ADJUSTMENT:'관리자 수정', MESSAGE_GIFT:'메시지 칩' };
 const display = (value: unknown) => typeof value === 'number' ? value.toLocaleString('ko-KR') : value == null ? '—' : String(value);
 const time = (value: unknown) => {
   const date = new Date(String(value));
@@ -29,6 +30,7 @@ export function AdminPage() {
   const [filter,setFilter] = useState({ userId:'', game:'', from:'', to:'' });
   const [query,setQuery] = useState('');
   const [selecting,setSelecting] = useState(false);
+  const [messageTarget,setMessageTarget] = useState<number>();
   useEffect(() => {
     const controller = new AbortController(); let active = true;
     setLoading(true); setMessage(''); setList(undefined); setUsers(undefined);
@@ -37,13 +39,14 @@ export function AdminPage() {
       try {
         if (tab === 'dashboard') { const result = await dashboard(controller.signal); if (active) setOverview(result); }
         else if (tab === 'users') { const result = await members(params.toString(),controller.signal); if (active) setUsers(result); }
+        else if (tab === 'messages') { const result = await sentMessages(params.toString(),controller.signal); if (active) setList(result); }
         else { const result = await history(tab,params.toString(),controller.signal); if (active) setList(result); }
       } catch (error) { if (active) setMessage(errorText(error)); }
       finally { if (active) setLoading(false); }
     };
     void load(); return () => { active=false; controller.abort(); };
   },[tab,page,query,version]);
-  const switchTab = (next: Tab) => { setTab(next); setPage(0); setQuery(''); setMessage(''); setSelected(undefined); setSearch(''); setFilter({userId:'',game:'',from:'',to:''}); };
+  const switchTab = (next: Tab) => { setTab(next); setPage(0); setQuery(''); setMessage(''); setSelected(undefined); setSearch(''); setFilter({userId:'',game:'',from:'',to:''}); setMessageTarget(undefined); };
   const showHistory = (next: 'games'|'transactions', user: Member) => {
     switchTab(next); setFilter({userId:String(user.id),game:'',from:'',to:''}); setQuery(new URLSearchParams({userId:String(user.id)}).toString());
   };
@@ -79,9 +82,20 @@ export function AdminPage() {
         {!users.items.length && <p>검색 결과가 없어요.</p>}{pagination(users)}</>}
       {selected && <section className="admin-member"><h2>@{selected.login_id} · {selected.nickname}</h2><p>회원 번호 {selected.id} · {selected.status} · {selected.role}</p>
         <div className="admin-tabs"><button className="cancel" onClick={() => showHistory('transactions',selected)}>칩 거래 보기</button><button className="cancel" onClick={() => showHistory('games',selected)}>게임 기록 보기</button>
+          <button className="cancel" onClick={() => { const id=selected.id; switchTab('messages'); setMessageTarget(id); }}>메시지 보내기</button>
           <button className="cancel" disabled={selecting} onClick={() => void selectMember(selected.id)}>회원 다시 조회</button></div>
         <BalanceEditor key={selected.id} user={selected} onSaved={(fresh) => { setSelected(fresh); setUsers((old) => old && {...old,items:old.items.map((row) => row.id===fresh.id ? fresh:row)}); }} />
       </section>}
+    </>}
+    {tab==='messages' && <>
+      <MessageComposer key={messageTarget ?? 'new'} initialUserId={messageTarget} onSent={() => { setPage(0); setVersion((v) => v+1); }} />
+      {list && <><h2 className="admin-sent-title">보낸 메시지</h2>
+        <div className="admin-table-wrap"><table><thead><tr><th>번호 / 보낸 관리자</th><th>일시 (한국 시간)</th><th>받는 사람</th><th>제목 / 내용</th><th>칩</th><th>읽음 / 받기</th></tr></thead>
+          <tbody>{list.items.map((row) => <tr key={String(row.id)}><td>#{display(row.id)}<br />@{display(row.admin_login_id)}</td><td>{time(row.created_at)}</td>
+            <td>{row.audience==='ALL' ? '전체' : `@${display(row.target_login_id)} (회원 ${display(row.target_user_id)})`}<br />{display(row.recipients)}명</td>
+            <td><strong>{display(row.title)}</strong><br /><span className="admin-message-body">{display(row.body)}</span></td><td>{display(row.chip_amount)}</td>
+            <td>{display(row.read_count)} / {Number(row.chip_amount) > 0 ? display(row.claimed_count) : '—'}</td></tr>)}</tbody></table></div>
+        {!list.items.length && <p>보낸 메시지가 없어요.</p>}{pagination(list)}</>}
     </>}
     {(tab==='games' || tab==='transactions') && <>
       <form className="admin-filters" onSubmit={(e) => { e.preventDefault(); setPage(0); const params = new URLSearchParams(); for (const [key,value] of Object.entries(filter)) if(value) params.set(key,value); setQuery(params.toString()); }}>

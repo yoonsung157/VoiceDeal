@@ -87,7 +87,9 @@ public class AdminService {
             LEFT JOIN bets b ON b.id=t.bet_id LEFT JOIN game_rounds r ON r.id=b.round_id
             LEFT JOIN game_sessions s ON s.id=r.session_id
             LEFT JOIN admin_balance_audits a ON a.chip_transaction_id=t.id
-            LEFT JOIN users actor ON actor.id=a.admin_user_id
+            LEFT JOIN user_messages um ON um.claim_transaction_id=t.id
+            LEFT JOIN admin_messages am ON am.id=um.message_id
+            LEFT JOIN users actor ON actor.id=coalesce(a.admin_user_id, am.admin_user_id)
             """ : """
             FROM bets b JOIN session_players sp ON sp.id=b.session_player_id JOIN users u ON u.id=sp.user_id
             JOIN game_rounds r ON r.id=b.round_id JOIN game_sessions s ON s.id=r.session_id
@@ -103,7 +105,7 @@ public class AdminService {
         String columns = chips ? """
             t.id, u.id AS user_id, u.login_id, t.type, t.amount, t.balance_after,
             t.created_at::text AS created_at, b.round_id, s.game_type,
-            a.balance_before, a.reason, a.admin_user_id, actor.login_id AS admin_login_id
+            a.balance_before, coalesce(a.reason, am.title) AS reason, coalesce(a.admin_user_id, am.admin_user_id) AS admin_user_id, actor.login_id AS admin_login_id
             """ : """
             b.id, u.id AS user_id, u.login_id, b.round_id, s.game_type, b.target, b.stake_amount,
             b.payout_amount, b.status, b.outcome, b.created_at::text AS created_at

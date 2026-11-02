@@ -27,3 +27,18 @@ export function balanceError(text: string, reason: string): string | undefined {
   if (!/^\d+$/.test(text) || !Number.isSafeInteger(Number(text)) || Number(text) > 1_000_000_000_000) return '잔액은 0~1,000,000,000,000 사이의 정수로 입력해 주세요.';
   if (reason.trim().length < 5 || reason.trim().length > 300) return '변경 사유를 5~300자로 입력해 주세요.';
 }
+
+/** userId가 null이면 지금 활성인 회원 전체에게 보낸다. */
+export interface MessageCommand { requestId: string; userId: number | null; title: string; body: string; chips: number }
+export interface MessageResult { requestId: string; messageId: number; audience: 'USER' | 'ALL'; recipients: number; chips: number }
+export const isMessageResult = (v: unknown): v is MessageResult => isObject(v) && typeof v.requestId === 'string'
+  && isNumber(v.messageId) && (v.audience === 'USER' || v.audience === 'ALL') && isNumber(v.recipients) && isNumber(v.chips);
+export const sendMessage = (command: MessageCommand) => call('/api/admin/messages', json('POST', command, AbortSignal.timeout(15000)), isMessageResult);
+export const sentMessages = (query: string, signal: AbortSignal) => call('/api/admin/messages?' + query, { signal }, isPage(isObject));
+
+export function messageError(target: string, everyone: boolean, title: string, body: string, chips: string): string | undefined {
+  if (!everyone && (!/^\d+$/.test(target) || Number(target) < 1 || !Number.isSafeInteger(Number(target)))) return '받을 회원 번호를 입력해 주세요.';
+  if (!title.trim() || title.trim().length > 60) return '제목을 1~60자로 입력해 주세요.';
+  if (!body.trim() || body.trim().length > 1000) return '내용을 1~1,000자로 입력해 주세요.';
+  if (!/^\d+$/.test(chips) || Number(chips) > 10_000_000) return '보낼 칩은 0~10,000,000 사이의 정수로 입력해 주세요.';
+}
