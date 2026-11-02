@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 08:11 · `C:/Users/yoons/code/VoiceDeal` PC · 바카라 한 화면 배치 운영 배포 — 배포 중 · 기본 클론 `main` · 마이그레이션 없음(프론트만)
 - 2026-11-03 09:30 · `C:/Users/yoons/code/VoiceDeal` PC · 로비 게임 목록 2줄 분류·가로로 넘기기 · `C:/Users/yoons/vd-worktrees/lobby-rows` · `codex/lobby-rows` · `frontend/src/pages/HomePage.tsx`, `styles.css` 로비 부분
 
 ## 사용자 지시 작업 — 최우선
