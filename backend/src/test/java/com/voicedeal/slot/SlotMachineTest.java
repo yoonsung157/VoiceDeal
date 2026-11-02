@@ -56,6 +56,7 @@ class SlotMachineTest {
 				new LineWin(PayLine.BOTTOM, CHERRY, 5, 100));
 		assertThat(spin.totalMultiplier()).isEqualTo(105);
 		assertThat(spin.payout()).isEqualTo(2_100);
+		assertThat(spin.outcome()).isEqualTo(SlotMachine.Outcome.WIN);
 	}
 
 	@Test
@@ -90,6 +91,17 @@ class SlotMachineTest {
 		assertThat(spin.lineWins()).isEmpty();
 		assertThat(spin.totalMultiplier()).isZero();
 		assertThat(spin.payout()).isZero();
+		assertThat(spin.outcome()).isEqualTo(SlotMachine.Outcome.LOSE);
+	}
+
+	@Test
+	void singleCherryLineOnlyReturnsStake() {
+		// 릴1 체리·체리·레몬(31·0·1), 릴2 체리·레몬·체리(0·1·2), 릴3 체리·벨·레몬(9·10·11): 위 줄만 체리
+		SlotMachine.Spin spin = SlotMachine.spin(new int[] { 0, 1, 10 }, 300);
+
+		assertThat(spin.lineWins()).extracting(LineWin::line).containsExactly(PayLine.TOP);
+		assertThat(spin.payout()).isEqualTo(300);
+		assertThat(spin.outcome()).isEqualTo(SlotMachine.Outcome.PUSH);
 	}
 
 	@Test

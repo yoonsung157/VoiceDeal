@@ -34,7 +34,7 @@ class CoreSchemaMigrationTest {
 	private final String password = System.getenv("TEST_DB_PASSWORD");
 	private final String schema = "vd_test_" + UUID.randomUUID().toString().replace("-", "");
 	private Connection connection;
-	private static final int LATEST_VERSION = 9;
+	private static final int LATEST_VERSION = 10;
 
 	private Flyway flyway() {
 		return Flyway.configure().dataSource(url, user, password).schemas(schema).createSchemas(true).load();
@@ -343,7 +343,31 @@ class CoreSchemaMigrationTest {
 		assertRejected(insert + "2, 900, -1, " + playerId + ")", "seven_poker_pots_fee_range");
 	}
 
+	@Test
+	void slotBetFollowsBasicStakeRulesAndStoresOneResultPerRound() throws SQLException {
+		long userId = insertUser(10_000);
+		long sessionId = queryId("INSERT INTO game_sessions (game_type, status) VALUES ('SLOT', 'OPEN') RETURNING id");
+		long playerId = insertPlayer(sessionId, userId, 1);
+		long roundId = insertRound(sessionId);
+		insertBet(roundId, playerId, "SLOT", 10_000);
+		assertRejected(() -> insertBet(insertRound2(sessionId), playerId, "SLOT", 150), "bets_stake_amount");
+
+		String insert = "INSERT INTO slot_results (round_id, stops, reels, line_wins, total_multiplier) VALUES (" + roundId + ", ";
+		String reels = "'[[\"BAR\",\"WILD\",\"CHERRY\"],[\"BAR\",\"WILD\",\"CHERRY\"],[\"BAR\",\"WILD\",\"CHERRY\"]]'";
+		assertRejected(insert + "'[18, 18]', " + reels + ", '[]', 0)", "slot_results_stops");
+		assertRejected(insert + "'[18, 18, 18]', '{}', '[]', 0)", "slot_results_reels");
+		assertRejected(insert + "'[18, 18, 18]', " + reels + ", '{}', 0)", "slot_results_line_wins");
+		assertRejected(insert + "'[18, 18, 18]', " + reels + ", '[]', -1)", "slot_results_total_multiplier");
+		execute(insert + "'[18, 18, 18]', " + reels + ", '[{\"line\":\"MIDDLE\"}]', 245)");
+		assertRejected(insert + "'[0, 0, 0]', " + reels + ", '[]', 0)", "slot_results_pkey");
+	}
+
 	// Fixtures
+
+	private long insertRound2(long sessionId) throws SQLException {
+		return queryId("INSERT INTO game_rounds (session_id, round_no, status, rules_snapshot) VALUES (" + sessionId
+				+ ", 2, 'IN_PROGRESS', '{\"game\":\"SLOT\",\"rulesVersion\":1}') RETURNING id");
+	}
 
 	private long insertPokerRoom(long hostUserId) throws SQLException {
 		long sessionId = queryId("INSERT INTO game_sessions (game_type, status) VALUES ('SEVEN_POKER', 'OPEN') RETURNING id");

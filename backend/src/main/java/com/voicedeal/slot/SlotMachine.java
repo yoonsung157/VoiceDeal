@@ -18,12 +18,17 @@ public final class SlotMachine {
 	/** 세 릴이 함께 쓰는 32칸 띠. 그림 수와 배치는 환수율 96.44%에 맞춘 값이라 바꾸면 테스트를 다시 맞춰야 한다. */
 	public static final List<SlotSymbol> REEL = parse("CMCLCBMC7CLMCCMLCBWCMCLCM7CBCLMC");
 
+	/** 지급이 없으면 LOSE, 스핀 금액만 돌려받으면(체리 한 줄) PUSH, 그보다 많으면 WIN. */
+	public enum Outcome {
+		WIN, PUSH, LOSE
+	}
+
 	public record LineWin(PayLine line, SlotSymbol symbol, int multiplier, long payout) {
 	}
 
 	/** reels는 릴별 위→아래 3칸이다. totalMultiplier는 당첨 줄 배당의 합(한 줄 금액 기준)이다. */
 	public record Spin(List<Integer> stops, List<List<SlotSymbol>> reels, List<LineWin> lineWins, int totalMultiplier,
-			long payout) {
+			long payout, Outcome outcome) {
 	}
 
 	private SlotMachine() {
@@ -61,7 +66,9 @@ public final class SlotMachine {
 				total += symbol.linePay();
 			}
 		}
-		return new Spin(List.copyOf(stopList), List.copyOf(reels), List.copyOf(wins), total, lineStake * total);
+		long payout = lineStake * total;
+		Outcome outcome = payout == 0 ? Outcome.LOSE : payout == stake ? Outcome.PUSH : Outcome.WIN;
+		return new Spin(List.copyOf(stopList), List.copyOf(reels), List.copyOf(wins), total, payout, outcome);
 	}
 
 	/** 줄의 세 칸이 같은 그림(너구리는 무엇이든 대신)이면 그 그림, 아니면 null. 세 칸 모두 너구리면 너구리다. */
