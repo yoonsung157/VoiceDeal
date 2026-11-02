@@ -18,7 +18,8 @@ export const isStale = (ticket: VoiceTicket, current: VoiceTicket) =>
 const TARGETS: [RegExp, Side][] = [
   [/플레이어|플레이|player/g, 'PLAYER'],
   [/뱅커|뱅크|banker/g, 'BANKER'],
-  [/타이|무승부|tie/g, 'TIE'],
+  // 짧은 "타이"는 "카이"·"파이"로 받아 적히곤 한다(2026-11-02 실제 마이크 시험). 바카라에 비슷한 말이 없어 타이로 읽는다.
+  [/타이|카이|파이|무승부|tie/g, 'TIE'],
 ];
 const NEGATION = /말고|아니|빼고|하지마|안걸|안해|싫어/;
 const START = /시작|진행/;

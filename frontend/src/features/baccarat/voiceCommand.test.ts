@@ -24,6 +24,10 @@ describe('parseBetCommand', () => {
     ['뱅커 오백', 'BANKER', 500, false],
     ['플레이어 1,000칩 걸고 시작', 'PLAYER', 1000, true],
     ['타이 이천', 'TIE', 2000, false],
+    // 실제 마이크 시험에서 받아 적힌 그대로
+    ['뱅커의 500', 'BANKER', 500, false],
+    ['카이의 천', 'TIE', 1000, false],
+    ['파이에 500', 'TIE', 500, false],
     ['플레이어', 'PLAYER', null, false],
     ['삼천 칩', null, 3000, false],
     ['게임 시작', null, null, true],
