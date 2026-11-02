@@ -137,3 +137,42 @@ cd backend
 `test-db`는 처음 한 번 테스트 DB를 만들며 기존 DB는 그대로 둡니다. `test-env`는 `env`와 마찬가지로 현재 PowerShell 프로세스에만 환경변수를 설정합니다.
 
 작업용 Java와 Maven 다운로드·캐시는 `.tools/`에 둘 수 있으며 Git에 포함하지 않습니다. 이 폴더는 재현에 필수인 소스가 아니므로 다른 환경에서는 Java 21을 별도로 준비합니다.
+
+## 배포 — AWS Lightsail
+
+Lightsail Linux 2GB 서버 한 대(현재 시드니 `ap-southeast-2`)에 Caddy(HTTPS·프론트 정적 파일), Spring Boot(`/api`), PostgreSQL 18을 함께 올립니다. 서버 파일은 `infra/lightsail/`, 로컬 배포 스크립트는 `scripts/deploy-lightsail.ps1`입니다.
+
+### 1. AWS에서 직접 준비할 것
+
+1. AWS 계정을 만들고 결제 수단을 등록합니다. 리전은 현재 시드니(`ap-southeast-2`)를 사용합니다. 고정 IP도 인스턴스와 같은 리전에 만들어야 합니다.
+2. 인스턴스 생성: **Linux 운영 체제**("Linux 앱" 아님) → **Ubuntu 24.04 LTS**(기본 선택된 앱 블루프린트 아님) → 2GB 듀얼 스택(IPv4 포함) 요금제. SSH 키는 기본 키를 내려받거나 새로 만듭니다.
+3. 네트워킹 탭에서 **고정 IP**를 만들어 인스턴스에 연결합니다(연결된 상태면 무료).
+4. IPv4 방화벽에 HTTPS(443)를 추가해 22·80·443만 열려 있게 합니다. 80은 인증서 발급과 HTTPS 리디렉션에 필요합니다.
+5. 내려받은 키(`.pem`)는 저장소 밖에 두고 본인만 읽을 수 있게 합니다.
+
+```powershell
+icacls "C:\경로\LightsailKey.pem" /inheritance:r /grant:r "$($env:USERNAME):R"
+```
+
+### 2. 배포 설정
+
+저장소 루트에 `.env.deploy`를 만듭니다(Git 제외). 도메인을 비워 두면 고정 IP로 `1-2-3-4.sslip.io` 형태의 무료 주소를 만들어 정식 HTTPS 인증서를 받습니다.
+
+```text
+VOICEDEAL_DEPLOY_HOST=고정 IP
+VOICEDEAL_DEPLOY_KEY=C:\경로\LightsailKey.pem
+VOICEDEAL_DOMAIN=
+```
+
+### 3. 서버 준비(처음 한 번)와 배포
+
+```powershell
+./scripts/deploy-lightsail.ps1 setup
+./scripts/deploy-lightsail.ps1 deploy
+```
+
+- `setup`: 스왑 1GB, Java 21, PostgreSQL 18(PGDG), Caddy 설치, DB 계정·DB 생성, Caddy·systemd·백업 cron 설치. DB 비밀번호는 서버에서 무작위로 만들어 `/etc/voicedeal/voicedeal.env`(root 전용)에만 저장합니다. 다시 실행해도 기존 DB와 비밀번호를 덮어쓰지 않습니다.
+- `deploy`: 프론트 빌드·테스트, 백엔드 `package`(테스트 포함) → jar와 `web/` 업로드 → 이전 버전 보관 후 교체·재시작 → 서버 내부 health UP 확인 → `https://도메인/api/health` 확인. 서버에서 health UP이 되지 않으면 자동으로 이전 버전으로 되돌립니다.
+- `status`: 서비스 상태·health·디스크·메모리 확인. `rollback`: 직전 버전으로 되돌리기. `package`: 업로드 없이 `backend/target/release`만 만듭니다.
+
+DB 덤프는 매일 03:00(KST) `/var/backups/voicedeal`에 7일치 보관합니다. 같은 디스크에 있으므로 서버 자체 장애에는 대비하지 못합니다.

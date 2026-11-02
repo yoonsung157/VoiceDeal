@@ -1,0 +1,23 @@
+[Unit]
+Description=VoiceDeal backend
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+User=voicedeal
+Group=voicedeal
+EnvironmentFile=/etc/voicedeal/voicedeal.env
+WorkingDirectory=/opt/voicedeal
+# 2GB 서버에서 PostgreSQL·Caddy와 메모리를 나눠 쓰도록 힙 상한을 둔다.
+ExecStart=/usr/bin/java -Xms256m -Xmx512m -XX:+UseSerialGC -jar /opt/voicedeal/voicedeal.jar
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

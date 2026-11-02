@@ -1,0 +1,2 @@
+# 서버에서 실행하는 파일은 Windows 체크아웃에서도 LF를 유지한다.
+infra/** text eol=lf
