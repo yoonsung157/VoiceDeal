@@ -70,8 +70,8 @@ button:not(:disabled) { cursor: pointer; }
 .felt { margin-top: 20px; padding: 20px 16px 24px; border: 1px solid var(--line); border-radius: 32px 32px 20px 20px;
   background: radial-gradient(ellipse at 50% 0%, rgb(0 242 254 / .12), transparent 60%), var(--panel-deep); }
 .dealer { display: grid; justify-items: center; }
-.dealer svg { width: clamp(120px, 24vw, 180px); height: auto; overflow: visible; }
-.dealer.dealing svg { animation: deal-bob .9s ease-in-out infinite; }
+.dealer-image { display: block; width: clamp(120px, 24vw, 180px); height: auto; object-fit: contain; }
+.dealer.dealing .dealer-image { animation: deal-bob .9s ease-in-out infinite; }
 @keyframes deal-bob { 50% { transform: translateY(-4px) rotate(-1.5deg); } }
 .dealer-name { margin: 2px 0 0; font-size: .72rem; letter-spacing: .2em; color: var(--text-muted); font-weight: 800; }
 .dealer-halo { fill: rgb(0 242 254 / .06); stroke: var(--line); }
@@ -117,7 +117,7 @@ button:not(:disabled) { cursor: pointer; }
   .zone-tie { min-height: 76px; }
   .bet-zone small { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .dealer.dealing svg { animation: none; } .bet-zone { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .dealer.dealing .dealer-image { animation: none; } .bet-zone { transition: none; } }
 
 /* 바카라 칩: 금액마다 색이 다르다 */
 .chip { --chip: var(--chip-100); --chip-edge: #94a3b8; --chip-ink: #0f162e;
