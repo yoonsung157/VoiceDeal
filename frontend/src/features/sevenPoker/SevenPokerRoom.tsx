@@ -10,6 +10,7 @@ import { LINK_TEXT } from './SevenPokerLobby';
 import { SevenPokerVoice } from './SevenPokerVoice';
 import { LOBBY_HREF, useSevenPokerRoom } from './useSevenPoker';
 import type { RoomPhase } from './useSevenPoker';
+import { SevenPokerHelp } from './SevenPokerHelp';
 
 const STATUS: Partial<Record<RoomPhase, string>> = {
   loading: '방 정보를 불러오는 중', sending: '처리 중', retrying: '응답이 늦어 같은 요청으로 다시 확인하는 중',
@@ -137,7 +138,7 @@ export function SevenPokerRoom({ roomId }: { roomId: number }) {
     <div className="table-hud">
       <div>
         <p className="eyebrow">SEVEN POKER · ROOM #{room.roomId}{hand && ` · ${hand.roundNo}번째 판`}</p>
-        <h2 id="poker-room-title">{room.name}</h2>
+        <div className="title-row"><h2 id="poker-room-title">{room.name}</h2><SevenPokerHelp /></div>
         <p className={`link-status link-${game.link}`}>{LINK_TEXT[game.link]}</p>
       </div>
       <div className="balance">

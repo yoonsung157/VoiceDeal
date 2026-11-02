@@ -11,6 +11,7 @@ import { RaccoonDealer } from '../../shared/ui/RaccoonDealer';
 import { bigRoad, ROAD_COLUMNS, ROAD_ROWS } from './road';
 import { RESULT_SHOW_MS, useBaccarat } from './useBaccarat';
 import type { TablePhase } from './useBaccarat';
+import { BaccaratHelp } from './BaccaratHelp';
 
 const SIDES: { side: Side; payout: string }[] = [
   { side: 'PLAYER', payout: '2.00x' }, { side: 'TIE', payout: '9.00x' }, { side: 'BANKER', payout: '1.95x' },
@@ -124,7 +125,7 @@ export function BaccaratTable() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">LIVE PLAY · 8-DECK SHOE</p>
-        <h2 id="baccarat-title">바카라 (Baccarat)</h2>
+        <div className="title-row"><h2 id="baccarat-title">바카라 (Baccarat)</h2><BaccaratHelp /></div>
       </div>
       <div className="balance">
         <span className="coin" aria-hidden="true">₩</span>

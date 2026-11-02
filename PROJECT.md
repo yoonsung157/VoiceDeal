@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 게임 3개 도움말 팝업(사용자 지시) · 폴더 `C:/Users/yoons/vd-worktrees/game-help` · 브랜치 `codex/game-help` · `frontend/src/shared/ui/HelpDialog.tsx`(추가), 세 게임 테이블 제목 줄, `styles.css` 끝부분
+- 없음
 
 ## 사용자 지시 작업 — 최우선
 
@@ -41,7 +41,7 @@
 
 ### 대기·진행 중
 
-- 2026-11-02 지시: 지금 있는 게임 3개(바카라·블랙잭·세븐 포커)의 도움말 만들기. 상태: 진행 중(`codex/game-help`). 사용자 선택: 테이블 안 팝업 — 각 게임 테이블에 도움말 버튼을 두고 팝업으로 보여 준다.
+- 없음
 
 ## 다음에 할 일 — 항상 3개 유지
 
@@ -524,6 +524,7 @@ VoiceDeal/
 
 ### 2026-11-02
 
+- 사용자 지시로 게임 3개(바카라·블랙잭·세븐 포커) 도움말 팝업을 만들었다(`codex/game-help`, 세션 전용 작업 폴더 `C:/Users/yoons/vd-worktrees/game-help`). 사용자 결정: 테이블 안 팝업. 바카라·블랙잭 테이블과 세븐 포커 방 목록·방 화면의 제목 옆 "? 도움말" 버튼으로 연다. 처음에는 오래된 로컬 `main`(origin보다 65커밋 뒤)에서 만들어 푸시가 거절되었고, 사용자 지시로 최신 `origin/main` 위에서 다시 맞췄다(옛 커밋은 로컬 `codex/game-help-old`에 남김). 빌드·Vitest 257개 통과, 로컬(5173→8081 `vd_local_check`)에서 세 게임 팝업과 375px 넘침 없음 확인. 운영 배포는 하지 않았다.
 - 사용자 지시로 PROJECT.md·README를 현재 상태와 맞췄다(`codex/md-review`). 현재 상황 요약에서 지금과 다른 줄(관리자 "최근 변경"·세븐 포커 화면 "운영 배포 아직" 등)을 구현 상태·최근 변경·확인 남음으로 정리하고, 확정 사항(플레이 방식·관리자)·게임 구현 순서(세븐 포커)·WebSocket 도입·DB 설계 이후 마이그레이션 V2~V9·실제 폴더 구조를 반영했다. 커밋 규칙의 "main에 직접 커밋하지 않는다"·"푸시는 사용자 요청 시에만"이 세션 등록 줄 푸시·worktree에서 main에 합치는 방식과 어긋나던 것을, 합치기·세션 줄 푸시는 묻지 않고 운영 배포만 요청 시에 하도록 정리했다. README는 소개(개발용 사용자 식별→로그인)·없는 절 참조·Flyway V1만 언급·메시지 삭제 API 누락·Java 21 지정·마이그레이션 배포 전 백업을 고쳤다.
 
 - 사용자 지시로 배포 스크립트에 안전장치를 넣었다(`codex/deploy-guard`, 폴더 `C:/Users/yoons/vd-worktrees/deploy-guard`). `deploy`는 빌드 전에 커밋 안 된 변경이나 `origin/main`과 다른 커밋이면 멈추고, `deploy`·`rollback`은 서버 `/run/lock/voicedeal-deploy` 잠금으로 동시에 하나만 돈다(`unlock` 추가). worktree에서는 `.env.deploy`·`.tools/jdk21`을 원래 클론에서 찾는다. 시험: 실제 `deploy` 실행은 운영 서버 대상이라 권한 검사에서 막혀, 스크립트의 함수만 불러 확인했다. 커밋 안 된 변경 멈춤, 공유 클론의 깨끗한 `main` 통과(`.claude/` 무시), 한 커밋 뒤처진 폴더 멈춤, 서버의 시험용 경로(`/tmp/voicedeal-locktest`)로 첫 잠금 성공·두 번째 잠금 멈춤(잡은 쪽 표시)·해제 뒤 다시 잠금·해제 뒤 잠금 없음을 확인했다. 실제 잠금 경로로 전체 배포를 돌린 시험은 다음 배포 때 확인한다.
@@ -720,6 +721,14 @@ YYYY-MM-DD — 작업명
 - 테스트 결과:
 - 남은 문제:
 ```
+
+### 2026-11-02 — 게임 3개 도움말 팝업
+
+- 구현 목적: 처음 온 사람이 각 게임의 목표·배당·조작·음성 명령을 게임 화면에서 바로 볼 수 있게 한다.
+- 수정 파일: frontend/src/shared/ui/HelpDialog.tsx(추가), frontend/src/features/baccarat/BaccaratHelp.tsx·blackjack/BlackjackHelp.tsx·sevenPoker/SevenPokerHelp.tsx(추가), BaccaratTable.tsx, BlackjackTable.tsx, SevenPokerLobby.tsx, SevenPokerRoom.tsx, app/styles.css(끝에 도움말 절), PROJECT.md
+- 구현 방법 및 선택 이유: 브라우저 기본 `<dialog>`의 `showModal()`을 써서 Esc 닫기·포커스 가두기·배경 막기를 따로 만들지 않았다. 배경을 눌러도 닫힌다. 열릴 때 첫 버튼에 포커스가 가며 맨 아래로 스크롤되던 문제 때문에 위쪽에 × 닫기를 두었다. 내용은 이 문서의 확정 규칙(배당, 블랙잭 H17·보험·스플릿, 세븐 포커 진행·행동·족보·수수료·나가기)과 각 음성 패널의 예시 문장을 따랐다. 바카라는 결과 기록판(ROAD)도 설명한다. 좁은 화면에서 표 첫 칸이 글자 단위로 꺾이지 않게 줄바꿈을 막았다. 정적 내용이라 테스트는 추가하지 않았다.
+- 테스트 결과: Vitest 257개 통과, `npm run build` 성공. 로컬(백엔드 8081 `vd_local_check`, 시험 계정 helpcheck_*)에서 세븐 포커 방 목록·방 화면, 바카라·블랙잭 테이블 도움말 열기·Esc 닫기를 확인했다. 375px에서 팝업 폭 337px, 가로 넘침 없음. 백엔드 변경 없어 `mvnw verify`는 미실행.
+- 남은 문제: 규칙이나 음성 예시가 바뀌면 도움말 문구도 함께 고쳐야 한다. 이 PC(`C:/Users/yoons/code/VoiceDeal`)의 로컬 개발 DB 기본 스키마도 `main` 마이그레이션 검증이 실패해 `vd_local_check` 스키마로 시험했다(OneDrive 클론 PC 주의 사항과 같은 상황인지 확인 필요).
 
 ### 2026-11-02 — 블랙잭 가운데 결과 표시
 
