@@ -7,9 +7,10 @@
 새 세션은 이 요약부터 "미정 사항"까지 읽고 작업을 시작한다. 작업 순서는 "사용자 지시 작업"이 최우선이고, 대기 중인 지시 작업이 없을 때만 "다음에 할 일"을 진행한다. 아래 설계 절은 작업에 필요한 부분만 찾아 읽는다(작성 원칙의 "토큰 절약 작업 방식" 참고).
 
 - 브랜치·원격: 기준 브랜치 `main`(GitHub 기본 브랜치, 2026-11-02 확인). 새 작업은 `main`에서 `codex/` 브랜치를 만들어 진행하고 검증 후 `main`에 합친다("커밋 및 브랜치 규칙" 참고). 비공개 GitHub `https://github.com/yoonsung157/VoiceDeal`(origin). **작업 시작 전 항상 `git fetch` 후 `origin/main`과 비교한다**: 두 PC에서 작업하며, 2026-11-02에 한 PC가 오래된 `codex/project-bootstrap`에서 작업해 `main`과 갈라진 적이 있다(진행 기록 참고).
-- 완료: 프로젝트 골격, 로컬 PostgreSQL 18.6(`%USERPROFILE%/.voicedeal/postgresql-18`, `scripts/local-db.ps1`), 승인 DB 스키마 `V1__create_core_schema.sql`과 제약 통합 테스트 12개, 바카라 순수 규칙·정산 엔진(단위 테스트 40개), 바카라 게임 시작 API·칩 트랜잭션(실제 PostgreSQL 통합 테스트 14개), 바카라 화면·버튼 베팅 흐름(Figma Cyber Neon 테마, Vitest 14개 추가), 한국어 음성 명령 해석과 바카라 베팅 연결(Vitest 44개 추가), 메인화면(로비)과 해시 경로(`#/`·`#/baccarat`·`#/voice-lab`), 블랙잭 규칙 확정과 순수 엔진(카드·슈 공용 패키지 `card` 분리, JUnit 80개 추가), 블랙잭 게임 API와 V2 스키마(`V2__add_blackjack.sql`, 통합 테스트 13개), 블랙잭 화면과 버튼 진행(`#/blackjack`, Vitest 10개 추가, 공통 API 호출·저장소는 `frontend/src/shared`), 블랙잭 음성 명령(행동 즉시 실행·시작은 확인, Vitest 42개 추가), 전체 검토 후 수정(요청 조회 대기, 끝난 판 슈 비우기, 쉬는 중 취소 안내 제거, 3시간 방치 블랙잭 판 자동 종료 `V3__blackjack_last_action.sql`), 세븐 포커 규칙·멀티플레이 구조 확정과 순수 엔진(`com.voicedeal.sevenpoker`, JUnit 46개 추가), 세븐 포커 DB 스키마(`V4__add_seven_poker.sql`, 제약 테스트 3개), 세븐 포커 방·판 API와 서버 시간 처리(통합 테스트 13개, 화면 없음), 바카라 테이블 개편(너구리 딜러 SVG·딜러 중앙 배치, 색이 다른 칩을 눌러 베팅 자리로 옮기는 베팅, Vitest 4개 추가), AWS Lightsail 단일 서버 배포(`infra/lightsail`, `scripts/deploy-lightsail.ps1`, 재부팅·자동 되돌리기·백업 복원 시험), 아이디·비밀번호 회원 기능(Spring Security·Spring Session JDBC, `V5__add_user_login.sql`·`V6__create_spring_session.sql`, dev 헤더는 dev 프로필 전용).
-- 진행 중: 한국어 PTT 음성 시제품 — 구현·자동 테스트 완료, 실제 마이크 한국어 인식 시험만 남음.
-- 최근 변경(2026-11-02): 다른 PC의 `codex/project-bootstrap`에서 만든 Lightsail 배포 구성과 회원 기능을 `main` 위로 옮겼다. 게임 API는 로그인 세션으로 사용자를 식별하고, 프론트의 개발용 사용자 만들기는 로그인·가입 화면으로 바뀌었다. 운영 DB를 백업 후 초기화하고 `main`(3d45084)을 배포했다(V1~V6 적용, 사용자 0명).
+- 완료: 프로젝트 골격, 로컬 PostgreSQL 18.6(`%USERPROFILE%/.voicedeal/postgresql-18`, `scripts/local-db.ps1`), 승인 DB 스키마 `V1__create_core_schema.sql`과 제약 통합 테스트 12개, 바카라 순수 규칙·정산 엔진(단위 테스트 40개), 바카라 게임 시작 API·칩 트랜잭션(실제 PostgreSQL 통합 테스트 14개), 바카라 화면·버튼 베팅 흐름(Figma Cyber Neon 테마, Vitest 14개 추가), 한국어 음성 명령 해석과 바카라 베팅 연결(Vitest 44개 추가), 메인화면(로비)과 해시 경로(`#/`·`#/baccarat`·`#/voice-lab`), 블랙잭 규칙 확정과 순수 엔진(카드·슈 공용 패키지 `card` 분리, JUnit 80개 추가), 블랙잭 게임 API와 V2 스키마(`V2__add_blackjack.sql`, 통합 테스트 13개), 블랙잭 화면과 버튼 진행(`#/blackjack`, Vitest 10개 추가, 공통 API 호출·저장소는 `frontend/src/shared`), 블랙잭 음성 명령(행동 즉시 실행·시작은 확인, Vitest 42개 추가), 전체 검토 후 수정(요청 조회 대기, 끝난 판 슈 비우기, 쉬는 중 취소 안내 제거, 3시간 방치 블랙잭 판 자동 종료 `V3__blackjack_last_action.sql`), 세븐 포커 규칙·멀티플레이 구조 확정과 순수 엔진(`com.voicedeal.sevenpoker`, JUnit 46개 추가), 세븐 포커 DB 스키마(`V4__add_seven_poker.sql`, 제약 테스트 3개), 세븐 포커 방·판 API와 서버 시간 처리(통합 테스트 13개, 화면 없음), 바카라 테이블 개편(너구리 딜러 SVG·딜러 중앙 배치, 색이 다른 칩을 눌러 베팅 자리로 옮기는 베팅, Vitest 4개 추가), AWS Lightsail 단일 서버 배포(`infra/lightsail`, `scripts/deploy-lightsail.ps1`, 재부팅·자동 되돌리기·백업 복원 시험), 아이디·비밀번호 회원 기능(Spring Security·Spring Session JDBC, `V5__add_user_login.sql`·`V6__create_spring_session.sql`, dev 헤더는 dev 프로필 전용), 세븐 포커 화면과 WebSocket 실시간 알림(`#/seven-poker`·`#/seven-poker/<방 번호>`, `/api/seven-poker/ws`, Vitest 23개·통합 테스트 2개 추가, 2026-11-02).
+- 진행 중: 한국어 PTT 음성 시제품 — 구현·자동 테스트 완료, 실제 마이크 한국어 인식 시험만 남음. 세븐 포커 화면은 `codex/seven-poker-ui`에서 완료·검증, `main` 합치기 대기.
+- 최근 변경(2026-11-02, 세븐 포커 화면): 로비 방 목록·만들기·들어가기, 방 화면(좌석·카드·팟·차례·남은 시간 막대·5초 경고·초이스·행동 버튼·정산), WebSocket "바뀜" 알림 후 HTTP 재조회를 만들었다. 브랜치 `codex/seven-poker-ui`. 운영 서버 배포와 운영 WebSocket 확인은 아직이다.
+- 그 전 변경(2026-11-02): 다른 PC의 `codex/project-bootstrap`에서 만든 Lightsail 배포 구성과 회원 기능을 `main` 위로 옮겼다. 게임 API는 로그인 세션으로 사용자를 식별하고, 프론트의 개발용 사용자 만들기는 로그인·가입 화면으로 바뀌었다. 운영 DB를 백업 후 초기화하고 `main`(3d45084)을 배포했다(V1~V6 적용, 사용자 0명).
 - 이전 변경(2026-11-01): 지금까지 작업 전체를 검토하고 작은 문제 4개를 고쳤다. 마지막 행동 뒤 3시간이 지난 블랙잭 판은 다음 상태 조회·새 판 시작·충전 때 보험 거절·남은 손 스탠드로 끝내 평소처럼 정산한다. 세 번째 게임은 세븐 포커 멀티플레이로 정하고 규칙과 멀티플레이 구조를 확정한 뒤 DB·네트워크 없는 순수 엔진(한국식 족보, 초이스·4구~히든 진행, 판돈 비례 베팅, 사이드 팟, 팟마다 수수료 5%)을 만들었다. 이어서 V4 스키마와 방·판 API(방 만들기·앉기·일어나기·시작·초이스·행동, 1초마다 시간 초과·다음 판 처리)를 만들었다. 화면과 WebSocket 알림은 아직 없다(2026-11-01).
 - 디자인 기준: 프론트 색은 Figma `https://www.figma.com/design/XuRns38cZ3eJ1r00q3O6JQ`의 Cyber Neon 테마와 같게 유지한다(구조는 달라도 됨). 색 값은 `frontend/src/app/styles.css` 상단 변수에 있다.
 - 작업 위치: PC마다 다르다. 한 PC는 2026-10-31부터 `C:/Users/yoons/code/VoiceDeal`(OneDrive 밖), 다른 PC는 `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`(OneDrive가 `backend/target`을 잠가 `mvnw clean`이 실패할 수 있음)을 쓴다. Java 21은 `.tools/jdk21`(Git 제외)에 있다. 로컬 DB는 PC마다 따로다. 기존 개발용 사용자가 있는 DB도 V5가 `dev_<id>` 아이디로 채워 올린다(로그인 불가 표식).
@@ -32,7 +33,7 @@
 
 ## 다음에 할 일 — 항상 3개 유지
 
-갱신일: 2026-11-02. 3번이던 배포 구성 결정과 첫 배포는 Lightsail로 완료하여 진행 기록으로 옮기고, 서버 밖 백업을 3번으로 넣었다. 1번은 실제 음성 검증만 남았고 2번은 미착수, 3번은 사용자 결정이 필요하다.
+갱신일: 2026-11-02. 2번이던 세븐 포커 화면과 실시간 알림을 완료하여 진행 기록으로 옮기고, 서버 밖 백업을 2번으로 올리고 세븐 포커 음성 명령·운영 배포를 3번으로 넣었다. 1번은 실제 음성 검증만 남았고 2번은 사용자 결정이 필요하며, 3번은 미착수다.
 
 ### 1. 한국어 PTT 음성 시제품 조기 검증
 
@@ -44,16 +45,7 @@
 - 완료 기준: 녹음·종료·권한 거부·취소·늦은 결과를 검증하고 실제 인식과 가짜 응답의 시험 결과를 구분한다. 무료 방식 채택 가능 여부 또는 추가 확인 사항을 제시한다.
 - 선행 조건: 파일 변경안 확인. 후보만 표시하고 칩은 변경하지 않는다. 미보유 기기는 미검증으로 기록하고 유료 STT는 비용 협의 후 사용한다.
 
-### 2. 세븐 포커 화면과 실시간 알림
-
-- 상태: 미착수. 방·판 API와 서버 시간 처리는 2026-11-01 완료(README API 표).
-- 목적: 서로 다른 계정으로 로그인한 브라우저 여러 개(일반 창·시크릿 창·다른 브라우저)로 세븐 포커를 실제로 함께 할 수 있게 한다.
-- 수행 내용: 로비에 세븐 포커 방 목록·만들기·들어가기, 방 화면(좌석 2~4, 공개 카드·숨은 카드 수, 내 카드, 팟·현재 베팅, 차례 표시와 남은 시간 막대, 5초 경고), 초이스 화면(버릴 카드·공개할 카드), 행동 버튼(`myActions`의 행동과 낼 칩), 정산 결과(팟별 수수료·지급, 공개된 패와 족보 이름)를 만든다. 다른 사람의 행동은 WebSocket으로 "방 상태가 바뀜" 알림을 받아 방 상태를 다시 조회하는 방식으로 한다(알림에 카드는 넣지 않음). 재연결 시에도 HTTP 전체 조회로 복원한다. 음성 명령은 화면 뒤 다음 작업으로 둔다.
-- 산출물: 프론트 화면과 Vitest, 백엔드 WebSocket 알림과 테스트, README, 작성 과정 기록.
-- 완료 기준: 창 2~4개에서 방 만들기부터 정산까지 진행되고, 다른 창의 행동이 1초 안에 반영되며, 새로고침해도 이어서 할 수 있음을 브라우저로 확인한다. 프론트 테스트·빌드와 `mvnw verify`가 통과한다.
-- 선행 조건: 파일 변경안 확인. 화면 배치는 기존 Cyber Neon 테마를 따른다. WebSocket 도입에 필요한 의존성 추가는 변경안에 포함해 확인받는다.
-
-### 3. 운영 DB 백업을 서버 밖에 보관
+### 2. 운영 DB 백업을 서버 밖에 보관
 
 - 상태: 미착수(보관 위치는 사용자 결정 필요).
 - 목적: 지금 매일 03:00 `pg_dump`는 서버와 같은 디스크에만 7일치가 있어 서버 자체 장애에 대비하지 못한다. 실제 사용자 칩·거래 기록을 잃지 않게 한다.
@@ -61,6 +53,15 @@
 - 산출물: 바뀐 백업 스크립트·설정, README 운영 절, 작성 과정 기록.
 - 완료 기준: 서버가 사라져도 하루 이내 데이터로 복원할 수 있음을 실제 복원으로 확인한다.
 - 선행 조건: 비용 발생 서비스는 도입 전 사용자와 협의. 파일 변경안 확인.
+
+### 3. 세븐 포커 음성 명령과 운영 배포 확인
+
+- 상태: 미착수. 화면·WebSocket은 2026-11-02 완료(브랜치 `codex/seven-poker-ui`, 로컬에서 2개 창으로 확인).
+- 목적: 세븐 포커도 다른 게임처럼 말로 진행하고, 운영 서버에서 여러 사람이 실제로 함께 할 수 있음을 확인한다.
+- 수행 내용: (1) 사용자 요청 시 `main`을 운영에 배포하고 서로 다른 계정 2개로 운영 WebSocket(Caddy 경유 `wss://…/api/seven-poker/ws`)·방 만들기부터 정산까지 확인한다. (2) 방 화면에 PTT 버튼을 붙이고 `features/sevenPoker/voiceCommand.ts`에서 "체크·삥·콜·따당·쿼터·하프·풀·다이", 초이스("첫 번째 버리고 세 번째 공개" 등)를 해석한다. 행동은 서버가 허락한 `myActions`에 있을 때만 바로 보내고, 말하는 동안 판 버전이 바뀌면 적용하지 않는다(블랙잭 `isStale` 방식).
+- 산출물: 음성 해석 모듈과 Vitest, 방 화면 음성 UI, 운영 확인 기록, README, 작성 과정 기록.
+- 완료 기준: 해석 테스트 통과, 가짜 응답으로 음성 행동이 버튼과 같은 요청을 보냄을 확인, 운영에서 2개 계정으로 한 판 정산까지 확인.
+- 선행 조건: 파일 변경안 확인. 운영 배포·푸시는 사용자 요청 시에만 한다.
 
 ## 미정 사항
 
@@ -503,6 +504,9 @@ VoiceDeal/
 
 ### 2026-11-02
 
+- 세븐 포커 화면과 실시간 알림(다음 할 일 2번)을 `codex/seven-poker-ui`에서 만들었다. 변경안(WebSocket 의존성 추가, 방·로비 알림, 화면 전체)은 사용자가 확인했다. 알림은 STOMP 없이 기본 WebSocket으로 "바뀜"만 보내고 화면이 HTTP로 다시 조회한다(카드는 알림에 없음, 커밋 뒤에만 전송).
+- 검증: 백엔드 `test-env` 후 `mvnw verify` 261개 통과(건너뜀 0), 프론트 타입 검사·빌드·Vitest 180개 통과. 테스트 DB 임시 스키마(`vd_local_check`)로 띄운 기본 프로필 서버에 `localhost:5173`·`127.0.0.1:5173` 두 탭(쿠키가 달라 다른 사용자)으로 가입해 확인: 로비 방 목록 자동 갱신, 들어오기가 1초 안에 상대 화면에 반영, 시작·초이스 화면, 초이스 15초 시간 초과 자동 처리, 하프·콜·체크로 7구까지 진행, 정산(팟 400 → 수수료 20, 받은 칩 380, 잔액 10,180/9,800), 5초 뒤 다음 판 자동 시작, 진행 중 새로고침 복원, 판 도중 나가기(자기 차례에 자동 다이·판 뒤 자리 비움), 백엔드 재시작 시 "끊김" 표시 후 자동 재연결·재조회, 375px 화면 가로 넘침 없음. 확인 뒤 임시 스키마를 지웠다. 3~4명 동시 진행과 실제 시크릿 창·다른 브라우저, 운영 서버는 미검증이다.
+
 - 다른 PC(OneDrive 클론)의 세션이 오래된 `codex/project-bootstrap`(이 날 이전 PROJECT.md에 "main 없음"으로 적혀 있었음)에서 작업해 `main`과 갈라졌다. 그쪽 10커밋: 바카라 엔진(중복, 버림), Lightsail 배포 구성, 회원 기능(V2·V3), 문서. 사용자 결정으로 `main`에서 `codex/deploy-and-login`을 만들어 배포 구성은 그대로, 회원 기능은 `main` 구조에 맞춰 옮겼다. 앞으로는 작업 전 `git fetch` 후 `origin/main`부터 확인한다.
 - 배포 구성 결정 과정: 비용·효율 비교(Lightsail 2GB 약 $12/월 정액, EC2 t4g.small 약 $20/월 + IPv4 $0.005/시간, S3+CloudFront·App Runner·RDS 약 $25~65/월) 후 사용자가 Lightsail 2GB를 골랐다. 새 Lightsail 콘솔이 시드니로 열리고 리전 선택이 보이지 않아 우선 시드니에 만들고, 지연이 크면 서울로 옮기기로 했다. 서버 크레딧 적용은 사용자가 Billing에서 확인했다.
 - 운영 서버 첫 배포와 시험(옛 브랜치 기준): setup 중 결함 3개(PowerShell 5.1의 ssh stderr 중단, Windows scp 읽기 전용 폴더, root로 실행한 `caddy validate`의 로그 파일 소유권)를 고쳤다. HTTPS 인증서 발급, HTTP→HTTPS 308, 보안 헤더, 8080 외부 차단, 재부팅 후 약 20초 만에 자동 복구, 깨진 jar 배포 시 health 대기(약 2분) 후 자동 되돌리기, 백업 덤프를 임시 DB에 복원해 구조 일치를 확인했다. 휴대폰·PC 마이크 권한 요청도 사용자가 확인했다.
@@ -628,6 +632,14 @@ YYYY-MM-DD — 작업명
 - 테스트 결과:
 - 남은 문제:
 ```
+
+### 2026-11-02 — 세븐 포커 화면과 WebSocket 실시간 알림
+
+- 구현 목적: 서로 다른 계정의 브라우저 여러 개로 세븐 포커를 실제로 함께 할 수 있게 한다.
+- 수정 파일: backend/pom.xml(spring-boot-starter-websocket), sevenpoker/SevenPokerNotifier.java·SevenPokerSocketConfig.java(새 파일), sevenpoker/SevenPokerService.java, 테스트 sevenpoker/SevenPokerSocketIntegrationTest.java, frontend shared/api/retry.ts(블랙잭 flow의 `sendSame`을 옮김, flow.ts는 다시 내보냄), features/sevenPoker/{api, socket, flow, useSevenPoker, SevenPokerLobby, SevenPokerRoom, fixtures}(+api·socket·flow 테스트), pages/SevenPokerPage.tsx, app/{routes(+테스트), App.tsx, styles.css}, pages/HomePage.tsx(세 번째 게임 카드), vite.config.ts(ws 프록시), README.md, PROJECT.md.
+- 구현 방법 및 선택 이유: 알림은 `TextWebSocketHandler` 하나가 `/api/seven-poker/ws`에서 받으며, `?roomId=`가 있으면 그 방, 없으면 로비를 구독한다. 서비스의 쓰기(만들기·앉기·나가기·시작·초이스·행동·시간 초과·자동 시작·자리 비움 해제) 끝에서 `roomChanged(roomId)`를 부르면 트랜잭션 동기화에 모아 두었다가 커밋 뒤 한 번만 보낸다(롤백이면 안 보냄). 알림에 카드·칩을 넣지 않아 보는 사람별 숨은 카드 처리를 HTTP 조회 한 곳에만 둔다. /api 아래라 Spring Security 로그인 검사, Caddy `reverse_proxy`(업그레이드 자동 전달), Vite 프록시(`ws: true`)를 그대로 탄다. 보내기는 `ConcurrentWebSocketSessionDecorator`로 감싸 동시 전송과 느린 연결을 막는다. 프론트는 연결될 때마다(처음·재연결) 방 상태를 다시 읽고, 알림이 몰리면 조회를 최대 2개로 합치며, 마지막으로 보낸 조회와 판 번호·버전이 뒤로 가지 않는 응답만 반영한다. 내 요청은 블랙잭과 같은 같은-요청-ID 재전송(`sendSame`)을 쓰므로 공용 모듈로 옮겼다. 남은 시간은 서버 `deadlineAt`과 브라우저 시계 차이로 계산한다(시계가 어긋나면 표시만 어긋나고 처리는 서버 기준). 방 주소에 방 번호가 있어 새로고침해도 같은 방으로 돌아온다.
+- 테스트 결과: 진행 기록 2026-11-02 참고. 새 통합 테스트 2개(방·로비 구독자에게 커밋 뒤 알림, 다른 방 구독자는 안 받음, 롤백된 요청은 알림 없음, 판 시작 알림 1회, 로그인 없는 연결 401), Vitest 23개(형식 검사·주소, 알림 구분, 재연결 대기와 초기화, 멈춤, 상태 반영 순서, 남은 시간, 좌석 순서, 카드 배치, 행동 버튼, 시작 조건, 방 번호 해석).
+- 남은 문제: 음성 명령, 운영 배포 확인, 3~4명 동시 진행 브라우저 확인. 알림 연결은 서버 1대 메모리 기준이다.
 
 ### 2026-11-02 — 회원 기능을 main 구조에 맞춰 옮김
 
