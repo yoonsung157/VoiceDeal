@@ -2,6 +2,7 @@ import { formatChips } from '../../shared/cards';
 import { SYMBOLS } from './api';
 import type { Outcome, SlotSymbol } from './api';
 import { LINE_NAMES, PAYTABLE, STAKE_PRESETS, STAKE_UNIT, SYMBOL_INFO, winningCells } from './paytable';
+import { SlotVoice } from './SlotVoice';
 import { useSlot } from './useSlot';
 import type { SlotPhase } from './useSlot';
 
@@ -82,6 +83,8 @@ export function SlotTable() {
           {rolling ? '돌아가는 중…' : 'SPIN'}</button>}
       <span role="status" className="table-status">{game.message || status}</span>
     </div>
+
+    <SlotVoice game={game} />
 
     <details className="slot-paytable">
       <summary>배당표 · 줄 5개</summary>

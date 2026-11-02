@@ -7,6 +7,8 @@ import type { SlotState, SpinResult } from './api';
 import { MIN_STAKE, blockReason, stepStake } from './paytable';
 import { playSpin, recoverPending } from './spinFlow';
 import type { FlowDeps, PendingSpin } from './spinFlow';
+import { isStale } from './voiceCommand';
+import type { VoiceCommand, VoiceTicket } from './voiceCommand';
 
 export type SlotPhase = 'loading' | 'idle' | 'spinning' | 'retrying' | 'uncertain' | 'stopping' | 'done' | 'offline';
 const BUSY: SlotPhase[] = ['loading', 'spinning', 'retrying', 'stopping'];
@@ -18,6 +20,8 @@ const deps: FlowDeps = {
   spin, lookup: lookupSpin, storage: browserStorage,
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)), timeoutMs: 8000, retryDelaysMs: [500, 1500, 3000],
 };
+/** 음성 명령을 적용한 결과. spin이 있으면 화면에서 한 번 더 확인한 뒤 돌린다. */
+export interface VoiceOutcome { message: string; applied: boolean; spin?: VoiceTicket }
 const errorText = (error: unknown) => error instanceof ApiError ? error.message : '서버와 연결이 불안정해요.';
 
 export function useSlot() {
@@ -35,6 +39,11 @@ export function useSlot() {
   const timers = useRef<number[]>([]);
   // 로그아웃하거나 화면을 떠난 뒤 도착한 응답이 새 상태를 덮어쓰지 않게 한다.
   const generation = useRef(0);
+  // 금액이 바뀔 때마다 올린다. 말하는 동안 마우스로 바꾼 금액을 늦게 온 음성 결과가 덮어쓰지 않게 한다.
+  const stakeVersion = useRef(0);
+  // 음성 결과는 이전 렌더에서 만든 콜백으로 도착하므로 최신 상태를 ref로 읽는다.
+  const latest = useRef({ table, phase, stake });
+  latest.current = { table, phase, stake };
 
   // 릴이 모두 멈출 때까지 상단 잔액 갱신을 미루는 잠금. 다 멈추거나 스핀이 실패하면 푼다.
   const releaseChips = useRef<(() => void) | null>(null);
@@ -150,13 +159,33 @@ export function useSlot() {
     }
   };
 
-  const changeStake = (next: number) => { if (editable) { setStake(next); setMessage(''); } };
+  const changeStake = (next: number) => { if (editable) { stakeVersion.current++; setStake(next); setMessage(''); } };
+  const voiceTicket = (): VoiceTicket => ({ roundNo: latest.current.table?.lastRoundNo ?? -1, version: stakeVersion.current });
+
+  const applyVoice = (command: VoiceCommand, ticket: VoiceTicket): VoiceOutcome => {
+    const { table: current, phase: currentPhase, stake: currentStake } = latest.current;
+    if (!current || !isEditable(currentPhase)) return { message: '지금은 금액을 바꿀 수 없어 음성 결과를 적용하지 않았어요.', applied: false };
+    if (isStale(ticket, voiceTicket())) return { message: '말하는 동안 스핀이나 금액이 바뀌어 음성 결과를 적용하지 않았어요.', applied: false };
+    if (command.kind === 'reject') return { message: command.reason, applied: false };
+    const next = command.stake ?? currentStake;
+    if (command.stake !== null) { stakeVersion.current++; setStake(next); }
+    if (!command.spin) return { message: '스핀 금액을 바꿨어요. 칩은 스핀할 때 빠져요.', applied: true };
+    const reason = blockReason(next, current.balance);
+    if (reason) return { message: `스핀할 수 없어요. ${reason}`, applied: true };
+    return { message: '이대로 스핀할지 확인해 주세요.', applied: true, spin: voiceTicket() };
+  };
+
+  /** 음성으로 요청한 스핀. 확인을 누르기 전에 금액이나 스핀 번호가 바뀌었으면 돌리지 않는다. */
+  const confirmVoiceSpin = (ticket: VoiceTicket) => {
+    if (isStale(ticket, voiceTicket())) { setMessage('금액이 바뀌어 음성 스핀을 취소했어요. 다시 확인해 주세요.'); return; }
+    start();
+  };
 
   return {
     table, stake, phase, result, stopped, message, editable,
     setStake: changeStake,
     step: (delta: number) => changeStake(stepStake(stake, delta)),
-    start, retry, charge,
+    start, retry, charge, voiceTicket, applyVoice, confirmVoiceSpin,
     blocked: table ? blockReason(stake, table.balance) : '서버 상태를 불러오는 중이에요.',
   };
 }
