@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 08:00 · `C:/Users/yoons/code/VoiceDeal` PC · 블랙잭 한 화면 배치 · `C:/Users/yoons/vd-worktrees/blackjack-fit` · `codex/blackjack-fit` · `frontend/src/features/blackjack/BlackjackTable.tsx`, `styles.css` 블랙잭 부분
 
 ## 사용자 지시 작업 — 최우선
 
@@ -41,6 +41,7 @@
 
 ### 대기·진행 중
 
+- 2026-11-03 블랙잭 화면도 한 화면에 안 들어와 위아래로 오가야 하는 문제 개선(룰렛과 같은 방향) — 진행 중.
 
 ## 다음에 할 일 — 항상 3개 유지
 
