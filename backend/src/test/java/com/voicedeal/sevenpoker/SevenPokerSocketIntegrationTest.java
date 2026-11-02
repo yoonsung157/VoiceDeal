@@ -138,8 +138,22 @@ class SevenPokerSocketIntegrationTest {
 				.hasStackTraceContaining("401");
 	}
 
-	private WebSocketSession connect(long userId, String query, Inbox inbox) throws Exception {
+	/** 운영처럼 Caddy가 HTTPS를 풀고 http로 넘겨도 브라우저의 https 출처를 같은 출처로 본다(예전엔 403). */
+	@Test
+	void acceptsHttpsOriginBehindProxy() throws Exception {
+		long userId = users.create("프록시").userId();
 		WebSocketHttpHeaders headers = new WebSocketHttpHeaders();
+		headers.add("Origin", "https://127.0.0.1");
+		headers.add("X-Forwarded-Proto", "https");
+		WebSocketSession session = connect(userId, "", new Inbox(), headers);
+		session.close();
+	}
+
+	private WebSocketSession connect(long userId, String query, Inbox inbox) throws Exception {
+		return connect(userId, query, inbox, new WebSocketHttpHeaders());
+	}
+
+	private WebSocketSession connect(long userId, String query, Inbox inbox, WebSocketHttpHeaders headers) throws Exception {
 		headers.add(DevHeaderAuthenticationFilter.HEADER, Long.toString(userId));
 		return new StandardWebSocketClient().execute(inbox, headers, URI.create(url(query))).get(5, TimeUnit.SECONDS);
 	}
