@@ -148,7 +148,7 @@ cd backend
 
 ### 메시지·칩 보내기
 
-관리자 페이지 **메시지 보내기** 탭(또는 회원 상세의 **메시지 보내기**)에서 회원 한 명이나 지금 활성인 회원 전체에게 제목(1~60자)·내용(1~1,000자)과 칩(0~10,000,000, 0이면 메시지만)을 보냅니다(`POST /api/admin/messages` `{requestId, userId|null, title, body, chips}`, `userId`가 null이면 전체). 보낸 목록(`GET /api/admin/messages`)에서 받은 사람 수·읽음·받기 수를 봅니다. 칩은 보낼 때가 아니라 회원이 상단 ✉ 메시지함에서 **받기**를 눌러야 잔액에 들어가고, 칩 거래에는 `MESSAGE_GIFT`(사유=메시지 제목, 관리자=보낸 사람)로 남습니다. 전체 발송 뒤 가입한 회원은 그 메시지를 받지 않습니다. 저장 구조는 `V8__admin_messages.sql`(`admin_messages`, `user_messages`)입니다.
+관리자 페이지 **메시지 보내기** 탭(확인 체크 없이 바로 보냄)(또는 회원 상세의 **메시지 보내기**)에서 회원 한 명이나 지금 활성인 회원 전체에게 제목(1~60자)·내용(1~1,000자)과 칩(0~10,000,000, 0이면 메시지만)을 보냅니다(`POST /api/admin/messages` `{requestId, userId|null, title, body, chips}`, `userId`가 null이면 전체). 보낸 목록(`GET /api/admin/messages`)에서 받은 사람 수·읽음·받기 수를 봅니다. 칩은 보낼 때가 아니라 회원이 상단 ✉ 메시지함에서 메시지를 골라 목록 왼쪽에 열린 내용의 **받기**를 눌러야 잔액에 들어가고, 칩 거래에는 `MESSAGE_GIFT`(사유=메시지 제목, 관리자=보낸 사람)로 남습니다. 전체 발송 뒤 가입한 회원은 그 메시지를 받지 않습니다. 저장 구조는 `V8__admin_messages.sql`(`admin_messages`, `user_messages`)입니다.
 
 ## 검증 명령
 

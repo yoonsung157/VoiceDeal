@@ -373,7 +373,20 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .inbox-button { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 12px; background: var(--chip-box); border: 1px solid var(--line-strong); color: var(--text-soft); font-size: 1.1rem; cursor: pointer; }
 .inbox-button:hover, .inbox-button[aria-expanded=true] { color: var(--cyan); border-color: var(--cyan); }
 .inbox-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: var(--rose); color: var(--text); font-size: .7rem; font-weight: 900; line-height: 18px; text-align: center; }
-.inbox-panel { position: absolute; top: calc(100% + 10px); right: 0; width: min(360px, calc(100vw - 32px)); max-height: min(480px, 70vh); overflow-y: auto; box-sizing: border-box; padding: 16px; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 16px; box-shadow: 0 16px 40px rgb(0 0 0 / .5); }
+/* 목록은 버튼 아래 오른쪽에 붙고, 고른 메시지는 목록 왼쪽에서 밀려 나온다. */
+.inbox-popover { position: absolute; top: calc(100% + 10px); right: 0; display: flex; align-items: flex-start; gap: 12px; }
+.inbox-panel, .inbox-detail { max-height: min(480px, 70vh); overflow-y: auto; box-sizing: border-box; padding: 16px; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 16px; box-shadow: 0 16px 40px rgb(0 0 0 / .5); }
+.inbox-panel { width: 340px; flex: none; }
+.inbox-detail { width: 360px; display: grid; gap: 14px; animation: inbox-slide-in .2s ease-out; }
+@keyframes inbox-slide-in { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+.inbox-detail header { display: flex; align-items: flex-start; gap: 10px; }
+.inbox-detail h3 { margin: 0 0 2px; font-size: 1rem; overflow-wrap: anywhere; }
+.inbox-close { flex: none; width: 32px; height: 32px; padding: 0; border-radius: 8px; background: var(--chip-box); border: 1px solid var(--line-strong); color: var(--text-soft); cursor: pointer; }
+.inbox-close:hover { color: var(--cyan); border-color: var(--cyan); }
+.inbox-text { margin: 0; color: var(--text-soft); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+.inbox-detail p { margin: 0; }
+.inbox-panel li.selected .inbox-item { color: var(--cyan); }
+@media (prefers-reduced-motion: reduce) { .inbox-detail { animation: none; } }
 .inbox-panel header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
 .inbox-panel h2 { margin: 0; font-size: 1rem; }
 .inbox-note { margin: 0; color: var(--cyan); font-size: .8rem; font-weight: 700; }
@@ -384,14 +397,15 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .inbox-title { display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
 .inbox-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--rose); }
 .inbox-meta { color: var(--text-muted); font-size: .78rem; font-weight: 400; }
-.inbox-body { display: grid; gap: 10px; padding: 0 2px 12px; }
-.inbox-body p { margin: 0; color: var(--text-soft); white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }
 .inbox-more { margin: 8px 0 0; font-size: .8rem; }
 /* 좁은 화면에서는 머리글 바로 아래에 화면 폭으로 연다. 흐림 효과가 있으면 머리글이 fixed의 기준이 되므로 끈다. */
 @media (max-width: 560px) {
   .topbar { backdrop-filter: none; background: rgb(8 9 13 / .97); }
   .inbox { position: static; }
-  .inbox-panel { position: fixed; top: 64px; left: 16px; right: 16px; width: auto; }
+  .inbox-popover { position: fixed; top: 64px; left: 16px; right: 16px; display: block; }
+  .inbox-panel { width: auto; }
+  /* 화면이 좁아 옆에 둘 자리가 없으므로 목록 위를 왼쪽에서 덮는다. */
+  .inbox-detail { position: absolute; inset: 0; min-height: 220px; max-height: none; width: auto; z-index: 1; }
   .inbox-button { width: 36px; height: 36px; }
   .topbar .status { display: none; }
   .wallet-badge { min-height: 36px; padding: 4px 10px; gap: 6px; }
