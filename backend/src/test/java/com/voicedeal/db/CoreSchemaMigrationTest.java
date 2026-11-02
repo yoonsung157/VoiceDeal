@@ -35,8 +35,6 @@ class CoreSchemaMigrationTest {
 	private final String schema = "vd_test_" + UUID.randomUUID().toString().replace("-", "");
 	private Connection connection;
 	private static final int LATEST_VERSION = 12;
-	// V11은 룰렛 작업 브랜치가 쓰는 번호라 아직 없다. 룰렛이 합쳐지면 LATEST_VERSION과 같아진다.
-	private static final int MIGRATION_COUNT = 11;
 
 	private Flyway flyway() {
 		return Flyway.configure().dataSource(url, user, password).schemas(schema).createSchemas(true).load();
@@ -44,7 +42,7 @@ class CoreSchemaMigrationTest {
 
 	@BeforeAll
 	void migrate() {
-		assertThat(flyway().migrate().migrationsExecuted).isEqualTo(MIGRATION_COUNT);
+		assertThat(flyway().migrate().migrationsExecuted).isEqualTo(LATEST_VERSION);
 	}
 
 	@AfterAll
@@ -187,7 +185,7 @@ class CoreSchemaMigrationTest {
 	void enforcesSessionAndRoundTimestamps() throws SQLException {
 		long sessionId = insertSession();
 		assertRejected("UPDATE game_sessions SET status = 'CLOSED' WHERE id = " + sessionId, "game_sessions_closed_at");
-		assertRejected("INSERT INTO game_sessions (game_type, status) VALUES ('ROULETTE', 'OPEN')", "game_sessions_game_type");
+		assertRejected("INSERT INTO game_sessions (game_type, status) VALUES ('POKER_DICE', 'OPEN')", "game_sessions_game_type");
 		long roundId = insertRound(sessionId);
 		assertRejected("UPDATE game_rounds SET status = 'SETTLED' WHERE id = " + roundId, "game_rounds_settled_at");
 		assertRejected("UPDATE game_rounds SET settled_at = now() WHERE id = " + roundId, "game_rounds_settled_at");
@@ -311,7 +309,7 @@ class CoreSchemaMigrationTest {
 		long sessionId = queryId("INSERT INTO game_sessions (game_type, status) VALUES ('SEVEN_POKER', 'OPEN') RETURNING id");
 		assertRejected("INSERT INTO seven_poker_rooms (session_id, name, host_user_id) VALUES (" + sessionId + ", '  ', "
 				+ userId + ")", "seven_poker_rooms_name_not_blank");
-		assertRejected("INSERT INTO game_sessions (game_type, status) VALUES ('ROULETTE', 'OPEN')", "game_sessions_game_type");
+		assertRejected("INSERT INTO game_sessions (game_type, status) VALUES ('POKER_DICE', 'OPEN')", "game_sessions_game_type");
 		long playerId = insertPlayer(insertPokerRoom(userId), userId, 1);
 		execute("INSERT INTO seven_poker_seats (session_player_id) VALUES (" + playerId + ")");
 		assertThat(queryId("SELECT count(*) FROM seven_poker_seats WHERE NOT leave_after_hand AND away_since IS NULL"))
@@ -362,6 +360,26 @@ class CoreSchemaMigrationTest {
 		assertRejected(insert + "'[18, 18, 18]', " + reels + ", '[]', -1)", "slot_results_total_multiplier");
 		execute(insert + "'[18, 18, 18]', " + reels + ", '[{\"line\":\"MIDDLE\"}]', 245)");
 		assertRejected(insert + "'[0, 0, 0]', " + reels + ", '[]', 0)", "slot_results_pkey");
+	}
+
+	@Test
+	void rouletteBetIsOneTotalAndStoresOneResultPerRound() throws SQLException {
+		long userId = insertUser(10_000);
+		long sessionId = queryId("INSERT INTO game_sessions (game_type, status) VALUES ('ROULETTE', 'OPEN') RETURNING id");
+		long playerId = insertPlayer(sessionId, userId, 1);
+		long roundId = insertRound(sessionId);
+		insertBet(roundId, playerId, "ROULETTE", 10_000);
+		assertRejected(() -> insertBet(insertRound2(sessionId), playerId, "ROULETTE", 10_100), "bets_stake_amount");
+
+		String insert = "INSERT INTO roulette_results (round_id, winning_number, bets, total_payout) VALUES (" + roundId + ", ";
+		String bets = "'[{\"spot\":\"RED\",\"amount\":10000,\"multiplier\":2,\"won\":true,\"payout\":20000}]'";
+		assertRejected(insert + "37, " + bets + ", 0)", "roulette_results_winning_number");
+		assertRejected(insert + "-1, " + bets + ", 0)", "roulette_results_winning_number");
+		assertRejected(insert + "1, '[]', 0)", "roulette_results_bets");
+		assertRejected(insert + "1, '{}', 0)", "roulette_results_bets");
+		assertRejected(insert + "1, " + bets + ", -1)", "roulette_results_total_payout");
+		execute(insert + "1, " + bets + ", 20000)");
+		assertRejected(insert + "0, " + bets + ", 0)", "roulette_results_pkey");
 	}
 
 	@Test

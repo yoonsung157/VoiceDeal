@@ -498,6 +498,58 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
   .sym-bar { font-size: 1rem; } .slot-lines { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .reel-roll, .slot-cell.landed { animation: none; } }
+
+/* 룰렛: 휠과 판. 판 칸 위치는 board.ts의 BOARD가 정하고(넓은 화면은 가로, 휴대폰은 세로), 휠 회전 시간은 ROLL_MS와 같다. */
+.roulette { max-width: none; --roulette-red: #dc2626; --roulette-black: #111827; --roulette-green: #059669; }
+.game-roulette .game-en { color: var(--rose); }
+.roulette-top { display: flex; gap: 24px; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
+.roulette-side { flex: 1 1 260px; min-width: 0; display: grid; gap: 16px; }
+.roulette-side .outcome { margin: 0; text-align: left; }
+.roulette-side .outcome p { margin: 0; }
+.roulette-wins { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 2px; color: var(--text-soft); font-weight: 600; font-size: .9rem; }
+.wheel { position: relative; width: min(280px, 78vw); aspect-ratio: 1; flex: none; }
+.wheel-disc { width: 100%; height: 100%; transition: transform 4.2s cubic-bezier(.12, .7, .14, 1); filter: drop-shadow(0 0 18px rgb(0 242 254 / .25)); }
+.wheel-rim { fill: var(--panel-deep); stroke: var(--line-strong); stroke-width: 2; }
+.pocket { stroke: rgb(255 255 255 / .25); stroke-width: .5; }
+.pocket-red { fill: var(--roulette-red); } .pocket-black { fill: var(--roulette-black); } .pocket-green { fill: var(--roulette-green); }
+.pocket.hit { stroke: var(--cyan); stroke-width: 2; filter: drop-shadow(0 0 4px var(--cyan)); }
+.pocket-number { fill: #ffffff; font-size: 8px; font-weight: 800; text-anchor: middle; dominant-baseline: middle; }
+.wheel-hub { fill: var(--chip-box); stroke: var(--line-strong); }
+.wheel-cap { fill: var(--cyan); opacity: .6; }
+.wheel-pointer { position: absolute; top: -6px; left: 50%; z-index: 1; transform: translateX(-50%); width: 0; height: 0;
+  border-left: 10px solid transparent; border-right: 10px solid transparent; border-top: 18px solid var(--cyan); filter: drop-shadow(var(--glow)); }
+.wheel-result { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font-size: 2.4rem; font-weight: 900; color: var(--text-muted); }
+.wheel-result b { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; color: #ffffff; animation: chip-land .3s ease-out; }
+.result-red { background: var(--roulette-red); } .result-black { background: var(--roulette-black); border: 1px solid var(--line-strong); } .result-green { background: var(--roulette-green); }
+.roulette-side .outcome b { display: inline-grid; place-items: center; min-width: 32px; height: 32px; border-radius: 50%; color: #ffffff; }
+.roulette-history { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--panel); }
+.roulette-history p { margin: 0; }
+.roulette-history ol { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 4px 0 0; }
+.roulette-history li { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #ffffff; font-size: .78rem; font-weight: 800; }
+.roulette-history li:first-child { box-shadow: var(--glow); }
+.roulette-board { display: grid; gap: 3px; grid-template-columns: 1.2fr repeat(12, minmax(0, 1fr)) 1.2fr; grid-template-rows: repeat(3, 52px) 40px 40px;
+  padding: 10px; border-radius: 16px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--roulette-green) 22%, var(--panel-deep)); }
+.board-cell { grid-column: var(--hc); grid-row: var(--hr); position: relative; padding: 0; min-width: 0; border-radius: 6px; font-weight: 800; font-size: .85rem;
+  border: 1px solid rgb(255 255 255 / .18); color: #ffffff; background: transparent; }
+.board-cell.num-red { background: var(--roulette-red); } .board-cell.num-black { background: var(--roulette-black); } .board-cell.num-green { background: var(--roulette-green); }
+.board-cell.outside { background: rgb(0 0 0 / .25); font-size: .78rem; }
+.board-cell:not(:disabled):hover { border-color: var(--cyan); }
+.board-cell:disabled { opacity: 1; cursor: default; }
+.board-cell.hit { border: 2px solid var(--cyan); box-shadow: var(--glow); z-index: 1; }
+.board-chip { position: absolute; right: 2px; bottom: 2px; z-index: 2; min-width: 24px; height: 24px; padding: 0 3px; box-sizing: border-box; border-radius: 12px;
+  display: grid; place-items: center; font-size: .62rem; font-weight: 900; color: var(--on-cyan); background: linear-gradient(135deg, var(--cyan), var(--cyan-2));
+  box-shadow: 0 2px 4px rgb(0 0 0 / .6); animation: chip-land .18s ease-out; }
+.diamond { display: inline-block; width: 18px; height: 18px; transform: rotate(45deg); border: 1px solid #ffffff; }
+.diamond-red { background: var(--roulette-red); } .diamond-black { background: var(--roulette-black); }
+.roulette-chips { margin-top: 16px; }
+.roulette-chips .chip-button.selected { transform: translateY(-4px); filter: drop-shadow(0 0 8px var(--cyan)); }
+@media (max-width: 720px) {
+  .roulette-board { grid-template-columns: repeat(3, minmax(0, 1fr)) 52px 52px; grid-template-rows: 40px repeat(12, 34px) 36px; }
+  .board-cell { grid-column: var(--vc); grid-row: var(--vr); }
+  .board-cell.outside { font-size: .7rem; writing-mode: vertical-rl; }
+  .board-cell.outside:is([aria-label^="1열"], [aria-label^="2열"], [aria-label^="3열"]) { writing-mode: horizontal-tb; }
+}
+@media (prefers-reduced-motion: reduce) { .wheel-disc { transition: none; } .board-chip, .wheel-result b { animation: none; } }
 /* 게임 도움말 팝업 */
 .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .help-open { padding: 4px 12px; border-radius: 999px; background: transparent; color: var(--cyan); font-size: .8rem; }
