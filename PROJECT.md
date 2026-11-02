@@ -36,7 +36,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-02 19:10 · OneDrive 클론 PC · PROJECT.md·README 현재 상태와 맞추기 · 폴더 `C:/Users/yoons/vd-worktrees/md-review` · 브랜치 `codex/md-review` · `PROJECT.md`, `README.md`
 
 ## 사용자 지시 작업 — 최우선
 
