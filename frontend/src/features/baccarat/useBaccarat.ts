@@ -15,6 +15,8 @@ import type { FlowDeps, PendingRound } from './roundFlow';
 export type TablePhase = 'loading' | 'idle' | 'starting' | 'retrying' | 'uncertain' | 'revealing' | 'done' | 'offline';
 const BUSY: TablePhase[] = ['loading', 'starting', 'retrying', 'revealing'];
 const REVEAL_MS = 1300;
+/** 판이 끝난 뒤 화면 가운데에 결과를 띄워 두는 시간. 결과 기록판은 이 시간이 지난 뒤에 바뀐다. */
+export const RESULT_SHOW_MS = 2500;
 /** 결과 기록판에 남기는 최근 판 수(이번 접속 동안만). */
 const HISTORY_LIMIT = 72;
 
@@ -48,6 +50,14 @@ export function useBaccarat() {
   latest.current = { table, phase, bet };
 
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
+  // 가운데 결과를 보여 주는 동안 결과 기록판에 아직 올리지 않은 승자. 다음 판이 시작되면 바로 올린다.
+  const unrecorded = useRef<Side | null>(null);
+  const flushRecord = useCallback(() => {
+    const winner = unrecorded.current;
+    if (!winner) return;
+    unrecorded.current = null;
+    setHistory((list) => [...list, winner].slice(-HISTORY_LIMIT));
+  }, []);
   useEffect(() => clearTimers, []);
 
   const refresh = useCallback(async () => {
@@ -59,12 +69,14 @@ export function useBaccarat() {
 
   const show = useCallback((round: RoundResult, animate: boolean) => {
     clearTimers();
+    flushRecord();
     setResult(round);
-    setHistory((list) => [...list, round.winner].slice(-HISTORY_LIMIT));
+    // 결과 기록판은 카드 공개와 가운데 결과 표시가 끝난 뒤에 바꿔 결과를 미리 알려 주지 않는다.
+    unrecorded.current = round.winner;
     setTable({ balance: round.balanceAfter, lastRoundNo: round.roundNo });
     if (latest.current.bet.stake > round.balanceAfter) { betVersion.current++; setBet(clearStake); }
     const steps = revealOrder(round).length;
-    if (!animate) { setRevealed(steps); setPhase('done'); return; }
+    if (!animate) { setRevealed(steps); setPhase('done'); flushRecord(); return; }
     setRevealed(0);
     setPhase('revealing');
     for (let i = 1; i <= steps; i++) {
@@ -73,11 +85,12 @@ export function useBaccarat() {
         if (i === steps) setPhase('done');
       }, i * REVEAL_MS));
     }
-  }, []);
+    timers.current.push(window.setTimeout(flushRecord, steps * REVEAL_MS + RESULT_SHOW_MS));
+  }, [flushRecord]);
 
   const load = useCallback(async (id: number) => {
     const gen = ++generation.current;
-    setPhase('loading'); setResult(null); setHistory([]); setMessage(''); pending.current = null;
+    setPhase('loading'); setResult(null); setHistory([]); setMessage(''); pending.current = null; unrecorded.current = null;
     try {
       const recovered = await recoverPending(deps, id);
       if (gen !== generation.current) return;
@@ -102,6 +115,7 @@ export function useBaccarat() {
   }, [load, userId]);
 
   const run = async (round: PendingRound) => {
+    flushRecord();
     const gen = generation.current;
     pending.current = round;
     setPhase('starting'); setMessage('');

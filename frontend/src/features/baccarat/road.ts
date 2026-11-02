@@ -2,6 +2,8 @@ import type { Side } from './api';
 
 export interface RoadCell { side: Exclude<Side, 'TIE'> | null; ties: number }
 export const ROAD_ROWS = 6;
+/** 기록판에 보이는 줄 수. 넘치면 가장 최근 줄들만 보인다. */
+export const ROAD_COLUMNS = 12;
 
 /**
  * 결과 기록판(빅로드). 같은 쪽이 이어지면 한 줄에 아래로 쌓고, 바뀌면 오른쪽 새 줄에 쓴다.

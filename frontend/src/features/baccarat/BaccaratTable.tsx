@@ -8,8 +8,8 @@ import { BaccaratVoice } from './BaccaratVoice';
 import { Chip, ChipRack } from './ChipRack';
 import { chipStack } from './chips';
 import { RaccoonDealer } from './RaccoonDealer';
-import { bigRoad } from './road';
-import { useBaccarat } from './useBaccarat';
+import { bigRoad, ROAD_COLUMNS, ROAD_ROWS } from './road';
+import { RESULT_SHOW_MS, useBaccarat } from './useBaccarat';
 import type { TablePhase } from './useBaccarat';
 
 const SIDES: { side: Side; payout: string }[] = [
@@ -20,7 +20,6 @@ const STATUS: Partial<Record<TablePhase, string>> = {
   revealing: '카드 공개 중', offline: '서버에 연결할 수 없어요',
 };
 const OUTCOME: Record<string, string> = { WIN: '적중', LOSE: '미적중', PUSH: '무승부 · 원금 반환' };
-const RESULT_BANNER_MS = 2500;
 
 /** 카드 공개가 끝난 판의 결과를 화면 가운데 크게 잠시 띄운다. 새로고침으로 되찾은 결과나 다음 판이 시작되면 띄우지 않는다. */
 function useResultBanner(phase: TablePhase, result: RoundResult | null) {
@@ -32,7 +31,7 @@ function useResultBanner(phase: TablePhase, result: RoundResult | null) {
     if (phase !== 'done') { setBanner(null); return; }
     if (was !== 'revealing' || !result) return;
     setBanner(result);
-    const timer = window.setTimeout(() => setBanner(null), RESULT_BANNER_MS);
+    const timer = window.setTimeout(() => setBanner(null), RESULT_SHOW_MS);
     return () => window.clearTimeout(timer);
   }, [phase, result]);
   return [banner, () => setBanner(null)] as const;
@@ -71,16 +70,22 @@ function BetZone({ side, payout, selected, stake, winner, disabled, onPick, stac
   </button>;
 }
 
-/** 테이블 오른쪽 위 결과 기록판. 같은 쪽 연속은 세로 한 줄, 타이는 앞 칸의 숫자로 표시한다. */
+/**
+ * 테이블 오른쪽 위 결과 기록판. 같은 쪽 연속은 세로 한 줄, 타이는 앞 칸의 숫자로 표시한다.
+ * 빈 칸까지 그린 고정 격자에 왼쪽부터 채우고, 줄이 넘치면 가장 최근 줄들만 보인다.
+ */
 function ResultRoad({ history }: { history: Side[] }) {
-  const columns = bigRoad(history);
+  const filled = bigRoad(history).slice(-ROAD_COLUMNS);
+  const columns = Array.from({ length: ROAD_COLUMNS }, (_, c) =>
+    Array.from({ length: ROAD_ROWS }, (_, r) => filled[c]?.[r] ?? null));
   return <div className="road" role="img" aria-label={history.length
     ? `결과 기록 ${history.length}판: ${history.map((side) => SIDE_LABELS[side]).join(', ')}` : '결과 기록 없음'}>
     <p className="road-title">ROAD</p>
     <div className="road-grid">
       {columns.map((column, c) => <div key={c} className="road-column">
-        {column.map((cell, r) => <span key={r} className={`road-cell${cell.side ? ` road-${cell.side.toLowerCase()}` : ''}`}>
-          {cell.ties > 0 && <b className="road-tie">{cell.ties}</b>}
+        {column.map((cell, r) => <span key={r} className={`road-cell${cell?.side ? ` road-${cell.side.toLowerCase()}` : ''}`}>
+          {cell?.side && <i className="road-mark" />}
+          {cell && cell.ties > 0 && <b className="road-tie">{cell.ties}</b>}
         </span>)}
       </div>)}
     </div>
