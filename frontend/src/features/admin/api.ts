@@ -1,0 +1,29 @@
+import { call, isNumber, isObject, json } from '../../shared/api/client';
+
+export interface Member { id: number; login_id: string; nickname: string; chip_balance: number; status: string; role: string; created_at: string }
+export type Row = Record<string, unknown>;
+export interface Page<T> { items: T[]; total: number; page: number; pageSize: number }
+export interface Dashboard { date: string; timezone: string; members: Row; games: Row[]; openRooms: number }
+export interface BalanceCommand { requestId: string; expectedBalance: number; balance: number; reason: string }
+export interface BalanceResult { requestId: string; userId: number; balanceBefore: number; balanceAfter: number; delta: number; reason: string }
+export const isMember = (v: unknown): v is Member => isObject(v) && isNumber(v.id) && isNumber(v.chip_balance)
+  && ['login_id','nickname','status','role','created_at'].every((key) => typeof v[key] === 'string');
+function isPage<T>(check: (v: unknown) => v is T) {
+  return (v: unknown): v is Page<T> => isObject(v) && Array.isArray(v.items) && v.items.every(check)
+    && isNumber(v.total) && isNumber(v.page) && isNumber(v.pageSize);
+}
+export const isBalanceResult = (v: unknown): v is BalanceResult => isObject(v) && typeof v.requestId === 'string'
+  && isNumber(v.userId) && isNumber(v.balanceBefore) && isNumber(v.balanceAfter) && isNumber(v.delta) && typeof v.reason === 'string';
+export const dashboard = (signal: AbortSignal) => call('/api/admin/dashboard', { signal }, (v): v is Dashboard =>
+  isObject(v) && typeof v.date === 'string' && typeof v.timezone === 'string' && isObject(v.members)
+  && Array.isArray(v.games) && v.games.every(isObject) && isNumber(v.openRooms));
+export const members = (query: string, signal: AbortSignal) => call('/api/admin/users?' + query, { signal }, isPage(isMember));
+export const member = (id: number, signal?: AbortSignal) => call(`/api/admin/users/${id}`, { signal }, isMember);
+export const history = (kind: 'transactions' | 'games', query: string, signal: AbortSignal) => call('/api/admin/' + kind + '?' + query, { signal }, isPage(isObject));
+export const changeBalance = (id: number, command: BalanceCommand) => call(`/api/admin/users/${id}/balance`,
+  json('POST', command, AbortSignal.timeout(15000)), isBalanceResult);
+
+export function balanceError(text: string, reason: string): string | undefined {
+  if (!/^\d+$/.test(text) || !Number.isSafeInteger(Number(text)) || Number(text) > 1_000_000_000_000) return '잔액은 0~1,000,000,000,000 사이의 정수로 입력해 주세요.';
+  if (reason.trim().length < 5 || reason.trim().length > 300) return '변경 사유를 5~300자로 입력해 주세요.';
+}

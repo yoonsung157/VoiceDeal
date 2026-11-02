@@ -1,9 +1,9 @@
 import { call, isNumber, isObject, json } from '../../shared/api/client';
 
-export interface Me { id: number; loginId: string; nickname: string; balance: number }
+export interface Me { id: number; loginId: string; nickname: string; balance: number; role?: 'USER' | 'ADMIN' }
 
 export const isMe = (b: unknown): b is Me => isObject(b) && isNumber(b.id) && typeof b.loginId === 'string'
-  && typeof b.nickname === 'string' && isNumber(b.balance);
+  && typeof b.nickname === 'string' && isNumber(b.balance) && (b.role === undefined || b.role === 'USER' || b.role === 'ADMIN');
 // 204 응답은 본문이 없다.
 const noBody = (b: unknown): b is undefined => b === undefined;
 

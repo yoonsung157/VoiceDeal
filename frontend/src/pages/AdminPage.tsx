@@ -1,0 +1,102 @@
+import { useEffect, useState } from 'react';
+import { dashboard, history, member, members } from '../features/admin/api';
+import type { Dashboard, Member, Page, Row } from '../features/admin/api';
+import { BalanceEditor } from '../features/admin/BalanceEditor';
+
+type Tab = 'dashboard' | 'users' | 'games' | 'transactions';
+const tabs: Record<Tab,string> = { dashboard: '대시보드', users: '회원 관리', games: '게임 기록', transactions: '칩 거래' };
+const games: Record<string,string> = { BACCARAT:'바카라', BLACKJACK:'블랙잭', SEVEN_POKER:'세븐 포커' };
+const types: Record<string,string> = { INITIAL_GRANT:'초기 지급', TOP_UP:'무료 충전', BET_DEBIT:'베팅 차감', POT_DEBIT:'포커 베팅', POT_RETURN:'포커 반환', SETTLEMENT:'정산', REFUND:'환불', ADMIN_ADJUSTMENT:'관리자 수정' };
+const display = (value: unknown) => typeof value === 'number' ? value.toLocaleString('ko-KR') : value == null ? '—' : String(value);
+const time = (value: unknown) => {
+  const date = new Date(String(value));
+  return Number.isNaN(date.valueOf()) ? '—' : date.toLocaleString('ko-KR', { timeZone:'Asia/Seoul' });
+};
+const errorText = (error: unknown) => error instanceof Error ? error.message : '조회에 실패했어요.';
+
+/** 필터/페이지가 바뀌면 이전 조회를 취소하여 늦게 도착한 응답이 표를 덮어쓰지 않게 한다. */
+export function AdminPage() {
+  const [tab,setTab] = useState<Tab>('dashboard');
+  const [overview,setOverview] = useState<Dashboard>();
+  const [list,setList] = useState<Page<Row>>();
+  const [users,setUsers] = useState<Page<Member>>();
+  const [selected,setSelected] = useState<Member>();
+  const [page,setPage] = useState(0);
+  const [version,setVersion] = useState(0);
+  const [loading,setLoading] = useState(false);
+  const [message,setMessage] = useState('');
+  const [search,setSearch] = useState('');
+  const [filter,setFilter] = useState({ userId:'', game:'', from:'', to:'' });
+  const [query,setQuery] = useState('');
+  const [selecting,setSelecting] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController(); let active = true;
+    setLoading(true); setMessage(''); setList(undefined); setUsers(undefined);
+    const params = new URLSearchParams(query); params.set('page',String(page));
+    const load = async () => {
+      try {
+        if (tab === 'dashboard') { const result = await dashboard(controller.signal); if (active) setOverview(result); }
+        else if (tab === 'users') { const result = await members(params.toString(),controller.signal); if (active) setUsers(result); }
+        else { const result = await history(tab,params.toString(),controller.signal); if (active) setList(result); }
+      } catch (error) { if (active) setMessage(errorText(error)); }
+      finally { if (active) setLoading(false); }
+    };
+    void load(); return () => { active=false; controller.abort(); };
+  },[tab,page,query,version]);
+  const switchTab = (next: Tab) => { setTab(next); setPage(0); setQuery(''); setMessage(''); setSelected(undefined); setSearch(''); setFilter({userId:'',game:'',from:'',to:''}); };
+  const showHistory = (next: 'games'|'transactions', user: Member) => {
+    switchTab(next); setFilter({userId:String(user.id),game:'',from:'',to:''}); setQuery(new URLSearchParams({userId:String(user.id)}).toString());
+  };
+  const selectMember = async (id: number) => {
+    if (selecting) return;
+    setSelecting(true); setSelected(undefined); setMessage('');
+    try { setSelected(await member(id)); } catch(error) { setMessage(errorText(error)); }
+    finally { setSelecting(false); }
+  };
+  const pagination = (result: Page<unknown>) => <div className="admin-pagination">
+    <button type="button" className="cancel" disabled={loading || page===0} onClick={() => setPage(page-1)}>이전</button>
+    <span>{page+1}페이지 · 총 {display(result.total)}건 · 페이지당 {result.pageSize}건</span>
+    <button type="button" className="cancel" disabled={loading || (page+1)*result.pageSize>=result.total} onClick={() => setPage(page+1)}>다음</button>
+  </div>;
+  return <div className="admin-page">
+    <a className="back-link" href="#/">← 로비</a>
+    <div className="admin-heading"><div><p className="eyebrow">ADMIN CONSOLE</p><h1>운영 관리</h1></div>
+      <button className="cancel" type="button" disabled={loading} onClick={() => { setSelected(undefined); setVersion(version+1); }}>새로고침</button></div>
+    <nav className="admin-tabs" aria-label="관리자 메뉴">{(Object.keys(tabs) as Tab[]).map((key) => <button type="button" key={key} className={tab===key ? 'primary':'cancel'} aria-current={tab===key ? 'page':undefined} onClick={() => switchTab(key)}>{tabs[key]}</button>)}</nav>
+    {message && <p role="alert" className="message">{message}</p>}
+    {loading && <p role="status">조회 중…</p>}
+    {tab==='dashboard' && overview && !loading && !message && <>
+      <p className="admin-note">오늘: {overview.date} · 한국 시간 · 가상 칩 통계</p>
+      <div className="admin-stats">{[['전체 회원',overview.members.total_users],['오늘 가입',overview.members.new_users],['활성 회원',overview.members.active_users],['회원 보유 칩',overview.members.total_chips],['열린 포커 방',overview.openRooms]].map(([title,value]) => <section key={String(title)}><p>{String(title)}</p><strong>{display(value)}</strong></section>)}</div>
+      <div className="admin-grid">{Object.entries(games).map(([key,label]) => { const item=overview.games.find((row) => row.game_type===key); return <section key={key}><h2>{label}</h2><p>오늘 진행 {display(item?.today_rounds ?? 0)}판</p><p>진행 중 {display(item?.in_progress ?? 0)}판</p></section>; })}</div>
+    </>}
+    {tab==='users' && <>
+      <form className="admin-filters" onSubmit={(e) => { e.preventDefault(); setPage(0); setSelected(undefined); setQuery(new URLSearchParams({search}).toString()); }}>
+        <label className="field">아이디·닉네임<input value={search} maxLength={50} onChange={(e) => setSearch(e.target.value)} /></label><button className="primary">검색</button>
+      </form>
+      {users && <><div className="admin-table-wrap"><table><thead><tr><th>번호</th><th>아이디 / 닉네임</th><th>상태 / 권한</th><th>잔액</th><th>가입일 (한국 시간)</th><th>상세</th></tr></thead>
+        <tbody>{users.items.map((user) => <tr key={user.id}><td>{user.id}</td><td>@{user.login_id}<br />{user.nickname}</td><td>{user.status}<br />{user.role}</td><td>{display(user.chip_balance)}칩</td><td>{time(user.created_at)}</td><td><button type="button" className="cancel" disabled={selecting} onClick={() => void selectMember(user.id)}>조회·잔액 수정</button></td></tr>)}</tbody></table></div>
+        {!users.items.length && <p>검색 결과가 없어요.</p>}{pagination(users)}</>}
+      {selected && <section className="admin-member"><h2>@{selected.login_id} · {selected.nickname}</h2><p>회원 번호 {selected.id} · {selected.status} · {selected.role}</p>
+        <div className="admin-tabs"><button className="cancel" onClick={() => showHistory('transactions',selected)}>칩 거래 보기</button><button className="cancel" onClick={() => showHistory('games',selected)}>게임 기록 보기</button>
+          <button className="cancel" disabled={selecting} onClick={() => void selectMember(selected.id)}>회원 다시 조회</button></div>
+        <BalanceEditor key={selected.id} user={selected} onSaved={(fresh) => { setSelected(fresh); setUsers((old) => old && {...old,items:old.items.map((row) => row.id===fresh.id ? fresh:row)}); }} />
+      </section>}
+    </>}
+    {(tab==='games' || tab==='transactions') && <>
+      <form className="admin-filters" onSubmit={(e) => { e.preventDefault(); setPage(0); const params = new URLSearchParams(); for (const [key,value] of Object.entries(filter)) if(value) params.set(key,value); setQuery(params.toString()); }}>
+        <label className="field">회원 번호<input inputMode="numeric" value={filter.userId} onChange={(e) => setFilter({...filter,userId:e.target.value})} /></label>
+        <label className="field">게임<select value={filter.game} onChange={(e) => setFilter({...filter,game:e.target.value})}><option value="">전체</option>{Object.entries(games).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+        <label className="field">시작일<input type="date" value={filter.from} onChange={(e) => setFilter({...filter,from:e.target.value})} /></label>
+        <label className="field">종료일<input type="date" value={filter.to} onChange={(e) => setFilter({...filter,to:e.target.value})} /></label>
+        <button className="primary">조회</button>
+      </form>
+      {list && <><p className="admin-note">{tab==='games' ? '베팅 항목별 기록입니다. 블랙잭은 한 판에 여러 항목이 있을 수 있어요.':'베팅 관련 게임만 게임 필터에 포함돼요. 초기 지급·충전·관리자 수정은 전체에서 확인해 주세요.'}</p>
+        <div className="admin-table-wrap"><table><thead><tr><th>번호 / 회원</th><th>일시 (한국 시간)</th><th>게임 / 판</th>{tab==='games' ? <><th>대상</th><th>베팅 / 지급</th><th>상태 / 결과</th></> : <><th>종류</th><th>증감 / 잔액</th><th>수정 관리자 / 사유</th></>}</tr></thead>
+          <tbody>{list.items.map((row) => <tr key={String(row.id)}><td>#{display(row.id)}<br />@{display(row.login_id)} (회원 {display(row.user_id)})</td><td>{time(row.created_at)}</td><td>{games[String(row.game_type)] ?? '—'}<br />{display(row.round_id)}</td>
+            {tab==='games' ? <><td>{display(row.target)}</td><td>{display(row.stake_amount)} / {display(row.payout_amount)}</td><td>{display(row.status)} / {display(row.outcome)}</td></>
+              : <><td>{types[String(row.type)] ?? display(row.type)}</td><td>{display(row.amount)} / {display(row.balance_after)}</td><td>{row.admin_login_id ? '@'+String(row.admin_login_id):'—'}<br />{display(row.reason)}{row.balance_before != null && <><br />수정 전 {display(row.balance_before)}</>}</td></>}</tr>)}</tbody></table></div>
+        {!list.items.length && <p>조회 결과가 없어요.</p>}{pagination(list)}</>}
+    </>}
+  </div>;
+}

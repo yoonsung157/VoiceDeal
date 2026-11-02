@@ -333,3 +333,28 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .back-link.inline { margin-top: 0; }
 @media (max-width: 480px) { .poker-seats { grid-template-columns: 1fr; } .choice-card .card { width: 44px; height: 64px; } }
 @media (prefers-reduced-motion: reduce) { .poker-timer-bar { transition: none; } }
+
+/* 관리자: 조회 표는 좁은 화면에서 영역 안에서만 스크롤하고, 잔액 변경은 별도 확인 영역에 둔다. */
+.admin-page { padding-bottom: 48px; }
+.admin-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.admin-heading h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); }
+.admin-tabs, .admin-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 20px 0; }
+.admin-note { color: var(--text-muted); font-size: .85rem; line-height: 1.7; }
+.admin-stats, .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px,100%),1fr)); gap: 12px; }
+.admin-stats section, .admin-grid section { margin: 0; max-width: none; padding: 20px; background: var(--panel-deep); }
+.admin-stats strong { font-size: 1.5rem; color: var(--purple-light); }
+.admin-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 24px 0; }
+.admin-filters .field { flex: 1 1 150px; min-width: 0; }
+.admin-page input:not([type=checkbox]), .admin-page select, .admin-page textarea { width: 100%; box-sizing: border-box; background: var(--panel-deep); color: var(--text-soft); border: 1px solid var(--line-strong); padding: 12px; border-radius: 8px; font: inherit; }
+.admin-page textarea { min-height: 88px; resize: vertical; }
+.admin-page input[type=date] { color-scheme: dark; }
+.admin-table-wrap { overflow-x: auto; width: 100%; border: 1px solid var(--line); border-radius: 12px; }
+.admin-table-wrap table { width: 100%; border-collapse: collapse; min-width: 720px; font-size: .85rem; }
+.admin-table-wrap th, .admin-table-wrap td { text-align: left; padding: 14px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; max-width: 260px; }
+.admin-table-wrap th { color: var(--purple-light); white-space: nowrap; }
+.admin-member { max-width: none; margin-top: 24px; }
+.admin-adjust { max-width: 600px; display: grid; gap: 14px; }
+.admin-adjust p { margin: 0; }
+.admin-confirm { display: flex; gap: 8px; align-items: flex-start; line-height: 1.6; }
+.admin-confirm input { margin-top: 5px; }
+@media (max-width: 480px) { .admin-pagination { font-size: .8rem; } .admin-heading { align-items: flex-start; } }
