@@ -91,6 +91,8 @@ cd backend
 | `POST /api/messages/{id}/read` | 읽음 처리(204). 다른 회원의 메시지는 404 |
 | `POST /api/messages/{id}/claim` `{requestId}` | 붙은 칩 받기(`MESSAGE_GIFT` 거래). 같은 requestId 재전송은 같은 결과, 이미 받았으면 409 `ALREADY_CLAIMED`, 게임 중·포커 착석 중이면 409 `GAME_IN_PROGRESS` |
 | `POST /api/messages/delete` `{scope}` | `READ`는 읽은 메시지, `ALL`은 전부를 내 목록에서 지운다(`deleted`·`kept` 반환). 받지 않은 칩이 붙은 메시지는 남긴다. 관리자 발송 기록과 칩 거래 연결은 그대로(V9 `deleted_at`) |
+| `POST /api/inquiries` `{requestId, title, body}` | 문의 남기기(제목 1~60자, 내용 1~1,000자). 같은 requestId 재전송은 같은 결과, 답변 대기 문의가 3개면 409 `TOO_MANY_OPEN` |
+| `GET /api/inquiries?page=` | 내 문의(최근 20개씩, `items[].{id,title,body,createdAt,answer,answeredAt}`, `total`, `open`) |
 
 `dev` 프로필에서는 테스트 편의를 위해 `X-Dev-User-Id` 헤더도 그 사용자로 로그인한 것으로 인정하고, `POST /api/dev/users` `{nickname}`로 로그인할 수 없는 개발용 사용자를 만들 수 있습니다(세션 쿠키 없는 요청은 CSRF 검사 제외). 인증이 아니므로 운영에서 `dev` 프로필을 켜지 않습니다. 기본 프로필에서는 이 헤더와 API를 무시합니다.
 
@@ -156,6 +158,10 @@ cd backend
 ### 메시지·칩 보내기
 
 관리자 페이지 **메시지 보내기** 탭(확인 체크 없이 바로 보냄)(또는 회원 상세의 **메시지 보내기**)에서 회원 한 명이나 지금 활성인 회원 전체에게 제목(1~60자)·내용(1~1,000자)과 칩(0~10,000,000, 0이면 메시지만)을 보냅니다(`POST /api/admin/messages` `{requestId, userId|null, title, body, chips}`, `userId`가 null이면 전체). 보낸 목록(`GET /api/admin/messages`)에서 받은 사람 수·읽음·받기 수를 봅니다. 칩은 보낼 때가 아니라 회원이 상단 ✉ 메시지함에서 메시지를 골라 목록 왼쪽에 열린 내용의 **받기**를 눌러야 잔액에 들어가고, 칩 거래에는 `MESSAGE_GIFT`(사유=메시지 제목, 관리자=보낸 사람)로 남습니다. 전체 발송 뒤 가입한 회원은 그 메시지를 받지 않습니다. 저장 구조는 `V8__admin_messages.sql`(`admin_messages`, `user_messages`)입니다.
+
+### 문의함
+
+회원은 마이페이지(`#/my`) **문의하기**에서 문의를 남기고 아래 **내 문의**에서 상태와 답변을 봅니다. 관리자 페이지 **문의함** 탭에서 답변 대기(오래된 순)·답변 완료·전체로 보고(`GET /api/admin/inquiries?status=OPEN|ANSWERED|ALL&page=`, 25개씩), 문의마다 답을 쓰거나 고칩니다(`POST /api/admin/inquiries/{id}/answer` `{requestId, answer}`, 1~1,000자). 답하면 그 회원 메시지함에 칩 없는 메시지("문의 답변: 제목", 고치면 "문의 답변 수정: 제목")가 갑니다. 탈퇴한 회원에게는 답변만 남기고 메시지는 보내지 않습니다. 대시보드에 답변 대기 문의 수가 나옵니다. 저장 구조는 `V15__add_inquiries.sql`(`inquiries`)입니다.
 
 ## 검증 명령
 
