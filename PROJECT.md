@@ -29,7 +29,6 @@
 ### 목록
 
 - 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 슬롯 게임(사용자 지시, 로컬에서 만든 것을 최신 main에 맞춰 합치는 중) · 폴더 `C:/Users/yoons/vd-worktrees/slot-game` · 브랜치 `codex/slot-game` · `backend/.../slot/`(추가), 마이그레이션 V10, `frontend/src/features/slot/`(추가), 경로·로비 카드, `styles.css` 끝부분
-- 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 게임 도움말 운영 배포(사용자 지시) · **배포 중** · 폴더 `C:/Users/yoons/vd-worktrees/deploy-help` · 브랜치 `codex/deploy-help` · `PROJECT.md` 배포 기록만
 
 ## 사용자 지시 작업 — 최우선
 
@@ -525,6 +524,7 @@ VoiceDeal/
 
 ### 2026-11-02
 
+- 사용자 지시로 게임 도움말(`main` 8df5008)을 운영에 배포하려 했으나, 이 PC(`C:/Users/yoons/code/VoiceDeal`)에는 `.env.deploy`와 Lightsail SSH 키가 없어 배포 스크립트가 서버에 연결하기 전에 멈췄다(서버 잠금·업로드 없음, 운영 변화 없음). 운영 배포는 설정이 있는 PC에서 최신 `main`으로 `scripts/deploy-lightsail.ps1 deploy`를 실행해야 한다.
 - 사용자 지시로 게임 3개(바카라·블랙잭·세븐 포커) 도움말 팝업을 만들었다(`codex/game-help`, 세션 전용 작업 폴더 `C:/Users/yoons/vd-worktrees/game-help`). 사용자 결정: 테이블 안 팝업. 바카라·블랙잭 테이블과 세븐 포커 방 목록·방 화면의 제목 옆 "? 도움말" 버튼으로 연다. 처음에는 오래된 로컬 `main`(origin보다 65커밋 뒤)에서 만들어 푸시가 거절되었고, 사용자 지시로 최신 `origin/main` 위에서 다시 맞췄다(옛 커밋은 로컬 `codex/game-help-old`에 남김). 빌드·Vitest 257개 통과, 로컬(5173→8081 `vd_local_check`)에서 세 게임 팝업과 375px 넘침 없음 확인. 운영 배포는 하지 않았다.
 - 사용자 지시로 PROJECT.md·README를 현재 상태와 맞췄다(`codex/md-review`). 현재 상황 요약에서 지금과 다른 줄(관리자 "최근 변경"·세븐 포커 화면 "운영 배포 아직" 등)을 구현 상태·최근 변경·확인 남음으로 정리하고, 확정 사항(플레이 방식·관리자)·게임 구현 순서(세븐 포커)·WebSocket 도입·DB 설계 이후 마이그레이션 V2~V9·실제 폴더 구조를 반영했다. 커밋 규칙의 "main에 직접 커밋하지 않는다"·"푸시는 사용자 요청 시에만"이 세션 등록 줄 푸시·worktree에서 main에 합치는 방식과 어긋나던 것을, 합치기·세션 줄 푸시는 묻지 않고 운영 배포만 요청 시에 하도록 정리했다. README는 소개(개발용 사용자 식별→로그인)·없는 절 참조·Flyway V1만 언급·메시지 삭제 API 누락·Java 21 지정·마이그레이션 배포 전 백업을 고쳤다.
 
