@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 07:55 · `C:/Users/yoons/code/VoiceDeal` PC · 룰렛 베팅 판 크기 줄이기 · `C:/Users/yoons/vd-worktrees/roulette-board-size` · `codex/roulette-board-size` · `styles.css` 룰렛 판 부분
 
 ## 사용자 지시 작업 — 최우선
 
@@ -41,6 +41,7 @@
 
 ### 대기·진행 중
 
+- 2026-11-03 룰렛 베팅 판 크기를 조금 줄이기 — 진행 중.
 
 ## 다음에 할 일 — 항상 3개 유지
 
