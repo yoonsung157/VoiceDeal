@@ -43,7 +43,7 @@ export function VoicePanel() {
         <option value="browser" disabled={!supported}>실제 브라우저 인식{!supported ? ' (미지원)' : ''}</option>
       </select>
     </label>
-    {mode === 'mock' ? <p className="notice">실제 마이크로 녹음하지만 음성인식은 하지 않아요. 항상 “뱅커에 500칩”이라는 가짜 결과를 표시해요. 녹음은 업로드하거나 저장하지 않아요.</p>
+    {mode === 'mock' ? <p className="notice">실제 마이크로 녹음하지만 음성인식은 하지 않아요. 항상 “뱅커에 500”이라는 가짜 결과를 표시해요. 녹음은 업로드하거나 저장하지 않아요.</p>
       : <label className="notice consent"><input type="checkbox" checked={consent} disabled={busy} onChange={(event) => setConsent(event.target.checked)} />브라우저 제공업체의 외부 서비스로 음성이 전송될 수 있음을 확인했어요. 한국어 인식 품질을 시험할게요.</label>}
     {!supported && <p className="notice">이 브라우저는 실제 인식 API를 제공하지 않아요. 녹음 시험은 별도로 사용할 수 있어요.</p>}
     <label className="field">말할 문장

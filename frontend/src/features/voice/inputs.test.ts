@@ -32,7 +32,7 @@ it('마지막 dataavailable 뒤 stop 이벤트를 기다려 Blob을 완성한다
   const finishing = input.finish(); const done = vi.fn(); void finishing.then(done);
   await Promise.resolve(); expect(done).not.toHaveBeenCalled(); expect(track.stop).toHaveBeenCalled();
   FakeRecorder.last.ondataavailable?.({ data: new Blob(['audio']) }); FakeRecorder.last.onstop?.();
-  expect(await finishing).toMatchObject({ source: 'mock', bytes: 5, transcript: '뱅커에 500칩' });
+  expect(await finishing).toMatchObject({ source: 'mock', bytes: 5, transcript: '뱅커에 500' });
 });
 it('빈 녹음은 가짜 성공 결과도 만들지 않는다', async () => {
   microphone(); vi.stubGlobal('MediaRecorder', FakeRecorder);

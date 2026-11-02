@@ -4,7 +4,7 @@ const canceled = () => new DOMException('녹음을 취소했어요.', 'AbortErro
 
 /** 실제로 녹음하되 인식 결과는 정해진 문장(transcript)으로 돌려주는 시험용 입력. */
 export class RecorderMockInput implements VoiceInput {
-  constructor(private readonly transcript = '뱅커에 500칩') {}
+  constructor(private readonly transcript = '뱅커에 500') {}
   private stream?: MediaStream;
   private recorder?: MediaRecorder;
   private chunks: Blob[] = [];

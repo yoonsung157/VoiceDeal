@@ -15,6 +15,10 @@ describe('parseKoreanNumber', () => {
 describe('parseBetCommand', () => {
   it.each([
     ['플레이어에 100칩', 'PLAYER', 100, false],
+    ['플레이어에 500', 'PLAYER', 500, false],
+    ['뱅커에 500', 'BANKER', 500, false],
+    ['타이에 천', 'TIE', 1000, false],
+    ['플레이어 천오백 걸고 시작', 'PLAYER', 1500, true],
     ['뱅커에 500칩', 'BANKER', 500, false],
     ['타이에 천 칩', 'TIE', 1000, false],
     ['뱅커 오백', 'BANKER', 500, false],
