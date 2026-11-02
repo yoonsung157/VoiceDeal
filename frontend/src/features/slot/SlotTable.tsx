@@ -2,6 +2,7 @@ import { formatChips } from '../../shared/cards';
 import { SYMBOLS } from './api';
 import type { Outcome, SlotSymbol } from './api';
 import { LINE_NAMES, PAYTABLE, STAKE_PRESETS, STAKE_UNIT, SYMBOL_INFO, winningCells } from './paytable';
+import { SlotHelp } from './SlotHelp';
 import { SlotVoice } from './SlotVoice';
 import { useSlot } from './useSlot';
 import type { SlotPhase } from './useSlot';
@@ -34,7 +35,7 @@ export function SlotTable() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">3 REELS · 5 LINES · RACCOON WILD</p>
-        <h2 id="slot-title">슬롯 (Slot)</h2>
+        <div className="title-row"><h2 id="slot-title">슬롯 (Slot)</h2><SlotHelp /></div>
       </div>
       <div className="balance">
         <span className="coin" aria-hidden="true">₩</span>
