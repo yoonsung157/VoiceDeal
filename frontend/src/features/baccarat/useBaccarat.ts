@@ -15,6 +15,8 @@ import type { FlowDeps, PendingRound } from './roundFlow';
 export type TablePhase = 'loading' | 'idle' | 'starting' | 'retrying' | 'uncertain' | 'revealing' | 'done' | 'offline';
 const BUSY: TablePhase[] = ['loading', 'starting', 'retrying', 'revealing'];
 const REVEAL_MS = 1300;
+/** 결과 기록판에 남기는 최근 판 수(이번 접속 동안만). */
+const HISTORY_LIMIT = 72;
 
 const deps: FlowDeps = {
   start: startRound, lookup: lookupRound, storage: browserStorage,
@@ -58,7 +60,7 @@ export function useBaccarat() {
   const show = useCallback((round: RoundResult, animate: boolean) => {
     clearTimers();
     setResult(round);
-    setHistory((list) => [...list, round.winner].slice(-12));
+    setHistory((list) => [...list, round.winner].slice(-HISTORY_LIMIT));
     setTable({ balance: round.balanceAfter, lastRoundNo: round.roundNo });
     if (latest.current.bet.stake > round.balanceAfter) { betVersion.current++; setBet(clearStake); }
     const steps = revealOrder(round).length;

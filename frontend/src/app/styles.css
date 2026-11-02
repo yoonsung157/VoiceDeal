@@ -67,9 +67,19 @@ button:not(:disabled) { cursor: pointer; }
 .outcome-lose { color: var(--text-secondary); }
 .outcome-push { color: var(--purple-light); }
 /* 딜러를 위 가운데, 플레이어·타이·뱅커 자리를 그 아래에 둔 테이블 */
-.felt { margin-top: 20px; padding: 20px 16px 24px; border: 1px solid var(--line); border-radius: 32px 32px 20px 20px;
+.felt { position: relative; margin-top: 20px; padding: 20px 16px 24px; border: 1px solid var(--line); border-radius: 32px 32px 20px 20px;
   background: radial-gradient(ellipse at 50% 0%, rgb(0 242 254 / .12), transparent 60%), var(--panel-deep); }
 .dealer { display: grid; justify-items: center; }
+/* 결과 기록판: 오른쪽 위에 6칸 높이로 두고, 줄이 넘치면 최근 줄이 보이게 오른쪽에 맞춘다. */
+.road { --cell: 14px; position: absolute; top: 14px; right: 14px; z-index: 1; padding: 6px; max-width: calc(var(--cell) * 12 + 22px);
+  background: rgb(0 0 0 / .35); border: 1px solid var(--line); border-radius: 10px; }
+.road-title { margin: 0 0 4px; font-size: .6rem; letter-spacing: .2em; color: var(--text-muted); font-weight: 800; }
+.road-grid { display: flex; justify-content: flex-end; gap: 2px; height: calc(var(--cell) * 6 + 10px); min-width: calc(var(--cell) * 6); overflow: hidden; }
+.road-column { display: flex; flex-direction: column; gap: 2px; flex: none; }
+.road-cell { position: relative; box-sizing: border-box; width: var(--cell); height: var(--cell); border-radius: 50%; border: 2px solid var(--line-strong); }
+.road-player { border-color: var(--cyan); }
+.road-banker { border-color: var(--rose); }
+.road-tie { position: absolute; inset: 0; display: grid; place-items: center; color: var(--purple-light); font-size: .55rem; font-weight: 900; }
 .dealer-image { display: block; width: clamp(120px, 24vw, 180px); height: auto; object-fit: contain; }
 .dealer.dealing .dealer-image { animation: deal-bob .9s ease-in-out infinite; }
 @keyframes deal-bob { 50% { transform: translateY(-4px) rotate(-1.5deg); } }
@@ -111,6 +121,7 @@ button:not(:disabled) { cursor: pointer; }
 .zone-tie.selected, .zone-tie.winner { border: 1.5px solid var(--purple); background: rgb(168 85 247 / .15); box-shadow: 0 0 20px rgb(168 85 247 / .45); }
 @media (max-width: 560px) {
   .felt { padding: 16px 10px 20px; }
+  .road { --cell: 10px; top: 10px; right: 10px; padding: 4px; max-width: calc(var(--cell) * 8 + 18px); }
   .spots { grid-template-columns: minmax(0, 1fr) minmax(64px, .5fr) minmax(0, 1fr); gap: 10px 8px; }
   .spots .hand { padding: 8px 4px; }
   .spots .hand-cards { gap: 3px; }

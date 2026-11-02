@@ -8,6 +8,7 @@ import { BaccaratVoice } from './BaccaratVoice';
 import { Chip, ChipRack } from './ChipRack';
 import { chipStack } from './chips';
 import { RaccoonDealer } from './RaccoonDealer';
+import { bigRoad } from './road';
 import { useBaccarat } from './useBaccarat';
 import type { TablePhase } from './useBaccarat';
 
@@ -37,6 +38,22 @@ function BetZone({ side, payout, selected, stake, winner, disabled, onPick, stac
     </span>
     {stake > 0 && selected && <span className="zone-stake">{formatChips(stake)}칩</span>}
   </button>;
+}
+
+/** 테이블 오른쪽 위 결과 기록판. 같은 쪽 연속은 세로 한 줄, 타이는 앞 칸의 숫자로 표시한다. */
+function ResultRoad({ history }: { history: Side[] }) {
+  const columns = bigRoad(history);
+  return <div className="road" role="img" aria-label={history.length
+    ? `결과 기록 ${history.length}판: ${history.map((side) => SIDE_LABELS[side]).join(', ')}` : '결과 기록 없음'}>
+    <p className="road-title">ROAD</p>
+    <div className="road-grid">
+      {columns.map((column, c) => <div key={c} className="road-column">
+        {column.map((cell, r) => <span key={r} className={`road-cell${cell.side ? ` road-${cell.side.toLowerCase()}` : ''}`}>
+          {cell.ties > 0 && <b className="road-tie">{cell.ties}</b>}
+        </span>)}
+      </div>)}
+    </div>
+  </div>;
 }
 
 function Hand({ title, side, cards, score, shown, winner }: {
@@ -82,6 +99,7 @@ export function BaccaratTable() {
     </div>
 
     <div className="felt">
+      <ResultRoad history={game.history} />
       <RaccoonDealer dealing={phase === 'revealing'} />
       <div className="spots" role="radiogroup" aria-label="베팅 대상">
         <Hand title="PLAYER" side="player" cards={result?.playerCards ?? []} shown={shown}
