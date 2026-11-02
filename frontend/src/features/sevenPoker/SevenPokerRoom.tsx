@@ -7,6 +7,7 @@ import {
 } from './flow';
 import type { CardSlot } from './flow';
 import { LINK_TEXT } from './SevenPokerLobby';
+import { SevenPokerVoice } from './SevenPokerVoice';
 import { LOBBY_HREF, useSevenPokerRoom } from './useSevenPoker';
 import type { RoomPhase } from './useSevenPoker';
 
@@ -172,6 +173,8 @@ export function SevenPokerRoom({ roomId }: { roomId: number }) {
         {ACTION_LABELS[action]}{amount > 0 && <small> +{formatChips(amount)}</small>}
       </button>)}
     </div>}
+
+    {running && me && !me.folded && <SevenPokerVoice game={game} />}
 
     <div className="table-actions">
       {game.phase === 'uncertain' ? <button type="button" className="primary" onClick={game.retry}>결과 다시 확인</button>
