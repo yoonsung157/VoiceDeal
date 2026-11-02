@@ -48,8 +48,24 @@ class FakeRecognition implements BrowserRecognition {
   constructor() { FakeRecognition.last = this; }
   start() { this.onstart?.(); } stop = vi.fn(); abort = vi.fn();
 }
+it('놓은 뒤 잠깐 더 듣고 멈추며, 그 사이 취소하면 멈추지 않고 버린다', async () => {
+  vi.useFakeTimers();
+  try {
+    const input = new BrowserSpeechInput(FakeRecognition, 400); await input.start(vi.fn(), vi.fn());
+    const api = FakeRecognition.last;
+    void input.finish().catch(() => {});
+    vi.advanceTimersByTime(399); expect(api.stop).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1); expect(api.stop).toHaveBeenCalledTimes(1);
+
+    const other = new BrowserSpeechInput(FakeRecognition, 400); await other.start(vi.fn(), vi.fn());
+    const canceled = FakeRecognition.last;
+    void other.finish().catch(() => {}); other.cancel();
+    vi.advanceTimersByTime(400);
+    expect(canceled.stop).not.toHaveBeenCalled(); expect(canceled.abort).toHaveBeenCalled();
+  } finally { vi.useRealTimers(); }
+});
 it('실제 인식 후보는 중간 결과를 제외하고 stop 이후 end에서만 반환한다', async () => {
-  const input = new BrowserSpeechInput(FakeRecognition); await input.start(vi.fn(), vi.fn());
+  const input = new BrowserSpeechInput(FakeRecognition, 0); await input.start(vi.fn(), vi.fn());
   const api = FakeRecognition.last;
   expect(api.lang).toBe('ko-KR');
   api.onresult?.({ resultIndex: 0, results: { length: 2, 0: { isFinal: true, length: 1, 0: { transcript: '뱅커' } }, 1: { isFinal: false, length: 1, 0: { transcript: '미확정' } } } });

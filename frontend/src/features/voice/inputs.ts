@@ -82,15 +82,19 @@ export function recognitionConstructor(): RecognitionConstructor | undefined {
   return browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
 }
 
+// 버튼을 놓자마자 멈추면 마지막 말("500", "천")이 잘려서, 놓은 뒤 조금 더 듣고 멈춘다(2026-11-02 실제 마이크 시험).
+export const TAIL_MS = 400;
+
 export class BrowserSpeechInput implements VoiceInput {
   private recognition?: BrowserRecognition;
   private aborted = false;
   private finishing = false;
   private transcript = '';
+  private tail?: ReturnType<typeof setTimeout>;
   private rejectStart?: (error: unknown) => void;
   private resolveFinish?: (result: VoiceResult) => void;
   private rejectFinish?: (error: unknown) => void;
-  constructor(private Constructor = recognitionConstructor()) {}
+  constructor(private Constructor = recognitionConstructor(), private tailMs = TAIL_MS) {}
   start(onRecording: () => void, onError: (error: unknown) => void): Promise<void> {
     return new Promise((resolve, reject) => {
       if (!this.Constructor) { reject(new Error('이 브라우저는 실제 음성인식을 지원하지 않아요. 녹음 시험 모드를 사용해 주세요.')); return; }
@@ -136,11 +140,12 @@ export class BrowserSpeechInput implements VoiceInput {
     this.finishing = true;
     return new Promise((resolve, reject) => {
       this.resolveFinish = resolve; this.rejectFinish = reject;
-      this.recognition!.stop();
+      this.tail = setTimeout(() => { this.tail = undefined; this.recognition?.stop(); }, this.tailMs);
     });
   }
   cancel() {
     this.aborted = true;
+    clearTimeout(this.tail); this.tail = undefined;
     this.rejectStart?.(canceled()); this.rejectFinish?.(canceled());
     if (this.recognition) {
       this.recognition.onstart = null; this.recognition.onresult = null;
