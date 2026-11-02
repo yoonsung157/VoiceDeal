@@ -29,6 +29,7 @@
 ### 목록
 
 - 2026-11-03 08:15 · `C:/Users/yoons/code/VoiceDeal` PC · 바카라 한 화면 배치(끝나면 블랙잭과 함께 배포) · `C:/Users/yoons/vd-worktrees/baccarat-fit` · `codex/baccarat-fit` · `frontend/src/features/baccarat/`, `styles.css` 바카라 부분
+- 2026-11-03 09:30 · `C:/Users/yoons/code/VoiceDeal` PC · 로비 게임 목록 2줄 분류·가로로 넘기기 · `C:/Users/yoons/vd-worktrees/lobby-rows` · `codex/lobby-rows` · `frontend/src/pages/HomePage.tsx`, `styles.css` 로비 부분
 
 ## 사용자 지시 작업 — 최우선
 
@@ -42,6 +43,7 @@
 ### 대기·진행 중
 
 - 2026-11-03 바카라 화면도 한 화면에 들어오게 고친 뒤 블랙잭과 함께 운영 배포 — 진행 중.
+- 2026-11-03 휴대폰에서 로비(메인 화면)가 한 화면에 안 들어오니 게임을 분류해 2줄로 나누고 한 줄에 몇 개씩 놓아 옆으로 드래그해 보게 — 진행 중.
 
 ## 다음에 할 일 — 항상 3개 유지
 
