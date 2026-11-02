@@ -8,8 +8,8 @@
 
 - 브랜치·원격: 기준 브랜치 `main`(GitHub 기본 브랜치, 2026-11-02 확인). 새 작업은 `main`에서 `codex/` 브랜치를 만들어 진행하고 검증 후 `main`에 합친다("커밋 및 브랜치 규칙" 참고). 비공개 GitHub `https://github.com/yoonsung157/VoiceDeal`(origin). **작업 시작 전 항상 `git fetch` 후 `origin/main`과 비교한다**: 두 PC에서 작업하며, 2026-11-02에 한 PC가 오래된 `codex/project-bootstrap`에서 작업해 `main`과 갈라진 적이 있다(진행 기록 참고).
 - 완료: 프로젝트 골격, 로컬 PostgreSQL 18.6(`%USERPROFILE%/.voicedeal/postgresql-18`, `scripts/local-db.ps1`), 승인 DB 스키마 `V1__create_core_schema.sql`과 제약 통합 테스트 12개, 바카라 순수 규칙·정산 엔진(단위 테스트 40개), 바카라 게임 시작 API·칩 트랜잭션(실제 PostgreSQL 통합 테스트 14개), 바카라 화면·버튼 베팅 흐름(Figma Cyber Neon 테마, Vitest 14개 추가), 한국어 음성 명령 해석과 바카라 베팅 연결(Vitest 44개 추가), 메인화면(로비)과 해시 경로(`#/`·`#/baccarat`·`#/voice-lab`), 블랙잭 규칙 확정과 순수 엔진(카드·슈 공용 패키지 `card` 분리, JUnit 80개 추가), 블랙잭 게임 API와 V2 스키마(`V2__add_blackjack.sql`, 통합 테스트 13개), 블랙잭 화면과 버튼 진행(`#/blackjack`, Vitest 10개 추가, 공통 API 호출·저장소는 `frontend/src/shared`), 블랙잭 음성 명령(행동 즉시 실행·시작은 확인, Vitest 42개 추가), 전체 검토 후 수정(요청 조회 대기, 끝난 판 슈 비우기, 쉬는 중 취소 안내 제거, 3시간 방치 블랙잭 판 자동 종료 `V3__blackjack_last_action.sql`), 세븐 포커 규칙·멀티플레이 구조 확정과 순수 엔진(`com.voicedeal.sevenpoker`, JUnit 46개 추가), 세븐 포커 DB 스키마(`V4__add_seven_poker.sql`, 제약 테스트 3개), 세븐 포커 방·판 API와 서버 시간 처리(통합 테스트 13개, 화면 없음), 바카라 테이블 개편(너구리 딜러 SVG·딜러 중앙 배치, 색이 다른 칩을 눌러 베팅 자리로 옮기는 베팅, Vitest 4개 추가), AWS Lightsail 단일 서버 배포(`infra/lightsail`, `scripts/deploy-lightsail.ps1`, 재부팅·자동 되돌리기·백업 복원 시험), 아이디·비밀번호 회원 기능(Spring Security·Spring Session JDBC, `V5__add_user_login.sql`·`V6__create_spring_session.sql`, dev 헤더는 dev 프로필 전용), 세븐 포커 화면과 WebSocket 실시간 알림(`#/seven-poker`·`#/seven-poker/<방 번호>`, `/api/seven-poker/ws`, Vitest 23개·통합 테스트 2개 추가, 2026-11-02).
-- 진행 중: 한국어 PTT 음성 시제품 — 구현·자동 테스트 완료, 실제 마이크 한국어 인식 시험만 남음. 세븐 포커 화면은 `codex/seven-poker-ui`에서 완료·검증, `main` 합치기 대기.
-- 최근 변경(2026-11-02, 세븐 포커 화면): 로비 방 목록·만들기·들어가기, 방 화면(좌석·카드·팟·차례·남은 시간 막대·5초 경고·초이스·행동 버튼·정산), WebSocket "바뀜" 알림 후 HTTP 재조회를 만들었다. 브랜치 `codex/seven-poker-ui`. 운영 서버 배포와 운영 WebSocket 확인은 아직이다.
+- 진행 중: 한국어 PTT 음성 시제품 — 구현·자동 테스트 완료, 실제 마이크 한국어 인식 시험만 남음. 세븐 포커 화면은 완료·검증 후 로컬 `main`에 합침(origin 푸시·운영 배포 전).
+- 최근 변경(2026-11-02, 세븐 포커 화면): 로비 방 목록·만들기·들어가기, 방 화면(좌석·카드·팟·차례·남은 시간 막대·5초 경고·초이스·행동 버튼·정산), WebSocket "바뀜" 알림 후 HTTP 재조회를 만들었다. `codex/seven-poker-ui`에서 만들어 로컬 `main`에 합쳤다. origin 푸시·운영 배포와 운영 WebSocket 확인은 아직이다.
 - 그 전 변경(2026-11-02): 다른 PC의 `codex/project-bootstrap`에서 만든 Lightsail 배포 구성과 회원 기능을 `main` 위로 옮겼다. 게임 API는 로그인 세션으로 사용자를 식별하고, 프론트의 개발용 사용자 만들기는 로그인·가입 화면으로 바뀌었다. 운영 DB를 백업 후 초기화하고 `main`(3d45084)을 배포했다(V1~V6 적용, 사용자 0명).
 - 이전 변경(2026-11-01): 지금까지 작업 전체를 검토하고 작은 문제 4개를 고쳤다. 마지막 행동 뒤 3시간이 지난 블랙잭 판은 다음 상태 조회·새 판 시작·충전 때 보험 거절·남은 손 스탠드로 끝내 평소처럼 정산한다. 세 번째 게임은 세븐 포커 멀티플레이로 정하고 규칙과 멀티플레이 구조를 확정한 뒤 DB·네트워크 없는 순수 엔진(한국식 족보, 초이스·4구~히든 진행, 판돈 비례 베팅, 사이드 팟, 팟마다 수수료 5%)을 만들었다. 이어서 V4 스키마와 방·판 API(방 만들기·앉기·일어나기·시작·초이스·행동, 1초마다 시간 초과·다음 판 처리)를 만들었다. 화면과 WebSocket 알림은 아직 없다(2026-11-01).
 - 디자인 기준: 프론트 색은 Figma `https://www.figma.com/design/XuRns38cZ3eJ1r00q3O6JQ`의 Cyber Neon 테마와 같게 유지한다(구조는 달라도 됨). 색 값은 `frontend/src/app/styles.css` 상단 변수에 있다.
@@ -56,7 +56,7 @@
 
 ### 3. 세븐 포커 음성 명령과 운영 배포 확인
 
-- 상태: 미착수. 화면·WebSocket은 2026-11-02 완료(브랜치 `codex/seven-poker-ui`, 로컬에서 2개 창으로 확인).
+- 상태: 미착수. 화면·WebSocket은 2026-11-02 완료(로컬 `main`, 2개 창으로 확인). origin 푸시 전.
 - 목적: 세븐 포커도 다른 게임처럼 말로 진행하고, 운영 서버에서 여러 사람이 실제로 함께 할 수 있음을 확인한다.
 - 수행 내용: (1) 사용자 요청 시 `main`을 운영에 배포하고 서로 다른 계정 2개로 운영 WebSocket(Caddy 경유 `wss://…/api/seven-poker/ws`)·방 만들기부터 정산까지 확인한다. (2) 방 화면에 PTT 버튼을 붙이고 `features/sevenPoker/voiceCommand.ts`에서 "체크·삥·콜·따당·쿼터·하프·풀·다이", 초이스("첫 번째 버리고 세 번째 공개" 등)를 해석한다. 행동은 서버가 허락한 `myActions`에 있을 때만 바로 보내고, 말하는 동안 판 버전이 바뀌면 적용하지 않는다(블랙잭 `isStale` 방식).
 - 산출물: 음성 해석 모듈과 Vitest, 방 화면 음성 UI, 운영 확인 기록, README, 작성 과정 기록.
