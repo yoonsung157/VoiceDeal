@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { ApiError, UncertainError, call, getBalance, isObject, json, topUp } from './client';
+import { ApiError, CHIPS_CHANGED, UncertainError, call, chipsHeld, getBalance, holdChips, isObject, json, topUp } from './client';
 
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const anything = (b: unknown): b is unknown => isObject(b);
@@ -48,4 +48,16 @@ it('로그인이 필요하면 401 ApiError, 서버 오류는 미확정으로 구
 it('본문 없는 204 응답도 검사 함수로 받아들일 수 있다', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
   await expect(call('/api/auth/logout', { method: 'POST' }, (b): b is undefined => b === undefined)).resolves.toBeUndefined();
+});
+
+it('잔액 갱신 잠금은 모두 풀릴 때 한 번만 다시 읽게 알린다', () => {
+  const changed = vi.fn();
+  vi.stubGlobal('window', new EventTarget());
+  window.addEventListener(CHIPS_CHANGED, changed);
+  const first = holdChips(); const second = holdChips();
+  expect(chipsHeld()).toBe(true);
+  first(); first();
+  expect(chipsHeld()).toBe(true); expect(changed).not.toHaveBeenCalled();
+  second();
+  expect(chipsHeld()).toBe(false); expect(changed).toHaveBeenCalledTimes(1);
 });

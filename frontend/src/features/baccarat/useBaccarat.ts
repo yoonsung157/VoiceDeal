@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, topUp } from '../../shared/api/client';
+import { ApiError, holdChips, topUp } from '../../shared/api/client';
 import { browserStorage } from '../../shared/storage';
 import { useSession } from '../auth/session';
 import { getState, lookupRound, startRound } from './api';
@@ -49,6 +49,9 @@ export function useBaccarat() {
   const latest = useRef({ table, phase, bet });
   latest.current = { table, phase, bet };
 
+  // 카드 공개가 끝날 때까지 상단 잔액 갱신을 미루는 잠금. 공개가 끝나거나 판이 실패하면 푼다.
+  const releaseChips = useRef<(() => void) | null>(null);
+  const releaseHold = () => { releaseChips.current?.(); releaseChips.current = null; };
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
   // 가운데 결과를 보여 주는 동안 결과 기록판에 아직 올리지 않은 승자. 다음 판이 시작되면 바로 올린다.
   const unrecorded = useRef<Side | null>(null);
@@ -58,7 +61,7 @@ export function useBaccarat() {
     unrecorded.current = null;
     setHistory((list) => [...list, winner].slice(-HISTORY_LIMIT));
   }, []);
-  useEffect(() => clearTimers, []);
+  useEffect(() => () => { clearTimers(); releaseHold(); }, []);
 
   const refresh = useCallback(async () => {
     const gen = generation.current;
@@ -73,16 +76,18 @@ export function useBaccarat() {
     setResult(round);
     // 결과 기록판은 카드 공개와 가운데 결과 표시가 끝난 뒤에 바꿔 결과를 미리 알려 주지 않는다.
     unrecorded.current = round.winner;
-    setTable({ balance: round.balanceAfter, lastRoundNo: round.roundNo });
+    const settled = { balance: round.balanceAfter, lastRoundNo: round.roundNo };
     if (latest.current.bet.stake > round.balanceAfter) { betVersion.current++; setBet(clearStake); }
     const steps = revealOrder(round).length;
-    if (!animate) { setRevealed(steps); setPhase('done'); flushRecord(); return; }
+    if (!animate) { setTable(settled); setRevealed(steps); setPhase('done'); flushRecord(); releaseHold(); return; }
+    // 공개 중에는 베팅만 빠진 잔액(지급 전)을 보여 주고, 마지막 카드가 공개될 때 지급을 반영한다.
+    setTable({ ...settled, balance: round.balanceAfter - round.payout });
     setRevealed(0);
     setPhase('revealing');
     for (let i = 1; i <= steps; i++) {
       timers.current.push(window.setTimeout(() => {
         setRevealed(i);
-        if (i === steps) setPhase('done');
+        if (i === steps) { setPhase('done'); setTable(settled); releaseHold(); }
       }, i * REVEAL_MS));
     }
     timers.current.push(window.setTimeout(flushRecord, steps * REVEAL_MS + RESULT_SHOW_MS));
@@ -91,6 +96,7 @@ export function useBaccarat() {
   const load = useCallback(async (id: number) => {
     const gen = ++generation.current;
     setPhase('loading'); setResult(null); setHistory([]); setMessage(''); pending.current = null; unrecorded.current = null;
+    clearTimers(); releaseHold();
     try {
       const recovered = await recoverPending(deps, id);
       if (gen !== generation.current) return;
@@ -116,6 +122,9 @@ export function useBaccarat() {
 
   const run = async (round: PendingRound) => {
     flushRecord();
+    releaseHold();
+    releaseChips.current = holdChips();
+    let revealing = false;
     const gen = generation.current;
     pending.current = round;
     setPhase('starting'); setMessage('');
@@ -123,6 +132,7 @@ export function useBaccarat() {
       const done = await playRound(deps, round, () => { if (gen === generation.current) setPhase('retrying'); });
       if (gen !== generation.current) return;
       pending.current = null;
+      revealing = true;
       show(done, true);
     } catch (error) {
       if (gen !== generation.current) return;
@@ -136,6 +146,8 @@ export function useBaccarat() {
         setPhase('uncertain');
         setMessage('결과를 아직 확인하지 못했어요. 칩이 두 번 빠지지 않으니 같은 요청으로 다시 확인해 주세요.');
       }
+    } finally {
+      if (!revealing) releaseHold();
     }
   };
 

@@ -53,6 +53,24 @@ export async function call<T>(path: string, init: RequestInit, check: (body: unk
   return body;
 }
 
+let chipHolds = 0;
+/** 상단 잔액 갱신을 미루는 중인지. 미루는 동안 받은 갱신 신호는 무시하고, 풀릴 때 한 번 다시 읽는다. */
+export const chipsHeld = () => chipHolds > 0;
+/**
+ * 화면 연출(바카라 카드 공개 등)이 끝날 때까지 상단 잔액이 결과를 미리 보여 주지 않게 갱신을 미룬다.
+ * 돌려준 함수를 부르면 풀린다. 여러 번 불러도 한 번만 풀린다.
+ */
+export function holdChips(): () => void {
+  chipHolds++;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    chipHolds--;
+    if (!chipHolds && typeof window !== 'undefined') window.dispatchEvent(new Event(CHIPS_CHANGED));
+  };
+}
+
 /** 서버 응답을 받은 뒤 잔액이 바뀌었을 수 있음을 알리는 window 이벤트 이름. */
 export const CHIPS_CHANGED = 'voicedeal:chips-changed';
 const BALANCE_PATH = '/api/chips/balance';
