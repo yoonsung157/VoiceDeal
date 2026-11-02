@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 10:55 · `C:/Users/yoons/code/VoiceDeal` PC · 카드 뒷면 너구리 갈색 · `C:/Users/yoons/vd-worktrees/card-back-brown` · `codex/card-back-brown` · `styles.css` `.card.back`
 
 ## 사용자 지시 작업 — 최우선
 
