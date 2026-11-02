@@ -28,8 +28,7 @@
 
 ### 목록
 
-
-- 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 게임 도움말·슬롯 운영 배포(사용자 지시, V10 포함) · **배포 중** · 폴더 `C:/Users/yoons/vd-worktrees/deploy-help` · 브랜치 `codex/deploy-help` · `PROJECT.md` 배포 기록만
+- 없음
 
 ## 사용자 지시 작업 — 최우선
 
@@ -544,7 +543,7 @@ VoiceDeal/
 
 - 사용자 지시로 슬롯을 만들었다. 사용자가 3×3·5줄, 환수율 약 96%, 너구리 와일드(프리 스핀 없음), 음성 명령 포함을 정했고 배당표·32칸 릴·변경안을 승인했다("슬롯 규칙"). 처음에는 오래된 로컬 `main`(로그인 전) 위에서 만들었다가, 푸시하려고 보니 `origin/main`이 로그인·관리자·운영 배포 등으로 크게 앞서 있었다. 그래서 `origin/main`에서 `codex/slot-game`을 새로 만들어 슬롯 커밋만 옮기고 로그인 세션·새 API 호출 방식·상단 잔액 갱신 미루기(`holdChips`)에 맞췄다. 마이그레이션 번호는 V5에서 V10으로 바꿨고, 관리자 게임 기록 필터에 슬롯을 더했다. 백엔드 `test-env` 후 `mvnw verify` 300개 통과, 프론트 Vitest 285개 통과·빌드 성공, 브라우저(별도 스키마 `vd_slot_check`의 dev 백엔드)에서 가입 → 스핀·정산·음성 스핀과 상단 잔액을 확인했다. 운영 배포는 하지 않았다.
 - `C:/Users/yoons/code/VoiceDeal` PC의 로컬 개발 DB 정리(2026-11-02, 사용자 승인): 슬롯 첫 시험 때 옛 번호의 슬롯 마이그레이션이 `voicedeal` DB 기본 스키마에 `5 add slot`으로 적용돼, 지금 `main`(V5 회원 로그인)으로는 Flyway 검증이 실패하는 상태였다. 사용자 승인을 받아 `pg_dump`로 DB 전체(기본 스키마와 시험용 `vd_slot_check`·`vd_local_check` 스키마 포함)를 `%USERPROFILE%/.voicedeal/backups/voicedeal-before-rebuild-20261102-1925.dump`에 백업했다. 그 뒤 관리 계정으로 `DROP DATABASE voicedeal; CREATE DATABASE voicedeal OWNER voicedeal;`를 실행했다. 이어서 `main` 백엔드(dev)를 띄워 V1~V10 적용과 `/api/health` UP을 확인했다. 이전 시험 사용자와 기록은 새 DB에 없다(필요하면 백업에서 `pg_restore`).
-- 사용자 지시로 게임 도움말(`main` 8df5008)을 운영에 배포하려 했으나, 이 PC(`C:/Users/yoons/code/VoiceDeal`)에는 `.env.deploy`와 Lightsail SSH 키가 없어 배포 스크립트가 서버에 연결하기 전에 멈췄다(서버 잠금·업로드 없음, 운영 변화 없음). 운영 배포는 설정이 있는 PC에서 최신 `main`으로 `scripts/deploy-lightsail.ps1 deploy`를 실행해야 한다.
+- 사용자 지시로 `main` 1deb6af(게임 3개 도움말 팝업과 슬롯 포함)를 운영에 배포했다. 처음에는 이 PC에 `.env.deploy`·SSH 키가 없어 멈췄고, 사용자가 준 키를 `%USERPROFILE%/.ssh`에 두고(본인만 읽기) `.env.deploy`를 만들었다. 슬롯 세션이 그사이 main에 합쳐 V10 마이그레이션이 함께 나가므로 사용자 확인을 받고 먼저 서버 백업(`/var/backups/voicedeal/voicedeal-20261102T102634Z.dump`)을 떴다. 한 번은 다른 세션의 문서 커밋으로 origin/main이 앞서 안전장치가 멈췄고(정상 동작), 최신으로 맞춰 다시 배포했다. 프론트 Vitest 285개 통과·빌드, 백엔드 package 통과, 서버 health UP·공개 health OK, 운영 Flyway V10 성공, 운영 번들에 세 게임 도움말과 `#/slot` 포함 확인. 배포 스크립트 안전장치(origin/main 불일치 차단·서버 잠금)가 실제 배포에서 동작함도 확인했다.
 - 사용자 지시로 게임 3개(바카라·블랙잭·세븐 포커) 도움말 팝업을 만들었다(`codex/game-help`, 세션 전용 작업 폴더 `C:/Users/yoons/vd-worktrees/game-help`). 사용자 결정: 테이블 안 팝업. 바카라·블랙잭 테이블과 세븐 포커 방 목록·방 화면의 제목 옆 "? 도움말" 버튼으로 연다. 처음에는 오래된 로컬 `main`(origin보다 65커밋 뒤)에서 만들어 푸시가 거절되었고, 사용자 지시로 최신 `origin/main` 위에서 다시 맞췄다(옛 커밋은 로컬 `codex/game-help-old`에 남김). 빌드·Vitest 257개 통과, 로컬(5173→8081 `vd_local_check`)에서 세 게임 팝업과 375px 넘침 없음 확인. 운영 배포는 하지 않았다.
 - 사용자 지시로 PROJECT.md·README를 현재 상태와 맞췄다(`codex/md-review`). 현재 상황 요약에서 지금과 다른 줄(관리자 "최근 변경"·세븐 포커 화면 "운영 배포 아직" 등)을 구현 상태·최근 변경·확인 남음으로 정리하고, 확정 사항(플레이 방식·관리자)·게임 구현 순서(세븐 포커)·WebSocket 도입·DB 설계 이후 마이그레이션 V2~V9·실제 폴더 구조를 반영했다. 커밋 규칙의 "main에 직접 커밋하지 않는다"·"푸시는 사용자 요청 시에만"이 세션 등록 줄 푸시·worktree에서 main에 합치는 방식과 어긋나던 것을, 합치기·세션 줄 푸시는 묻지 않고 운영 배포만 요청 시에 하도록 정리했다. README는 소개(개발용 사용자 식별→로그인)·없는 절 참조·Flyway V1만 언급·메시지 삭제 API 누락·Java 21 지정·마이그레이션 배포 전 백업을 고쳤다.
 
