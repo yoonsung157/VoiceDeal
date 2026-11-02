@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 10:40 · `C:/Users/yoons/code/VoiceDeal` PC · 카드 뒷면 너구리 무늬 · `C:/Users/yoons/vd-worktrees/card-back` · `codex/card-back` · `styles.css` 카드 뒷면(`.card.back`)
 - 2026-11-03 08:40 · `C:/Users/yoons/code/VoiceDeal` PC · 세븐 포커 방 목록 가로 배치 운영 배포 — 배포 중 · 기본 클론 `main` · 마이그레이션 없음(프론트만)
 
 ## 사용자 지시 작업 — 최우선
@@ -41,6 +42,7 @@
 
 ### 대기·진행 중
 
+- 2026-11-03 카드 뒷면이 그냥 검정이니 너구리를 넣어 꾸미기 — 진행 중.
 
 ## 다음에 할 일 — 항상 3개 유지
 
