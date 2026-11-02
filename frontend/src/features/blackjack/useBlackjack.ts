@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, topUp } from '../../shared/api/client';
+import { ApiError, holdChips, topUp } from '../../shared/api/client';
 import { useSession } from '../auth/session';
 import { act, getState, startRound } from './api';
 import type { Action, RoundView } from './api';
+import { DEALER_DRAW_MS, dealerShownFrom } from './dealer';
 import { addStake, isNewer, sendSame, stakeBlock } from './flow';
 import type { SendDeps } from './flow';
 import { ACTION_LABELS, isStale } from './voiceCommand';
@@ -39,13 +40,35 @@ export function useBlackjack() {
   // 금액 선택이 바뀔 때마다 올린다. 말하는 동안 마우스로 바꾼 금액을 늦게 온 음성 결과가 덮어쓰지 않게 한다.
   const stakeVersion = useRef(0);
   current.current = round;
+  // 지금 보이는 딜러 카드 수. 서버가 한꺼번에 준 딜러 카드를 DEALER_DRAW_MS 간격으로 한 장씩 늘린다.
+  const [dealerShown, setDealerShown] = useState(0);
+  const timers = useRef<number[]>([]);
+  // 요청부터 딜러 카드 공개가 끝날 때까지 상단 잔액 갱신을 미루는 잠금.
+  const releaseChips = useRef<(() => void) | null>(null);
+  const releaseHold = () => { releaseChips.current?.(); releaseChips.current = null; };
+  const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
+  useEffect(() => () => { clearTimers(); releaseHold(); }, []);
 
-  /** 지금 보여 주는 판보다 새 상태만 반영한다. */
-  const apply = useCallback((view: RoundView) => {
-    if (!isNewer(current.current, view)) return;
+  /** 지금 보여 주는 판보다 새 상태만 반영한다. animate면 늘어난 딜러 카드를 한 장씩 공개한다. */
+  const apply = useCallback((view: RoundView, animate = false) => {
+    const previous = current.current;
+    if (!isNewer(previous, view)) return;
     current.current = view;
     setRound(view);
-    setTable({ balance: view.balanceAfter, lastRoundNo: view.roundNo });
+    clearTimers();
+    const settled = { balance: view.balanceAfter, lastRoundNo: view.roundNo };
+    const total = view.dealerCards.length;
+    const from = animate ? dealerShownFrom(previous, view) : total;
+    setDealerShown(from);
+    if (from >= total) { setTable(settled); releaseHold(); return; }
+    // 공개 중에는 지급 전 잔액을 보여 주어 결과가 미리 드러나지 않게 한다.
+    setTable({ ...settled, balance: view.balanceAfter - (view.totalPayout ?? 0) });
+    for (let shown = from + 1; shown <= total; shown++) {
+      timers.current.push(window.setTimeout(() => {
+        setDealerShown(shown);
+        if (shown === total) { setTable(settled); releaseHold(); }
+      }, (shown - from) * DEALER_DRAW_MS));
+    }
   }, []);
 
   const refresh = useCallback(async () => {
@@ -59,6 +82,7 @@ export function useBlackjack() {
   const load = useCallback(async () => {
     const gen = ++generation.current;
     current.current = null;
+    clearTimers(); releaseHold();
     setPhase('loading'); setRound(null); setMessage(''); pending.current = null;
     try {
       await refresh();
@@ -85,14 +109,19 @@ export function useBlackjack() {
   const send = async (run: (signal: AbortSignal) => Promise<RoundView>) => {
     const gen = generation.current;
     pending.current = run;
+    releaseHold();
+    releaseChips.current = holdChips();
     setPhase('sending'); setMessage('');
     try {
       const view = await sendSame(deps, run, () => { if (gen === generation.current) setPhase('retrying'); });
       if (gen !== generation.current) return;
       pending.current = null;
-      apply(view);
+      apply(view, true);
+      // 늦게 온 응답처럼 반영하지 않은 경우에도 잠금을 남기지 않는다.
+      if (current.current !== view) releaseHold();
       setPhase('ready');
     } catch (error) {
+      releaseHold();
       if (gen !== generation.current) return;
       if (error instanceof ApiError) {
         pending.current = null;
@@ -107,7 +136,8 @@ export function useBlackjack() {
     }
   };
 
-  const busy = BUSY.includes(phase) || phase === 'uncertain' || phase === 'offline';
+  const dealing = Boolean(round && dealerShown < round.dealerCards.length);
+  const busy = BUSY.includes(phase) || phase === 'uncertain' || phase === 'offline' || dealing;
   const inRound = Boolean(round && round.phase !== 'SETTLED');
   const canBet = !busy && !inRound && Boolean(table);
   const blocked = table ? stakeBlock(stake, table.balance) : '서버 상태를 불러오는 중이에요.';
@@ -174,7 +204,7 @@ export function useBlackjack() {
   };
 
   return {
-    table, round, stake, phase, message, busy, inRound, canBet, blocked,
+    table, round, stake, phase, message, busy, inRound, dealerShown, dealing, canBet, blocked,
     add: (amount: number) => canBet && table && changeStake((s) => addStake(s, amount, table.balance)),
     reset: () => canBet && changeStake(() => 0),
     start, play, retry, charge, voiceTicket, applyVoice, confirmVoiceStart,

@@ -1,7 +1,9 @@
 import type { Card } from '../../shared/api/client';
 import { cardFace, formatChips } from '../../shared/cards';
+import { RaccoonDealer } from '../../shared/ui/RaccoonDealer';
 import type { Action, Hand, HandOutcome, RoundView } from './api';
 import { BlackjackVoice } from './BlackjackVoice';
+import { cardsTotal } from './dealer';
 import { actionCost } from './flow';
 import { useBlackjack } from './useBlackjack';
 import type { TablePhase } from './useBlackjack';
@@ -30,13 +32,16 @@ function Cards({ cards, hidden = 0, label }: { cards: Card[]; hidden?: number; l
 
 const handTotal = (hand: Hand) => hand.blackjack ? '블랙잭' : hand.bust ? `${hand.total} 버스트` : `${hand.soft ? '소프트 ' : ''}${hand.total}`;
 
-function PlayerHand({ hand, index, count, active }: { hand: Hand; index: number; count: number; active: boolean }) {
+// 딜러 카드를 공개하는 동안에는 결과를 숨긴다(outcome을 null로 넘김).
+function PlayerHand({ hand, index, count, active, outcome }: {
+  hand: Hand; index: number; count: number; active: boolean; outcome: HandOutcome | null;
+}) {
   const title = count > 1 ? `HAND ${index + 1}` : 'PLAYER';
-  return <div className={`hand hand-player bj-hand${active ? ' active' : ''}${hand.outcome ? ` bj-${hand.outcome.toLowerCase()}` : ''}`}>
+  return <div className={`hand hand-player bj-hand${active ? ' active' : ''}${outcome ? ` bj-${outcome.toLowerCase()}` : ''}`}>
     <p className="hand-title">{title} <b>· {handTotal(hand)}</b>{active && <span className="turn-tag">차례</span>}</p>
     <Cards cards={hand.cards} label={`${title} 카드`} />
     <p className="bj-stake">{formatChips(hand.stake * (hand.doubled ? 2 : 1))}칩{hand.doubled && ' · 더블'}</p>
-    {hand.outcome && <p className="bj-result">{OUTCOME[hand.outcome]}{hand.payout ? ` · ${formatChips(hand.payout)}칩 지급` : ''}</p>}
+    {outcome && <p className="bj-result">{OUTCOME[outcome]}{hand.payout ? ` · ${formatChips(hand.payout)}칩 지급` : ''}</p>}
   </div>;
 }
 
@@ -56,7 +61,11 @@ export function BlackjackTable() {
   const game = useBlackjack();
   const { table, round, phase } = game;
   const allowed = (action: Action) => Boolean(round?.allowedActions.includes(action)) && !game.busy;
-  const status = STATUS[phase] ?? (game.inRound ? '행동을 골라 주세요' : game.blocked ?? '카드를 받을 수 있어요');
+  const status = STATUS[phase] ?? (game.dealing ? '딜러가 카드를 뽑는 중' : game.inRound ? '행동을 골라 주세요' : game.blocked ?? '카드를 받을 수 있어요');
+  // 딜러 카드는 공개된 장수만큼만 보이고, 아직 안 뒤집은 홀 카드는 뒷면으로 둔다.
+  const dealerCards = round?.dealerCards.slice(0, game.dealerShown) ?? [];
+  const dealerTotal = round && (game.dealing ? cardsTotal(dealerCards) : round.dealerTotal);
+  const settled = round?.phase === 'SETTLED' && !game.dealing;
 
   return <section className="blackjack" aria-labelledby="blackjack-title">
     <div className="table-hud">
@@ -73,21 +82,22 @@ export function BlackjackTable() {
       </div>
     </div>
 
-    <div className="bj-table">
+    <div className="felt bj-table">
+      <RaccoonDealer dealing={game.dealing} />
       <div className="hand hand-banker bj-dealer">
-        <p className="hand-title">DEALER{round && <b> · {round.holeHidden ? `보이는 카드 ${round.dealerTotal}` : round.dealerTotal}</b>}</p>
-        {round ? <Cards cards={round.dealerCards} hidden={round.holeHidden ? 1 : 0} label="딜러 카드" />
+        <p className="hand-title">DEALER{round && <b> · {round.holeHidden || dealerCards.length < 2 ? `보이는 카드 ${dealerTotal}` : dealerTotal}</b>}</p>
+        {round ? <Cards cards={dealerCards} hidden={round.holeHidden || dealerCards.length < 2 ? 1 : 0} label="딜러 카드" />
           : <div className="hand-cards"><div className="card back empty" aria-hidden="true" /><div className="card back empty" aria-hidden="true" /></div>}
       </div>
       <div className="hands">
         {round ? round.hands.map((hand, i) => <PlayerHand key={i} hand={hand} index={i} count={round.hands.length}
-          active={round.phase === 'PLAYER_TURN' && round.activeHand === i} />)
+          active={round.phase === 'PLAYER_TURN' && round.activeHand === i} outcome={game.dealing ? null : hand.outcome} />)
           : <div className="hand hand-player"><p className="hand-title">PLAYER</p>
             <div className="hand-cards"><div className="card back empty" aria-hidden="true" /><div className="card back empty" aria-hidden="true" /></div></div>}
       </div>
     </div>
 
-    {round?.phase === 'SETTLED' && <Settlement round={round} />}
+    {settled && round && <Settlement round={round} />}
 
     {round?.phase === 'INSURANCE' && <div className="bj-insurance" role="group" aria-label="보험">
       <p>딜러 업카드가 A예요. 보험을 들면 {formatChips(actionCost(round, 'INSURE'))}칩이 빠지고, 딜러가 블랙잭이면 2:1로 받아요.</p>
