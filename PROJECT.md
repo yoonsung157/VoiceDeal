@@ -509,7 +509,7 @@ VoiceDeal/
 - `main`으로 옮기며 바꾼 점: 마이그레이션 번호를 V5(로그인 컬럼)·V6(세션 테이블)로 바꾸고, V5는 기존 개발용 사용자를 `dev_<id>` 아이디와 로그인 불가 표식으로 채운다. `CurrentUserProvider`의 두 임시 구현을 로그인 세션 구현 하나로 바꾸고, dev 프로필에서만 `X-Dev-User-Id` 헤더를 로그인으로 인정한다(세션 쿠키 없는 요청만 CSRF 검사 제외). `skeleton` 프로필은 유지했다. 프론트는 `DevUserGate`·저장된 dev 사용자 ID를 없애고 로그인 세션을 쓴다.
 - 검증: 백엔드 259개 통과(TEST_DB_URL 설정, 건너뜀 0), DB 없이 253개 중 79개 건너뜀·통과. 프론트 타입 검사·빌드·Vitest 157개 통과. 테스트 DB의 임시 스키마로 띄운 로컬 서버에서 로그아웃 상태의 게임 화면 잠금, 가입, 바카라 뱅커 100칩 승리(10,000→10,095), 블랙잭 100칩 한 판, 로비 잔액 반영, 로그아웃을 브라우저로 확인하고 스키마를 지웠다.
 - 운영 DB는 옛 브랜치의 V2·V3 기록이 `main`과 달라 초기화했다: `voicedeal-backup`으로 덤프(서버 `/var/backups/voicedeal/before-main-reset-20261102.dump`, 7일 자동 삭제 대상 아님, 사용자 1명 포함) → 서비스 중지 → DB 삭제·재생성 → `main` 배포. 배포 후 V1~V6 적용·사용자 0명, 익명 `/api/me`·`/api/baccarat/state` 401, 운영에서 `X-Dev-User-Id` 헤더 무시(401), CSRF 없는 가입·개발용 사용자 API 403, 로그인 화면 표시를 확인했다. 운영에서의 가입·게임은 사용자가 확인한다.
-- `codex/deploy-and-login`을 `main`에 fast-forward로 합쳐 푸시하고 작업 브랜치를 지웠다. 옛 `codex/project-bootstrap`(로컬·origin)은 사용자 확인 후 지운다.
+- `codex/deploy-and-login`을 `main`에 fast-forward로 합쳐 푸시하고 작업 브랜치를 지웠다. 옛 `codex/project-bootstrap`(마지막 커밋 ff9172e)은 사용자 확인 후 로컬·origin에서 지웠다. 남은 브랜치는 `main`뿐이다.
 
 ### 2026-11-01
 
