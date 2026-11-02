@@ -296,7 +296,24 @@ a.button.primary { background: linear-gradient(135deg, var(--cyan), var(--cyan-2
 .wallet .label { margin: 0; }
 
 .lobby-section h2 { margin: 4px 0 20px; }
-.game-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+/* 게임은 분류별로 한 줄씩. 넓은 화면은 세 칸이 다 보이고, 좁으면 옆 카드가 살짝 보이게 두고 옆으로 넘긴다. */
+.game-group + .game-group { margin-top: 20px; }
+.game-group-title { margin: 0 0 10px; font-size: 1rem; color: var(--text-soft); }
+.game-group-title span { margin-left: 6px; font-size: .7rem; letter-spacing: .12em; color: var(--text-muted); }
+.game-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(260px, 1fr); gap: 16px; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scroll-padding-inline: 2px; padding: 4px 2px 10px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.game-row > .game-card { scroll-snap-align: start; }
+.game-row.dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+@media (max-width: 720px) {
+  /* 줄은 패널 가장자리까지 닿게 늘리고, 카드는 설명 2줄·배당 1줄로 줄여 두 줄이 한 화면에 들어오게 한다. */
+  .game-row { grid-auto-columns: 72%; gap: 12px; margin-inline: -24px; padding-inline: 24px; scroll-padding-inline: 24px; }
+  .game-group-title span { display: none; }
+  .game-card { padding: 14px 16px; }
+  .game-card h3 { font-size: 1.2rem; }
+  .game-card p { font-size: .85rem; line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .game-card .game-meta { padding-top: 8px; font-size: .75rem; -webkit-line-clamp: 1; }
+  .game-cta { margin-top: 4px; }
+}
 .game-card { display: flex; flex-direction: column; gap: 4px; padding: 20px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--panel); color: var(--text); text-decoration: none; transition: border-color .2s, box-shadow .2s, transform .2s; }
 .game-card h3 { margin: 0; font-size: 1.4rem; }
 .game-card p { margin: 0; color: var(--text-secondary); }

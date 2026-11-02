@@ -10,6 +10,34 @@ const GAMES = [
   { key: 'sicbo', name: '다이사이', en: 'SIC BO', desc: '주사위 3개의 눈과 합계를 맞혀요. 대·소·합계·트리플 등 여러 자리에 함께 걸 수 있어요.', meta: '대/소 1:1 · 특정 트리플 180:1 · “대 천 걸고 굴려”', href: ROUTE_HREF['sic-bo'] },
 ];
 
+/** 로비에서 한 줄씩 보여 줄 분류. 한 줄이 화면보다 길면 옆으로 넘겨 본다. */
+const GROUPS = [
+  { key: 'card', title: '카드 게임', en: 'CARD', games: ['baccarat', 'blackjack', 'poker'] },
+  { key: 'table', title: '머신·테이블 게임', en: 'MACHINE & TABLE', games: ['slot', 'roulette', 'sicbo'] },
+];
+
+/** 마우스로도 줄을 잡아 끌어 넘길 수 있게 한다(터치는 브라우저 기본 스크롤). 끌었으면 카드 클릭을 막는다. */
+function dragScroll(row: HTMLDivElement | null) {
+  if (!row || row.dataset.drag) return;
+  row.dataset.drag = 'on';
+  let startX = 0, startLeft = 0, moved = false, down = false;
+  row.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    down = true; moved = false; startX = event.clientX; startLeft = row.scrollLeft;
+  });
+  row.addEventListener('pointermove', (event) => {
+    if (!down) return;
+    const dx = event.clientX - startX;
+    if (!moved && Math.abs(dx) > 5) { moved = true; row.classList.add('dragging'); row.setPointerCapture(event.pointerId); }
+    if (moved) row.scrollLeft = startLeft - dx;
+  });
+  const end = () => { down = false; row.classList.remove('dragging'); };
+  row.addEventListener('pointerup', end);
+  row.addEventListener('pointercancel', end);
+  row.addEventListener('click', (event) => { if (moved) { event.preventDefault(); event.stopPropagation(); moved = false; } }, true);
+  row.addEventListener('dragstart', (event) => event.preventDefault());
+}
+
 const STEPS = [
   { title: '누르고 말하기', text: '버튼을 누른 채로 “뱅커에 오백 칩”처럼 말하고 손을 떼요.' },
   { title: '선택 확인', text: '알아들은 대상과 금액이 베팅 선택에 바로 표시돼요. 칩은 아직 그대로예요.' },
@@ -24,20 +52,23 @@ export function HomePage({ account }: { account?: ReactNode }) {
     <section className="lobby-section" aria-labelledby="games-title">
       <p className="eyebrow">GAMES</p>
       <h2 id="games-title">게임 고르기</h2>
-      <div className="game-grid">
-        {GAMES.map((game) => {
-          const body = <>
-            <p className="game-en">{game.en}</p>
-            <h3>{game.name}</h3>
-            <p>{game.desc}</p>
-            <p className="game-meta">{game.meta}</p>
-            {game.href && <span className="game-cta">플레이 →</span>}
-          </>;
-          return game.href
-            ? <a key={game.key} className={`game-card game-${game.key}`} href={game.href}>{body}</a>
-            : <div key={game.key} className={`game-card game-${game.key} soon`} aria-disabled="true">{body}</div>;
-        })}
-      </div>
+      {GROUPS.map((group) => <div key={group.key} className="game-group" role="group" aria-labelledby={`games-${group.key}`}>
+        <h3 className="game-group-title" id={`games-${group.key}`}>{group.title} <span>{group.en} · {group.games.length}</span></h3>
+        <div className="game-row" ref={dragScroll}>
+          {GAMES.filter((game) => group.games.includes(game.key)).map((game) => {
+            const body = <>
+              <p className="game-en">{game.en}</p>
+              <h3>{game.name}</h3>
+              <p>{game.desc}</p>
+              <p className="game-meta">{game.meta}</p>
+              {game.href && <span className="game-cta">플레이 →</span>}
+            </>;
+            return game.href
+              ? <a key={game.key} className={`game-card game-${game.key}`} href={game.href}>{body}</a>
+              : <div key={game.key} className={`game-card game-${game.key} soon`} aria-disabled="true">{body}</div>;
+          })}
+        </div>
+      </div>)}
     </section>
 
     <section className="lobby-section" aria-labelledby="voice-how-title">
