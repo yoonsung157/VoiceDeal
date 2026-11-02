@@ -1,6 +1,6 @@
 # VoiceDeal
 
-한국어 음성과 버튼으로 즐기는 가상 칩 카지노 웹 프로젝트. 현재 바카라(버튼·한국어 음성 베팅)와 블랙잭(버튼·한국어 음성 진행) 화면, 각 게임의 규칙·정산 엔진과 칩 트랜잭션 API(개발용 사용자 식별), 세븐 포커 멀티플레이(방 목록·방 화면·WebSocket 실시간 알림·한국어 음성 행동과 초이스)가 구현되어 있습니다. 화면 색은 Figma Cyber Neon 테마를 따릅니다.
+한국어 음성과 버튼으로 즐기는 가상 칩 카지노 웹 프로젝트. 바카라·블랙잭(싱글)과 세븐 포커 멀티플레이(방 목록·방 화면·WebSocket 실시간 알림), 세 게임의 한국어 음성 명령, 서버 규칙·정산 엔진과 칩 트랜잭션, 아이디·비밀번호 회원 기능, 관리자 페이지와 메시지·칩 보내기, 회원 메시지함이 구현되어 운영 중입니다(https://13-54-18-102.sslip.io). 화면 색은 Figma Cyber Neon 테마를 따릅니다.
 
 설계, 작업 규칙, 다음 작업 3개는 [PROJECT.md](PROJECT.md)를 먼저 읽습니다.
 
@@ -20,7 +20,7 @@ npm ci
 npm run dev
 ```
 
-http://127.0.0.1:5173 에서 확인합니다. 개발 서버는 `/api` 요청과 WebSocket(`/api/seven-poker/ws`)을 127.0.0.1:8080으로 전달합니다(환경변수 `VOICEDEAL_API_TARGET`으로 바꿀 수 있음). 게임 화면(`#/baccarat`, `#/blackjack`, `#/seven-poker`, `#/seven-poker/<방 번호>`)을 쓰려면 백엔드를 dev 프로필 8080으로 실행합니다(아래 "개발용 게임 API"). 배포 시 같은 출처의 `/api` 라우팅은 별도 구성해야 합니다.
+http://127.0.0.1:5173 에서 확인합니다. 개발 서버는 `/api` 요청과 WebSocket(`/api/seven-poker/ws`)을 127.0.0.1:8080으로 전달합니다(환경변수 `VOICEDEAL_API_TARGET`으로 바꿀 수 있음). 게임 화면(`#/baccarat`, `#/blackjack`, `#/seven-poker`, `#/seven-poker/<방 번호>`)을 쓰려면 DB를 쓰는 백엔드를 8080으로 띄우고(아래 "백엔드 — PostgreSQL 연결") 화면에서 가입·로그인합니다. 운영에서는 Caddy가 같은 출처의 `/api`를 백엔드로 넘깁니다.
 
 로그인하면 상단 머리글(화면 위에 고정)의 오른쪽에 메시지함(✉, 안 읽은 수 배지)과 보유 칩이 보입니다. 게임 요청이 끝나거나 화면을 옮기거나 창으로 돌아올 때 `/api/chips/balance`를 다시 읽습니다. 닉네임을 누르면 마이페이지(`#/my`)로 가서 닉네임·비밀번호 변경, 로그아웃, 탈퇴를 합니다. 로비에는 로그인하지 않았을 때만 로그인·가입 영역이 나옵니다.
 
@@ -74,7 +74,7 @@ cd backend
 ./mvnw.cmd spring-boot:run
 ```
 
-기본 프로필은 DB 연결을 요구합니다. `/actuator/health`는 DB를 포함한 상태 확인에 사용합니다. 실행 시 Flyway가 `V1__create_core_schema.sql`을 적용합니다. 원격 배포에서는 바인딩 주소를 `SERVER_ADDRESS` 등으로 별도 설정하고 인증·HTTPS를 구성해야 합니다.
+기본 프로필은 DB 연결을 요구합니다. `/actuator/health`는 DB를 포함한 상태 확인에 사용합니다. 실행 시 Flyway가 `backend/src/main/resources/db/migration`의 V1~V9를 차례로 적용합니다. 원격 배포에서는 바인딩 주소를 `SERVER_ADDRESS` 등으로 별도 설정하고 인증·HTTPS를 구성해야 합니다.
 
 ## 로그인·회원과 게임 API
 
@@ -90,6 +90,7 @@ cd backend
 | `GET /api/messages?page=` | 내 메시지함(최근 20개씩, `items[].{id,title,body,chips,createdAt,read,claimed}`, `unread`, `unclaimed`) |
 | `POST /api/messages/{id}/read` | 읽음 처리(204). 다른 회원의 메시지는 404 |
 | `POST /api/messages/{id}/claim` `{requestId}` | 붙은 칩 받기(`MESSAGE_GIFT` 거래). 같은 requestId 재전송은 같은 결과, 이미 받았으면 409 `ALREADY_CLAIMED`, 게임 중·포커 착석 중이면 409 `GAME_IN_PROGRESS` |
+| `POST /api/messages/delete` `{scope}` | `READ`는 읽은 메시지, `ALL`은 전부를 내 목록에서 지운다(`deleted`·`kept` 반환). 받지 않은 칩이 붙은 메시지는 남긴다. 관리자 발송 기록과 칩 거래 연결은 그대로(V9 `deleted_at`) |
 
 `dev` 프로필에서는 테스트 편의를 위해 `X-Dev-User-Id` 헤더도 그 사용자로 로그인한 것으로 인정하고, `POST /api/dev/users` `{nickname}`로 로그인할 수 없는 개발용 사용자를 만들 수 있습니다(세션 쿠키 없는 요청은 CSRF 검사 제외). 인증이 아니므로 운영에서 `dev` 프로필을 켜지 않습니다. 기본 프로필에서는 이 헤더와 API를 무시합니다.
 
@@ -163,6 +164,8 @@ cd backend
 ./mvnw.cmd verify
 ```
 
+`JAVA_HOME`이 Java 21이 아니면 `release version 21 not supported`로 실패합니다. 기본 클론의 `.tools/jdk21/jdk-21*`을 지정합니다(git worktree에서도 기본 클론의 경로를 씁니다).
+
 백엔드 컨텍스트 테스트는 `skeleton` 프로필을 사용하므로 실제 PostgreSQL 통합 테스트가 아닙니다. 실제 연결 검증은 `local-db.ps1 verify`와 기본 프로필 실행 후 `/actuator/health`, Flyway 로그·이력 테이블을 확인합니다.
 
 ### DB 스키마·제약 통합 테스트
@@ -219,4 +222,4 @@ VOICEDEAL_DOMAIN=
 - 안전장치(여러 세션이 동시에 작업하므로): `deploy`는 빌드 전에 `git fetch`로 확인해 ① 커밋 안 된 변경(추적 파일 전체, `frontend`·`backend`·`infra`·`scripts` 아래 새 파일)이 있거나 ② 현재 커밋이 `origin/main`과 다르면 멈춥니다. `deploy`·`rollback`은 서버의 `/run/lock/voicedeal-deploy` 잠금을 잡고 끝나면(실패해도) 풉니다. 다른 배포가 진행 중이면 누가·언제 잡았는지 보여 주고 멈춥니다. 중단된 배포로 잠금이 남으면 `./scripts/deploy-lightsail.ps1 unlock`으로 풉니다(서버를 재부팅해도 풀립니다).
 - git worktree에서 실행하면 `.env.deploy`와 `.tools/jdk21`은 원래 클론에서 찾습니다. 새 worktree에는 `node_modules`가 없으므로 먼저 `npm --prefix frontend ci`를 실행합니다.
 
-DB 덤프는 매일 03:00(KST) `/var/backups/voicedeal`에 7일치 보관합니다. 같은 디스크에 있으므로 서버 자체 장애에는 대비하지 못합니다.
+DB 덤프는 매일 03:00(KST) `/var/backups/voicedeal`에 7일치 보관합니다. 같은 디스크에 있으므로 서버 자체 장애에는 대비하지 못합니다. 새 DB 마이그레이션이 든 배포 전에는 서버에서 `sudo /usr/local/bin/voicedeal-backup`으로 한 번 더 백업합니다(완료 줄에 파일 경로가 나옵니다).
