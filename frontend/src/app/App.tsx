@@ -8,6 +8,7 @@ import { useAuth } from '../features/auth/useAuth';
 import { BaccaratPage } from '../pages/BaccaratPage';
 import { BlackjackPage } from '../pages/BlackjackPage';
 import { HomePage } from '../pages/HomePage';
+import { SevenPokerPage } from '../pages/SevenPokerPage';
 import { VoiceLabPage } from '../pages/VoiceLabPage';
 import { ROUTE_HREF, useRoute } from './routes';
 
@@ -36,7 +37,7 @@ export function App() {
     : route === 'home' ? <HomePage userId={me?.id ?? null}
       account={session ? <AccountPanel key={session.me.id} me={session.me} onChange={signedIn} onSignedOut={signedOut} /> : gate} />
     : !session ? <><a className="back-link" href={ROUTE_HREF.home}>← 로비</a>{gate}</>
-    : route === 'baccarat' ? <BaccaratPage /> : <BlackjackPage />;
+    : route === 'baccarat' ? <BaccaratPage /> : route === 'blackjack' ? <BlackjackPage /> : <SevenPokerPage />;
 
   return <main>
     <header className="topbar">

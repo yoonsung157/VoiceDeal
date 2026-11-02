@@ -24,7 +24,7 @@ function useWallet(userId: number | null): Wallet {
 const GAMES = [
   { key: 'baccarat', name: '바카라', en: 'BACCARAT', desc: '플레이어·뱅커·타이 중 하나에 걸고 9에 가까운 쪽을 맞혀요.', meta: '8덱 슈 · 플레이어 2.00x · 뱅커 1.95x · 타이 9.00x', href: ROUTE_HREF.baccarat },
   { key: 'blackjack', name: '블랙잭', en: 'BLACKJACK', desc: '딜러보다 21에 가깝게. 히트·스탠드·더블·스플릿·보험을 말하거나 눌러서 진행해요.', meta: '6덱 · 블랙잭 3:2 · 딜러 소프트 17 히트', href: ROUTE_HREF.blackjack },
-  { key: 'next', name: '세 번째 게임', en: 'COMING SOON', desc: '어떤 게임을 넣을지 고르고 있어요.', meta: '미정' },
+  { key: 'poker', name: '세븐 포커', en: 'SEVEN POKER', desc: '2~4명이 한 방에서 함께해요. 초이스로 패를 고르고 삥·따당·하프로 승부해요.', meta: '멀티플레이 · 앤티 100 · 팟 수수료 5%', href: ROUTE_HREF['seven-poker'] },
 ];
 
 const STEPS = [
