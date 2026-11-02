@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 게임 3개 도움말 팝업(사용자 지시) · 폴더 `C:/Users/yoons/vd-worktrees/game-help` · 브랜치 `codex/game-help` · `frontend/src/shared/ui/HelpDialog.tsx`(추가), 세 게임 테이블 제목 줄, `styles.css` 끝부분
 
 ## 사용자 지시 작업 — 최우선
 
@@ -41,7 +41,7 @@
 
 ### 대기·진행 중
 
-- 없음
+- 2026-11-02 지시: 지금 있는 게임 3개(바카라·블랙잭·세븐 포커)의 도움말 만들기. 상태: 진행 중(`codex/game-help`). 사용자 선택: 테이블 안 팝업 — 각 게임 테이블에 도움말 버튼을 두고 팝업으로 보여 준다.
 
 ## 다음에 할 일 — 항상 3개 유지
 
