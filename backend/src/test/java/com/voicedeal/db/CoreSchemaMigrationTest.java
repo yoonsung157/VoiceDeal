@@ -34,7 +34,9 @@ class CoreSchemaMigrationTest {
 	private final String password = System.getenv("TEST_DB_PASSWORD");
 	private final String schema = "vd_test_" + UUID.randomUUID().toString().replace("-", "");
 	private Connection connection;
-	private static final int LATEST_VERSION = 10;
+	private static final int LATEST_VERSION = 12;
+	// V11은 룰렛 작업 브랜치가 쓰는 번호라 아직 없다. 룰렛이 합쳐지면 LATEST_VERSION과 같아진다.
+	private static final int MIGRATION_COUNT = 11;
 
 	private Flyway flyway() {
 		return Flyway.configure().dataSource(url, user, password).schemas(schema).createSchemas(true).load();
@@ -42,7 +44,7 @@ class CoreSchemaMigrationTest {
 
 	@BeforeAll
 	void migrate() {
-		assertThat(flyway().migrate().migrationsExecuted).isEqualTo(LATEST_VERSION);
+		assertThat(flyway().migrate().migrationsExecuted).isEqualTo(MIGRATION_COUNT);
 	}
 
 	@AfterAll
@@ -360,6 +362,30 @@ class CoreSchemaMigrationTest {
 		assertRejected(insert + "'[18, 18, 18]', " + reels + ", '[]', -1)", "slot_results_total_multiplier");
 		execute(insert + "'[18, 18, 18]', " + reels + ", '[{\"line\":\"MIDDLE\"}]', 245)");
 		assertRejected(insert + "'[0, 0, 0]', " + reels + ", '[]', 0)", "slot_results_pkey");
+	}
+
+	@Test
+	void sicBoBetsUseOneRowPerSpotAndStoreDice() throws SQLException {
+		long userId = insertUser(10_000);
+		long sessionId = queryId("INSERT INTO game_sessions (game_type, status) VALUES ('SIC_BO', 'OPEN') RETURNING id");
+		long playerId = insertPlayer(sessionId, userId, 1);
+		long roundId = insertRound(sessionId);
+		for (String target : new String[] { "SIC_BO_BIG", "SIC_BO_ANY_TRIPLE", "SIC_BO_TOTAL_4", "SIC_BO_TOTAL_17",
+				"SIC_BO_SINGLE_6", "SIC_BO_DOUBLE_1", "SIC_BO_TRIPLE_3", "SIC_BO_PAIR_12", "SIC_BO_PAIR_56" }) {
+			insertBet(roundId, playerId, target, 100);
+		}
+		for (String target : new String[] { "SIC_BO_TOTAL_3", "SIC_BO_TOTAL_18", "SIC_BO_SINGLE_7", "SIC_BO_PAIR_21",
+				"SIC_BO_PAIR_11", "SIC_BO" }) {
+			assertRejected(() -> insertBet(roundId, playerId, target, 100), "bets_target");
+		}
+		assertRejected(() -> insertBet(roundId, playerId, "SIC_BO_BIG", 100), "bets_round_player_target");
+		assertRejected(() -> insertBet(roundId, playerId, "SIC_BO_SMALL", 150), "bets_stake_amount");
+
+		String insert = "INSERT INTO sic_bo_results (round_id, die_1, die_2, die_3) VALUES (" + roundId + ", ";
+		assertRejected(insert + "0, 1, 1)", "sic_bo_results_dice");
+		assertRejected(insert + "1, 7, 1)", "sic_bo_results_dice");
+		execute(insert + "6, 6, 6)");
+		assertRejected(insert + "1, 2, 3)", "sic_bo_results_pkey");
 	}
 
 	// Fixtures
