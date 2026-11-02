@@ -3,9 +3,13 @@ import { dashboard, history, member, members, sentMessages } from '../features/a
 import type { Dashboard, Member, Page, Row } from '../features/admin/api';
 import { BalanceEditor } from '../features/admin/BalanceEditor';
 import { MessageComposer } from '../features/admin/MessageComposer';
+import { adminInquiries } from '../features/inquiry/api';
+import type { InquiryStatus } from '../features/inquiry/api';
+import { AnswerEditor } from '../features/inquiry/AnswerEditor';
 
-type Tab = 'dashboard' | 'users' | 'games' | 'transactions' | 'messages';
-const tabs: Record<Tab,string> = { dashboard: '대시보드', users: '회원 관리', games: '게임 기록', transactions: '칩 거래', messages: '메시지 보내기' };
+type Tab = 'dashboard' | 'users' | 'games' | 'transactions' | 'messages' | 'inquiries';
+const tabs: Record<Tab,string> = { dashboard: '대시보드', users: '회원 관리', games: '게임 기록', transactions: '칩 거래', messages: '메시지 보내기', inquiries: '문의함' };
+const statuses: Record<InquiryStatus,string> = { OPEN: '답변 대기', ANSWERED: '답변 완료', ALL: '전체' };
 const games: Record<string,string> = { BACCARAT:'바카라', BLACKJACK:'블랙잭', SEVEN_POKER:'세븐 포커', SLOT:'슬롯', ROULETTE:'룰렛', SIC_BO:'다이사이' };
 const types: Record<string,string> = { INITIAL_GRANT:'초기 지급', TOP_UP:'무료 충전', BET_DEBIT:'베팅 차감', POT_DEBIT:'포커 베팅', POT_RETURN:'포커 반환', SETTLEMENT:'정산', REFUND:'환불', ADMIN_ADJUSTMENT:'관리자 수정', MESSAGE_GIFT:'메시지 칩' };
 const display = (value: unknown) => typeof value === 'number' ? value.toLocaleString('ko-KR') : value == null ? '—' : String(value);
@@ -40,6 +44,7 @@ export function AdminPage() {
         if (tab === 'dashboard') { const result = await dashboard(controller.signal); if (active) setOverview(result); }
         else if (tab === 'users') { const result = await members(params.toString(),controller.signal); if (active) setUsers(result); }
         else if (tab === 'messages') { const result = await sentMessages(params.toString(),controller.signal); if (active) setList(result); }
+        else if (tab === 'inquiries') { const result = await adminInquiries(params.toString(),controller.signal); if (active) setList(result); }
         else { const result = await history(tab,params.toString(),controller.signal); if (active) setList(result); }
       } catch (error) { if (active) setMessage(errorText(error)); }
       finally { if (active) setLoading(false); }
@@ -70,7 +75,7 @@ export function AdminPage() {
     {loading && <p role="status">조회 중…</p>}
     {tab==='dashboard' && overview && !loading && !message && <>
       <p className="admin-note">오늘: {overview.date} · 한국 시간 · 가상 칩 통계</p>
-      <div className="admin-stats">{[['전체 회원',overview.members.total_users],['오늘 가입',overview.members.new_users],['활성 회원',overview.members.active_users],['회원 보유 칩',overview.members.total_chips],['열린 포커 방',overview.openRooms]].map(([title,value]) => <section key={String(title)}><p>{String(title)}</p><strong>{display(value)}</strong></section>)}</div>
+      <div className="admin-stats">{[['전체 회원',overview.members.total_users],['오늘 가입',overview.members.new_users],['활성 회원',overview.members.active_users],['회원 보유 칩',overview.members.total_chips],['열린 포커 방',overview.openRooms],['답변 대기 문의',overview.openInquiries]].map(([title,value]) => <section key={String(title)}><p>{String(title)}</p><strong>{display(value)}</strong></section>)}</div>
       <div className="admin-grid">{Object.entries(games).map(([key,label]) => { const item=overview.games.find((row) => row.game_type===key); return <section key={key}><h2>{label}</h2><p>오늘 진행 {display(item?.today_rounds ?? 0)}판</p><p>진행 중 {display(item?.in_progress ?? 0)}판</p></section>; })}</div>
     </>}
     {tab==='users' && <>
@@ -96,6 +101,21 @@ export function AdminPage() {
             <td><strong>{display(row.title)}</strong><br /><span className="admin-message-body">{display(row.body)}</span></td><td>{display(row.chip_amount)}</td>
             <td>{display(row.read_count)} / {Number(row.chip_amount) > 0 ? display(row.claimed_count) : '—'}</td></tr>)}</tbody></table></div>
         {!list.items.length && <p>보낸 메시지가 없어요.</p>}{pagination(list)}</>}
+    </>}
+    {tab==='inquiries' && <>
+      <div className="admin-tabs" role="group" aria-label="문의 상태">{(Object.keys(statuses) as InquiryStatus[]).map((key) => {
+        const current = (new URLSearchParams(query).get('status') ?? 'OPEN') === key;
+        return <button type="button" key={key} className={current ? 'primary':'cancel'} aria-pressed={current} disabled={loading} onClick={() => { setPage(0); setQuery(new URLSearchParams({status:key}).toString()); }}>{statuses[key]}</button>;
+      })}</div>
+      {list && <><p className="admin-note">답변 대기는 오래된 문의부터 보여요. 답하거나 고치면 회원 메시지함에 알림이 가요.</p>
+        <ul className="admin-inquiries">{list.items.map((row) => <li key={String(row.id)}>
+          <p className="inquiry-head"><strong>#{display(row.id)} {display(row.title)}</strong><span className={row.answer ? 'badge' : 'badge pending'}>{row.answer ? '답변 완료' : '답변 대기'}</span></p>
+          <p className="admin-note">@{display(row.login_id)} · {display(row.nickname)} (회원 {display(row.user_id)}{row.user_status==='ACTIVE' ? '' : ' · 탈퇴'}) · {time(row.created_at)}</p>
+          <p className="inquiry-body">{display(row.body)}</p>
+          {row.answer != null && <p className="admin-note">답변 @{display(row.answered_by_login_id)} · {time(row.answered_at)}</p>}
+          <AnswerEditor key={`${String(row.id)}-${String(row.answered_at)}`} id={Number(row.id)} initial={row.answer == null ? '' : String(row.answer)} onSaved={() => setVersion((v) => v+1)} />
+        </li>)}</ul>
+        {!list.items.length && <p>문의가 없어요.</p>}{pagination(list)}</>}
     </>}
     {(tab==='games' || tab==='transactions') && <>
       <form className="admin-filters" onSubmit={(e) => { e.preventDefault(); setPage(0); const params = new URLSearchParams(); for (const [key,value] of Object.entries(filter)) if(value) params.set(key,value); setQuery(params.toString()); }}>

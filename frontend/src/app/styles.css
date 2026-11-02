@@ -572,6 +572,21 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .admin-sent-title { margin: 32px 0 12px; font-size: 1.1rem; }
 .admin-message-body { color: var(--text-secondary); white-space: pre-wrap; }
 
+/* 문의하기(마이페이지)와 관리자 문의함 */
+.inquiry-panel { margin-top: 24px; }
+.inquiry-panel h3 { margin: 24px 0 8px; }
+.inquiry-panel textarea { font: inherit; color: var(--text); background: var(--panel-deep); width: 100%; box-sizing: border-box;
+  border: 1px solid var(--line-strong); border-radius: 12px; padding: 12px; min-height: 110px; resize: vertical; }
+.inquiry-list, .admin-inquiries { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.inquiry-list li, .admin-inquiries li { border: 1px solid var(--line); border-radius: 12px; background: var(--panel-deep); padding: 12px 14px; }
+.inquiry-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 4px; overflow-wrap: anywhere; }
+.badge.pending { border-color: rgb(0 242 254 / .5); background: rgb(0 242 254 / .12); color: var(--cyan); white-space: nowrap; }
+.inquiry-body { margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-soft); }
+.inquiry-answer { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--purple); background: rgb(168 85 247 / .08); border-radius: 0 8px 8px 0; }
+.inquiry-answer-form { display: grid; gap: 10px; max-width: 600px; margin-top: 10px; }
+.inquiry-answer-form .field { max-width: none; }
+.admin-inquiries .admin-note { margin: 0; }
+
 /* 슬롯 — 금색 테두리의 슬롯머신 몸체 안에서 릴이 돈다. 레버는 SPIN 버튼과 같은 동작이다. */
 .slot-machine { position: relative; max-width: 560px; margin: 24px auto 0; padding: 0 0 18px; border-radius: 48px 48px 28px 28px;
   border: 5px solid transparent; box-shadow: 0 18px 40px rgb(0 0 0 / .55), 0 0 30px rgb(245 197 66 / .15);
