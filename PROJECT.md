@@ -35,7 +35,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-02 18:20 · OneDrive 클론 PC · 배포 스크립트 안전장치(커밋 안 된 변경·origin/main 불일치·동시 배포 차단) · 폴더 `C:/Users/yoons/vd-worktrees/deploy-guard` · 브랜치 `codex/deploy-guard` · `scripts/deploy-lightsail.ps1`, README 배포 절
 
 ## 사용자 지시 작업 — 최우선
 
