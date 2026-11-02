@@ -66,6 +66,25 @@ button:not(:disabled) { cursor: pointer; }
 .outcome-win { color: var(--green-light); }
 .outcome-lose { color: var(--text-secondary); }
 .outcome-push { color: var(--purple-light); }
+/* 판이 끝나면 화면 가운데에 2.5초 동안 크게 띄우는 결과 */
+.result-banner-layer { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; pointer-events: none; }
+.result-banner { pointer-events: auto; cursor: pointer; min-width: min(320px, 100%); box-sizing: border-box; padding: 24px 32px; text-align: center;
+  background: rgb(10 14 30 / .92); border: 2px solid var(--line-strong); border-radius: 20px; box-shadow: 0 20px 60px rgb(0 0 0 / .6);
+  animation: banner-in .25s ease-out, banner-out .3s ease-in 2.2s forwards; }
+.result-banner p { margin: 0; }
+.result-winner { font-size: clamp(2rem, 8vw, 3rem); font-weight: 900; letter-spacing: .06em; line-height: 1.1; }
+.result-korean { margin-top: 4px !important; color: var(--text-secondary); font-weight: 700; }
+.result-score { margin-top: 12px !important; font-size: 1.6rem; font-weight: 900; color: var(--text); }
+.result-mine { margin-top: 10px !important; font-weight: 800; }
+.result-player { border-color: var(--cyan); box-shadow: var(--glow), 0 20px 60px rgb(0 0 0 / .6); }
+.result-player .result-winner, .score-player { color: var(--cyan); }
+.result-banker { border-color: var(--rose); box-shadow: 0 0 24px rgb(244 63 94 / .5), 0 20px 60px rgb(0 0 0 / .6); }
+.result-banker .result-winner, .score-banker { color: var(--rose); }
+.result-tie { border-color: var(--purple); box-shadow: 0 0 24px rgb(168 85 247 / .5), 0 20px 60px rgb(0 0 0 / .6); }
+.result-tie .result-winner { color: var(--purple-light); }
+@keyframes banner-in { from { opacity: 0; transform: scale(.85); } }
+@keyframes banner-out { to { opacity: 0; transform: scale(.95); } }
+@media (prefers-reduced-motion: reduce) { .result-banner { animation: banner-out .01s linear 2.2s forwards; } }
 /* 딜러를 위 가운데, 플레이어·타이·뱅커 자리를 그 아래에 둔 테이블 */
 .felt { position: relative; margin-top: 20px; padding: 20px 16px 24px; border: 1px solid var(--line); border-radius: 32px 32px 20px 20px;
   background: radial-gradient(ellipse at 50% 0%, rgb(0 242 254 / .12), transparent 60%), var(--panel-deep); }

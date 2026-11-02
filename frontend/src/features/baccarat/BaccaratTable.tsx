@@ -1,7 +1,7 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Card } from '../../shared/api/client';
 import { cardFace, formatChips } from '../../shared/cards';
-import type { Side } from './api';
+import type { RoundResult, Side } from './api';
 import { SIDE_LABELS, TOP_UP_BELOW } from './betting';
 import { revealOrder, shownScore } from './cards';
 import { BaccaratVoice } from './BaccaratVoice';
@@ -20,6 +20,37 @@ const STATUS: Partial<Record<TablePhase, string>> = {
   revealing: '카드 공개 중', offline: '서버에 연결할 수 없어요',
 };
 const OUTCOME: Record<string, string> = { WIN: '적중', LOSE: '미적중', PUSH: '무승부 · 원금 반환' };
+const RESULT_BANNER_MS = 2500;
+
+/** 카드 공개가 끝난 판의 결과를 화면 가운데 크게 잠시 띄운다. 새로고침으로 되찾은 결과나 다음 판이 시작되면 띄우지 않는다. */
+function useResultBanner(phase: TablePhase, result: RoundResult | null) {
+  const [banner, setBanner] = useState<RoundResult | null>(null);
+  const previous = useRef(phase);
+  useEffect(() => {
+    const was = previous.current;
+    previous.current = phase;
+    if (phase !== 'done') { setBanner(null); return; }
+    if (was !== 'revealing' || !result) return;
+    setBanner(result);
+    const timer = window.setTimeout(() => setBanner(null), RESULT_BANNER_MS);
+    return () => window.clearTimeout(timer);
+  }, [phase, result]);
+  return [banner, () => setBanner(null)] as const;
+}
+
+/** 화면 가운데 결과. 아래쪽 결과 문구가 같은 내용을 읽어 주므로 화면 낭독기에는 숨긴다. 누르면 바로 닫힌다. */
+function ResultBanner({ result, onClose }: { result: RoundResult; onClose: () => void }) {
+  const tie = result.winner === 'TIE';
+  return <div className="result-banner-layer" aria-hidden="true">
+    <div className={`result-banner result-${result.winner.toLowerCase()}`} onClick={onClose}>
+      <p className="result-winner">{tie ? 'TIE' : `${result.winner} WIN`}</p>
+      <p className="result-korean">{tie ? '무승부' : `${SIDE_LABELS[result.winner]} 승리`}</p>
+      <p className="result-score"><span className="score-player">P {result.playerScore}</span> : <span className="score-banker">{result.bankerScore} B</span></p>
+      <p className={`result-mine outcome-${result.outcome.toLowerCase()}`}>
+        {OUTCOME[result.outcome]}{result.payout > 0 && ` · ${formatChips(result.payout)}칩 지급`}</p>
+    </div>
+  </div>;
+}
 
 /** 베팅 자리. 누르면 이 자리를 베팅 대상으로 고른다. */
 function BetZone({ side, payout, selected, stake, winner, disabled, onPick, stackRef }: {
@@ -82,6 +113,7 @@ export function BaccaratTable() {
   const finished = phase === 'done' && result;
   const status = STATUS[phase] ?? (finished ? '' : game.blocked ?? '게임을 시작할 수 있어요');
   const wins = (side: Side) => Boolean(finished && result.winner === side);
+  const [banner, closeBanner] = useResultBanner(phase, result);
 
   return <section className="baccarat" aria-labelledby="baccarat-title">
     <div className="table-hud">
@@ -111,6 +143,8 @@ export function BaccaratTable() {
           stackRef={(el) => { stacks.current[side] = el; }} />)}
       </div>
     </div>
+
+    {banner && <ResultBanner result={banner} onClose={closeBanner} />}
 
     {finished && <p className={`outcome outcome-${result.outcome.toLowerCase()}`} role="status">
       {result.winner === 'TIE' ? '무승부' : `${SIDE_LABELS[result.winner]} 승리`} · {SIDE_LABELS[result.target]} {formatChips(result.stake)}칩 {OUTCOME[result.outcome]}
