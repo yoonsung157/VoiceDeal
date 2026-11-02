@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 08:15 · `C:/Users/yoons/code/VoiceDeal` PC · 게임 화면 잔액 상자 제거(충전 버튼만 남김) · `C:/Users/yoons/vd-worktrees/hide-game-balance` · `codex/hide-game-balance` · 여섯 게임 `*Table.tsx`·`SevenPokerRoom.tsx` 제목 줄, `styles.css` `.balance`
 
 ## 사용자 지시 작업 — 최우선
 
@@ -40,6 +41,7 @@
 
 ### 대기·진행 중
 
+- 2026-11-03 상단 바에 잔액이 있으니 각 게임 화면의 잔액 표시를 없애기 — 진행 중. 무료 충전 버튼은 다른 곳에 없어 제목 줄에 버튼만 남김.
 
 ## 다음에 할 일 — 항상 3개 유지
 
