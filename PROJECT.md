@@ -28,12 +28,7 @@
 
 ### 목록
 
-<<<<<<< HEAD
-- 2026-11-03 08:00 · `C:/Users/yoons/code/VoiceDeal` PC · 블랙잭 한 화면 배치 · `C:/Users/yoons/vd-worktrees/blackjack-fit` · `codex/blackjack-fit` · `frontend/src/features/blackjack/BlackjackTable.tsx`, `styles.css` 블랙잭 부분
 - 2026-11-03 09:00 · `C:/Users/yoons/code/VoiceDeal` PC · 슬롯 화면을 슬롯머신 모양으로 · `C:/Users/yoons/vd-worktrees/slot-machine` · `codex/slot-machine` · `frontend/src/features/slot/SlotTable.tsx`, `styles.css` 슬롯 부분
-=======
-- 없음
->>>>>>> fe8b782 (docs(project): 블랙잭 한 화면 배치 기록과 세션·지시 해제)
 
 ## 사용자 지시 작업 — 최우선
 
@@ -46,11 +41,7 @@
 
 ### 대기·진행 중
 
-<<<<<<< HEAD
-- 2026-11-03 블랙잭 화면도 한 화면에 안 들어와 위아래로 오가야 하는 문제 개선(룰렛과 같은 방향) — 진행 중.
 - 2026-11-03 슬롯 릴이 네모칸에서만 돌아가니 슬롯머신 안에서 돌아가는 것처럼 보기 좋게 — 진행 중.
-=======
->>>>>>> fe8b782 (docs(project): 블랙잭 한 화면 배치 기록과 세션·지시 해제)
 
 ## 다음에 할 일 — 항상 3개 유지
 
