@@ -7,7 +7,7 @@ import { revealOrder, shownScore } from './cards';
 import { BaccaratVoice } from './BaccaratVoice';
 import { Chip, ChipRack } from './ChipRack';
 import { chipStack } from './chips';
-import { RaccoonDealer } from './RaccoonDealer';
+import { RaccoonDealer } from '../../shared/ui/RaccoonDealer';
 import { bigRoad, ROAD_COLUMNS, ROAD_ROWS } from './road';
 import { RESULT_SHOW_MS, useBaccarat } from './useBaccarat';
 import type { TablePhase } from './useBaccarat';
