@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 08:25 · `C:/Users/yoons/code/VoiceDeal` PC · 세븐 포커 방 목록 가로 한 줄·끌어서 넘기기 · `C:/Users/yoons/vd-worktrees/poker-room-row` · `codex/poker-room-row` · `frontend/src/features/sevenPoker/SevenPokerLobby.tsx`·`lobby.test.ts`, `styles.css` 방 목록 부분
 - 2026-11-03 10:00 · `C:/Users/yoons/code/VoiceDeal` PC · 블랙잭 딜러 홀 카드 뒤집기·결과 지연 · `C:/Users/yoons/vd-worktrees/bj-hole-flip` · `codex/bj-hole-flip` · `frontend/src/features/blackjack/`(BlackjackTable·useBlackjack·dealer), `styles.css` 카드 부분
 
 ## 사용자 지시 작업 — 최우선
@@ -41,6 +42,7 @@
 
 ### 대기·진행 중
 
+- 2026-11-03 세븐 포커 방 목록이 세로로 쭉 보이는 것을 가로로 끌면서 보게 바꾸고, 테스트용 방 하나 만들기 — 진행 중.
 - 2026-11-03 블랙잭 딜러 두 번째 카드를 뒷면으로 두었다가 뒤집어 보여 주고, 딜러가 마지막 카드를 받은 뒤 결과가 너무 빨리 나오지 않게 지연 — 진행 중.
 
 ## 다음에 할 일 — 항상 3개 유지
