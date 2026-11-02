@@ -48,12 +48,18 @@ export async function call<T>(path: string, init: RequestInit, check: (body: unk
     throw new ApiError(response.status, code, message);
   }
   if (!check(body)) throw new UncertainError('예상하지 않은 응답');
+  // 게임·충전·세븐 포커 재조회 뒤에는 잔액이 바뀌었을 수 있어 상단 잔액이 다시 읽게 알린다.
+  if (path !== BALANCE_PATH && typeof window !== 'undefined') window.dispatchEvent(new Event(CHIPS_CHANGED));
   return body;
 }
 
+/** 서버 응답을 받은 뒤 잔액이 바뀌었을 수 있음을 알리는 window 이벤트 이름. */
+export const CHIPS_CHANGED = 'voicedeal:chips-changed';
+const BALANCE_PATH = '/api/chips/balance';
+
 export const json = (method: string, body: unknown, signal?: AbortSignal): RequestInit => ({ method, body: JSON.stringify(body), signal });
 
-export const getBalance = (signal?: AbortSignal) => call('/api/chips/balance', { signal },
+export const getBalance = (signal?: AbortSignal) => call(BALANCE_PATH, { signal },
   (b): b is { balance: number } => isObject(b) && isNumber(b.balance));
 
 export const topUp = (requestId: string) => call('/api/chips/top-up', json('POST', { requestId }),

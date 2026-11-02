@@ -196,8 +196,22 @@ button:not(:disabled) { cursor: pointer; }
 /* 공통 머리글과 로비 */
 a { color: var(--cyan); }
 a.brand { text-decoration: none; }
-.topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+/* 잔액이 늘 보이도록 머리글을 화면 위에 붙여 둔다. */
+.topbar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 12px 16px; flex-wrap: wrap;
+  margin: -48px -24px 0; padding: 12px 24px; background: rgb(8 9 13 / .88); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .topbar .brand, .topbar .status { margin: 0; }
+.topbar-side { display: flex; align-items: center; justify-content: flex-end; gap: 8px 16px; flex-wrap: wrap; margin-left: auto; }
+.topbar-link { color: var(--text-secondary); text-decoration: none; font-weight: 700; }
+.topbar-link:hover { color: var(--cyan); }
+.topbar-link.who { color: var(--text-soft); }
+.wallet-badge { min-height: 40px; padding: 6px 14px; }
+@media (max-width: 560px) {
+  .topbar { padding: 10px 24px; flex-wrap: nowrap; }
+  .topbar .brand { letter-spacing: .08em; font-size: .9rem; }
+  .topbar-side { flex-wrap: nowrap; gap: 10px; min-width: 0; }
+  .topbar-link.who { max-width: 6em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .status-text { display: none; }
+}
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: var(--text-muted); vertical-align: middle; }
 .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
 .back-link { display: inline-block; margin-top: 24px; color: var(--text-secondary); text-decoration: none; font-weight: 700; }
@@ -206,11 +220,6 @@ a.brand { text-decoration: none; }
 a.button { display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; text-decoration: none; }
 a.button.primary { background: linear-gradient(135deg, var(--cyan), var(--cyan-2)); color: var(--on-cyan); font-weight: 900; min-height: 48px; padding: 12px 28px; box-shadow: var(--glow); }
 
-.hero { border: none; background: none; padding: 40px 0 8px; }
-.hero h1 { margin: 12px 0 8px; }
-.accent { background: linear-gradient(135deg, var(--cyan), var(--cyan-2) 50%, var(--purple)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.hero-lead { color: var(--text-secondary); max-width: 560px; }
-.hero-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 24px; }
 .wallet { display: flex; align-items: center; gap: 12px; min-height: 48px; box-sizing: border-box; background: var(--chip-box); border: 1px solid rgb(0 242 254 / .4); border-radius: 12px; padding: 8px 16px; }
 .wallet p { margin: 0; }
 .wallet .amount { color: var(--cyan); font-weight: 900; }
@@ -234,7 +243,7 @@ a.game-card:hover, a.game-card:focus-visible { border-color: var(--cyan); box-sh
 .steps h3 { margin: 0 0 4px; font-size: 1rem; }
 .steps p { margin: 0; color: var(--text-secondary); font-size: .9rem; }
 .step-no { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgb(0 242 254 / .15); color: var(--cyan); border: 1px solid var(--line-strong); }
-.lobby-footer { margin-top: 24px; text-align: right; font-size: .85rem; }
+.lobby-footer { margin-top: 24px; text-align: right; font-size: .85rem; color: var(--text-muted); }
 .lobby-footer a { color: var(--text-muted); }
 @media (prefers-reduced-motion: reduce) { .game-card { transition: none; } a.game-card:hover { transform: none; } }
 

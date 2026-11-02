@@ -1,25 +1,5 @@
-import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ROUTE_HREF } from '../app/routes';
-import { getBalance } from '../shared/api/client';
-import { formatChips } from '../shared/cards';
-
-type Wallet = { kind: 'loading' } | { kind: 'none' } | { kind: 'ready'; balance: number } | { kind: 'error' };
-
-/** 로그인한 사용자의 잔액. 게임에서 칩이 바뀌므로 로비에 올 때마다 서버에서 다시 읽는다. */
-function useWallet(userId: number | null): Wallet {
-  const [wallet, setWallet] = useState<Wallet>({ kind: 'loading' });
-  useEffect(() => {
-    if (userId === null) { setWallet({ kind: 'none' }); return; }
-    const controller = new AbortController();
-    setWallet({ kind: 'loading' });
-    getBalance(controller.signal)
-      .then(({ balance }) => setWallet({ kind: 'ready', balance }))
-      .catch(() => { if (!controller.signal.aborted) setWallet({ kind: 'error' }); });
-    return () => controller.abort();
-  }, [userId]);
-  return wallet;
-}
 
 const GAMES = [
   { key: 'baccarat', name: '바카라', en: 'BACCARAT', desc: '플레이어·뱅커·타이 중 하나에 걸고 9에 가까운 쪽을 맞혀요.', meta: '8덱 슈 · 플레이어 2.00x · 뱅커 1.95x · 타이 9.00x', href: ROUTE_HREF.baccarat },
@@ -33,26 +13,9 @@ const STEPS = [
   { title: '확인 후 시작', text: '“걸고 시작”이라고 말해도 확인 버튼을 눌러야 게임이 시작돼요.' },
 ];
 
-/** userId는 로그인한 사용자(없으면 null), account는 로그인·가입 또는 내 계정 영역이다. */
-export function HomePage({ userId, account }: { userId: number | null; account: ReactNode }) {
-  const wallet = useWallet(userId);
+/** account는 로그인하지 않았을 때 보여 줄 로그인·가입 영역이다(로그인하면 없음). 계정 관리는 마이페이지에 있다. */
+export function HomePage({ account }: { account?: ReactNode }) {
   return <>
-    <section className="hero">
-      <p className="eyebrow">VOICE · MOUSE · VIRTUAL CHIPS</p>
-      <h1>목소리로 시작하는<br /><span className="accent">나만의 카지노</span></h1>
-      <p className="hero-lead">한국어로 말하거나 마우스로 눌러 베팅하세요. 실제 돈이 아닌 가상 칩으로만 즐겨요.</p>
-      <div className="hero-actions">
-        <a className="button primary" href={ROUTE_HREF.baccarat}>바카라 시작하기</a>
-        <div className="wallet" aria-live="polite">
-          <span className="coin" aria-hidden="true">₩</span>
-          {wallet.kind === 'ready' && <div><p className="label">CHIP BALANCE</p><p className="amount">{formatChips(wallet.balance)} 칩</p></div>}
-          {wallet.kind === 'loading' && <p className="muted">잔액 확인 중</p>}
-          {wallet.kind === 'none' && <p className="muted">가입하면 10,000칩을 받아요.</p>}
-          {wallet.kind === 'error' && <p className="muted">잔액을 불러오지 못했어요.</p>}
-        </div>
-      </div>
-    </section>
-
     {account}
 
     <section className="lobby-section" aria-labelledby="games-title">
@@ -83,6 +46,6 @@ export function HomePage({ userId, account }: { userId: number | null; account: 
       <p className="voice-help">“플레이어 말고 뱅커”처럼 헷갈리는 말은 실행하지 않아요. 음성이 안 되면 버튼으로 계속할 수 있어요.</p>
     </section>
 
-    <p className="lobby-footer"><a href={ROUTE_HREF['voice-lab']}>개발용 음성 인식 시험실 →</a></p>
+    <p className="lobby-footer">실제 돈이 아닌 가상 칩으로만 즐겨요. <a href={ROUTE_HREF['voice-lab']}>개발용 음성 인식 시험실 →</a></p>
   </>;
 }

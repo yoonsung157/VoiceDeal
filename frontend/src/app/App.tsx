@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { checkHealth } from '../shared/api/health';
-import { AccountPanel } from '../features/auth/AccountPanel';
 import { AdminPage } from '../pages/AdminPage';
 import { AuthPanel } from '../features/auth/AuthPanel';
 import { SessionContext } from '../features/auth/session';
 import type { Session } from '../features/auth/session';
 import { useAuth } from '../features/auth/useAuth';
+import { WalletBadge } from '../features/auth/WalletBadge';
 import { BaccaratPage } from '../pages/BaccaratPage';
 import { BlackjackPage } from '../pages/BlackjackPage';
 import { HomePage } from '../pages/HomePage';
+import { MyPage } from '../pages/MyPage';
 import { SevenPokerPage } from '../pages/SevenPokerPage';
 import { VoiceLabPage } from '../pages/VoiceLabPage';
 import { ROUTE_HREF, useRoute } from './routes';
@@ -35,18 +36,21 @@ export function App() {
     : auth.status === 'error' ? <p className="message" role="alert">{auth.message}</p>
     : <AuthPanel onAuthenticated={signedIn} />;
   const page = route === 'voice-lab' ? <VoiceLabPage />
-    : route === 'home' ? <HomePage userId={me?.id ?? null}
-      account={session ? <AccountPanel key={session.me.id} me={session.me} onChange={signedIn} onSignedOut={signedOut} /> : gate} />
+    : route === 'home' ? <HomePage account={session ? undefined : gate} />
     : !session ? <><a className="back-link" href={ROUTE_HREF.home}>← 로비</a>{gate}</>
+    : route === 'my' ? <MyPage />
     : route === 'admin' ? (me?.role === 'ADMIN' ? <AdminPage /> : <p className="message" role="alert">관리자 권한이 필요합니다. <a href={ROUTE_HREF.home}>로비로 돌아가기</a></p>)
     : route === 'baccarat' ? <BaccaratPage /> : route === 'blackjack' ? <BlackjackPage /> : <SevenPokerPage />;
 
   return <main>
     <header className="topbar">
       <a className="brand" href={ROUTE_HREF.home}>VOICEDEAL</a>
-      {me?.role === 'ADMIN' && <a className="back-link" href={ROUTE_HREF.admin}>관리자</a>}
-      <p role="status" className="status"><span className={`dot${status === '서버 연결됨' ? ' ok' : ''}`} aria-hidden="true" />{status}
-        {me && <span className="who"> · {me.nickname}</span>}</p>
+      <div className="topbar-side">
+        <p role="status" className="status" title={status}><span className={`dot${status === '서버 연결됨' ? ' ok' : ''}`} aria-hidden="true" /><span className="status-text">{status}</span></p>
+        {me?.role === 'ADMIN' && <a className="topbar-link" href={ROUTE_HREF.admin}>관리자</a>}
+        {me && <a className="topbar-link who" href={ROUTE_HREF.my} title="마이페이지">{me.nickname}</a>}
+        {me && <WalletBadge userId={me.id} />}
+      </div>
     </header>
     <SessionContext.Provider value={session}>{page}</SessionContext.Provider>
   </main>;
