@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 2026-11-03 11:10 · `C:/Users/yoons/code/VoiceDeal` PC · 여덟 번째 게임 드래곤 타이거(V14, 비디오 포커와 동시 진행 후 합침 — 사용자 결정) · `C:/Users/yoons/vd-worktrees/dragon-tiger` · `codex/dragon-tiger` · `backend/.../dragontiger/`, `V14__add_dragon_tiger.sql`, `frontend/src/features/dragonTiger/`, 라우트·로비 카드·관리자 게임 필터, `styles.css` 끝 드래곤 타이거 부분
+- 2026-11-03 11:10 · `C:/Users/yoons/code/VoiceDeal` PC · 여덟 번째 게임 드래곤 타이거(V14, 비디오 포커와 동시 진행 후 합침 — 사용자 결정) · `C:/Users/yoons/vd-worktrees/dragon-tiger` · `codex/dragon-tiger` · `backend/.../dragontiger/`, `V14__add_dragon_tiger.sql`, `frontend/src/features/dragonTiger/`, 라우트·로비 카드·관리자 게임 필터, `styles.css` 끝 드래곤 타이거 부분 · 구현·백엔드 352개·프론트 409개·브라우저 확인 완료, **비디오 포커(V13)가 `main`에 합쳐지면 바로 합침**(브랜치에 커밋됨)
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 마이페이지 문의하기·관리자 문의함(V15, 비디오 포커 V13·드래곤 타이거 V14가 `main`에 합쳐진 뒤 합침) · 구현·브라우저 확인 완료, **`main` 합치기 대기** · `C:/Users/yoons/vd-worktrees/inquiry` · `codex/inquiry` · `backend/.../inquiry/`, `V15__add_inquiries.sql`, `AdminService` 대시보드, `frontend/src/features/inquiry/`, `pages/MyPage.tsx`·`pages/AdminPage.tsx`, `styles.css` 문의 부분
 
 ## 사용자 지시 작업 — 최우선
