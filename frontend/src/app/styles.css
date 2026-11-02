@@ -519,3 +519,44 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .help-body td:first-child { white-space: nowrap; }
 .help-body th { color: var(--text-muted); font-size: .75rem; letter-spacing: .05em; }
 .help-close { display: block; margin: 24px 0 0 auto; }
+/* 다이사이 */
+.game-sicbo .game-en { color: var(--purple-light); }
+.sicbo-shaker { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px; margin: 24px auto 8px; padding: 20px;
+  max-width: 420px; border-radius: 50%/40%; background: radial-gradient(circle, var(--chip-box), var(--well) 70%); border: 2px solid var(--line-strong); }
+.sicbo-die { display: inline-grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); width: 64px; height: 64px; padding: 9px; box-sizing: border-box;
+  border-radius: 14px; background: linear-gradient(145deg, #ffffff, var(--raccoon-light)); box-shadow: 0 6px 14px rgb(0 0 0 / .5); }
+.sicbo-die i { display: block; border-radius: 50%; margin: 2px; }
+.sicbo-die i.pip { background: var(--bg); }
+.sicbo-die.rolling { animation: die-tumble .28s linear infinite; }
+.sicbo-die.small { width: 18px; height: 18px; padding: 2px; border-radius: 4px; box-shadow: none; }
+.sicbo-die.small i { margin: .5px; }
+@keyframes die-tumble { 0% { transform: rotate(0) translateY(0); } 50% { transform: rotate(180deg) translateY(-8px); } 100% { transform: rotate(360deg) translateY(0); } }
+.sicbo-total { flex-basis: 100%; margin: 0; text-align: center; color: var(--text-soft); font-weight: 700; }
+.sicbo-total b { color: var(--cyan); font-size: 1.3rem; }
+.sicbo-wins { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; color: var(--text-soft); font-weight: 600; }
+.sicbo-board { display: grid; gap: 6px; margin: 16px 0 20px; padding: 12px; border-radius: 20px; background: var(--well); border: 1.5px solid var(--line); }
+.sicbo-row { display: grid; gap: 6px; }
+.sicbo-main { grid-template-columns: 1.4fr 1fr 1.2fr 1fr 1.4fr; }
+.sicbo-six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.sicbo-totals { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.sicbo-pairs { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+.sicbo-group { margin: 8px 0 0; font-size: .72rem; letter-spacing: .05em; color: var(--text-muted); font-weight: 700; }
+.sicbo-spot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 52px; padding: 6px 4px; border-radius: 10px; background: var(--panel); color: var(--text); font-weight: 800; }
+.sicbo-main .sicbo-spot { min-height: 64px; font-size: 1rem; }
+.sicbo-spot .spot-odds { font-size: .68rem; color: var(--text-muted); font-weight: 700; }
+.sicbo-spot .spot-dice { display: flex; gap: 2px; }
+.sicbo-spot.has-bet { border-color: var(--line-strong); }
+.sicbo-spot.win { border-color: var(--cyan); background: rgb(0 242 254 / .12); box-shadow: var(--glow); }
+.sicbo-spot:disabled { opacity: 1; }
+.spot-chip { position: absolute; top: -6px; right: -4px; min-width: 22px; padding: 1px 6px; border-radius: 999px; font-size: .68rem; font-weight: 900;
+  color: var(--on-cyan); background: var(--chip-100); border: 2px dashed var(--chip-500); }
+.spot-chip.paid { background: var(--cyan); border-style: solid; border-color: var(--cyan-2); }
+@media (max-width: 480px) {
+  .sicbo-die { width: 52px; height: 52px; padding: 7px; }
+  .sicbo-main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sicbo-main .triple-any { grid-column: 1 / -1; grid-row: 3; }
+  .sicbo-six { gap: 4px; } .sicbo-spot { min-height: 46px; padding: 4px 2px; }
+  .sicbo-board { padding: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .sicbo-die.rolling { animation: none; } }
