@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { formatChips } from '../../shared/cards';
 import { Chip } from '../baccarat/ChipRack';
@@ -14,6 +14,8 @@ import type { RoulettePhase } from './useRoulette';
 import { RouletteWheelView } from './RouletteWheelView';
 
 const TOP_UP_BELOW = 100;
+// 좁은 화면에서 휠을 판 위에 띄운 채 결과를 보여 주는 시간
+const LIFT_HOLD_MS = 1400;
 const STATUS: Partial<Record<RoulettePhase, string>> = {
   loading: '룰렛 정보를 불러오는 중', spinning: '결과를 받는 중', retrying: '응답이 늦어 같은 요청으로 다시 확인하는 중',
   rolling: '휠이 돌아가는 중', offline: '서버에 연결할 수 없어요',
@@ -34,7 +36,17 @@ export function RouletteTable() {
 
   const { table, result, phase, layout } = game;
   const finished = phase === 'done' && result;
-  const status = STATUS[phase] ?? (finished ? '' : game.blocked ?? '돌릴 수 있어요');
+  // 좁은 화면에서는 결과 상자가 위쪽에 있어, SPIN 옆 상태 줄에도 짧게 결과를 적는다.
+  const status = STATUS[phase] ?? (finished
+    ? `${result.number} ${COLOR_NAME[result.color]} · ${result.outcome === 'LOSE' && result.payout > 0 ? '손실' : OUTCOME[result.outcome]}${result.payout > 0 ? ` +${formatChips(result.payout)}` : ''}`
+    : game.blocked ?? '돌릴 수 있어요');
+  // 휠이 도는 동안과 멈춘 직후 잠깐 lifted. 좁은 화면 CSS만 이 값으로 휠을 판 위에 띄운다.
+  const [lifted, setLifted] = useState(false);
+  useEffect(() => {
+    if (phase === 'rolling') { setLifted(true); return; }
+    const timer = window.setTimeout(() => setLifted(false), LIFT_HOLD_MS);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
 
   return <section className="roulette" aria-labelledby="roulette-title">
     <div className="table-hud">
@@ -51,8 +63,11 @@ export function RouletteTable() {
       </div>
     </div>
 
-    <div className="roulette-top">
-      <RouletteWheelView number={result?.number ?? null} roundNo={result?.roundNo ?? 0} rolling={phase === 'rolling'} />
+    <div className="roulette-layout">
+    <div className="roulette-stage">
+      <div className={`roulette-wheel-slot${lifted ? ' lifted' : ''}`} onClick={() => { if (phase !== 'rolling') setLifted(false); }}>
+        <RouletteWheelView number={result?.number ?? null} roundNo={result?.roundNo ?? 0} rolling={phase === 'rolling'} />
+      </div>
       <div className="roulette-side">
         {finished && <div className={`outcome outcome-${result.outcome === 'LOSE' ? 'lose' : result.outcome === 'PUSH' ? 'push' : 'win'}`} role="status">
           <p><b className={`result-${result.color.toLowerCase()}`}>{result.number}</b> {COLOR_NAME[result.color]} · {formatChips(result.total)}칩 중 {result.outcome === 'LOSE' && result.payout > 0 ? '손실' : OUTCOME[result.outcome]}
@@ -70,7 +85,8 @@ export function RouletteTable() {
       </div>
     </div>
 
-    <p className="label">BET BOARD · 합계 <b className="stake">{formatChips(game.total)}칩</b> <span className="muted">자리를 누르면 고른 칩이 올라가요</span></p>
+    <div className="roulette-play">
+    <p className="label roulette-board-title">BET BOARD · 합계 <b className="stake">{formatChips(game.total)}칩</b> <span className="muted">자리를 누르면 고른 칩이 올라가요</span></p>
     <div className="roulette-board" role="group" aria-label="베팅 판">
       {BOARD.map((cell) => {
         const amount = layout[cell.spot] ?? 0;
@@ -88,6 +104,7 @@ export function RouletteTable() {
       })}
     </div>
 
+    <div className="roulette-controls">
     <div className="chip-rack roulette-chips">
       {CHIP_VALUES.map((value) => <button key={value} type="button" className={`chip-button${chip === value ? ' selected' : ''}`}
         aria-pressed={chip === value} aria-label={`${value.toLocaleString('ko-KR')}칩 고르기`} onClick={() => setChip(value)}>
@@ -103,6 +120,9 @@ export function RouletteTable() {
         : <button type="button" className="primary slot-spin" disabled={!game.editable || Boolean(game.blocked)} onClick={game.start}>
           {phase === 'rolling' || phase === 'spinning' ? '돌아가는 중…' : 'SPIN'}</button>}
       <span role="status" className="table-status">{game.message || status}</span>
+    </div>
+    </div>
+    </div>
     </div>
 
     <RouletteVoice game={game} />
