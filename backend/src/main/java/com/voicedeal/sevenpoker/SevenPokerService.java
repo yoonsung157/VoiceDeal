@@ -140,10 +140,11 @@ public class SevenPokerService {
 	private final ChipTransactionRepository transactions;
 	private final SevenPokerDeckFactory decks;
 	private final ObjectMapper mapper;
+	private final SevenPokerNotifier notifier;
 
 	public SevenPokerService(UserRepository users, IdempotentRequests requests, GameSessionRepository sessions,
 			SevenPokerRepository poker, ChipTransactionRepository transactions, SevenPokerDeckFactory decks,
-			ObjectMapper mapper) {
+			ObjectMapper mapper, SevenPokerNotifier notifier) {
 		this.users = users;
 		this.requests = requests;
 		this.sessions = sessions;
@@ -151,6 +152,7 @@ public class SevenPokerService {
 		this.transactions = transactions;
 		this.decks = decks;
 		this.mapper = mapper;
+		this.notifier = notifier;
 	}
 
 	// --- 조회 ---
@@ -166,7 +168,10 @@ public class SevenPokerService {
 		Room room = poker.findRoom(roomId).orElseThrow(SevenPokerService::roomNotFound);
 		poker.seats(roomId).stream()
 				.filter(seat -> seat.userId() == userId && seat.away())
-				.forEach(seat -> poker.setAway(seat.sessionPlayerId(), false));
+				.forEach(seat -> {
+					poker.setAway(seat.sessionPlayerId(), false);
+					notifier.roomChanged(roomId);
+				});
 		return view(null, room, userId);
 	}
 
@@ -189,6 +194,7 @@ public class SevenPokerService {
 		long actionRequestId = requests.begin(userId, request.requestId(), ACTION_CREATE, hash);
 		long roomId = poker.createRoom(name, userId);
 		poker.addSeat(roomId, userId, 1);
+		notifier.roomChanged(roomId);
 		RoomView response = view(request.requestId(), poker.findRoom(roomId).orElseThrow(), userId);
 		requests.complete(actionRequestId, response);
 		return response;
@@ -222,6 +228,7 @@ public class SevenPokerService {
 				&& sessions.inProgressRoundId(roomId).isEmpty() && sessions.lastRoundNo(roomId) > 0) {
 			poker.scheduleNextHand(roomId, NEXT_HAND_SECONDS);
 		}
+		notifier.roomChanged(roomId);
 		RoomView response = view(request.requestId(), room, userId);
 		requests.complete(actionRequestId, response);
 		return response;
@@ -257,6 +264,7 @@ public class SevenPokerService {
 		else {
 			removeSeat(room, mine);
 		}
+		notifier.roomChanged(roomId);
 		RoomView response = view(request.requestId(), poker.findRoom(roomId).orElse(room), userId);
 		requests.complete(actionRequestId, response);
 		return response;
@@ -284,6 +292,7 @@ public class SevenPokerService {
 		if (!startHand(room)) {
 			throw ApiException.conflict("NOT_ENOUGH_PLAYERS", "칩이 있는 사람이 2명 이상 앉아 있어야 시작할 수 있습니다.");
 		}
+		notifier.roomChanged(roomId);
 		RoomView response = view(request.requestId(), poker.findRoom(roomId).orElse(room), userId);
 		requests.complete(actionRequestId, response);
 		return response;
@@ -323,6 +332,7 @@ public class SevenPokerService {
 		// 초이스 마감은 모두에게 같다. 모두 골라 베팅이 시작될 때만 차례 마감을 새로 잡는다.
 		afterChange(room, hand,
 				hand.round.phase() == SevenPokerRound.Phase.CHOICE ? null : SevenPokerRules.BET_SECONDS);
+		notifier.roomChanged(room.id());
 		RoomView response = view(request.requestId(), room, userId);
 		requests.complete(actionRequestId, response);
 		return response;
@@ -365,6 +375,7 @@ public class SevenPokerService {
 		hand.timedOut.remove(seat);
 		hand.round.act(seat, action, hand.deck);
 		afterChange(room, hand, SevenPokerRules.BET_SECONDS);
+		notifier.roomChanged(room.id());
 		RoomView response = view(request.requestId(), room, userId);
 		requests.complete(actionRequestId, response);
 		return response;
@@ -398,6 +409,7 @@ public class SevenPokerService {
 			hand.round.timeout(hand.deck);
 		}
 		afterChange(room, hand, SevenPokerRules.BET_SECONDS);
+		notifier.roomChanged(room.id());
 	}
 
 	/** 예약 시각이 지난 방의 다음 판을 시작한다. 사람이 모자라면 예약만 지운다. */
@@ -411,6 +423,7 @@ public class SevenPokerService {
 		if (sessions.inProgressRoundId(roomId).isEmpty()) {
 			startHand(room);
 		}
+		notifier.roomChanged(roomId);
 	}
 
 	// --- 내부 처리 ---

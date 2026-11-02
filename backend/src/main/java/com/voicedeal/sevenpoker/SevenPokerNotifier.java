@@ -1,0 +1,118 @@
+package com.voicedeal.sevenpoker;
+
+import java.io.IOException;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.socket.CloseStatus;
+import org.springframework.web.socket.TextMessage;
+import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
+import org.springframework.web.socket.handler.TextWebSocketHandler;
+import org.springframework.web.util.UriComponentsBuilder;
+
+/**
+ * 세븐 포커 WebSocket 알림. 연결 주소 {@code /api/seven-poker/ws?roomId=N}은 그 방을, roomId 없이는 로비를 구독한다.
+ * 알림에는 카드나 칩을 넣지 않고 "바뀜"만 알린다. 받은 쪽은 HTTP로 최신 상태를 다시 조회한다.
+ * 쓰기 트랜잭션 안에서 부르면 커밋된 뒤에만 보내고(롤백되면 보내지 않음), 한 트랜잭션의 같은 방 알림은 한 번만 보낸다.
+ * 연결은 서버 1대의 메모리에만 있다. 여러 대로 늘리면 서버 사이 전달이 필요하다(PROJECT.md 미정 사항).
+ */
+@Component
+public class SevenPokerNotifier extends TextWebSocketHandler {
+
+	private static final Logger log = LoggerFactory.getLogger(SevenPokerNotifier.class);
+	private static final String ROOM_ATTRIBUTE = "sevenPokerRoomId";
+	private static final int SEND_TIME_LIMIT_MS = 5000;
+	private static final int BUFFER_LIMIT_BYTES = 64 * 1024;
+
+	/** 연결 id → 보내기용 연결. 값의 방 번호는 attributes에 둔다(로비는 없음). */
+	private final Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
+
+	/** 방 상태가 바뀌었음을 그 방과 로비에 알린다(로비의 인원 수도 바뀔 수 있으므로). */
+	public void roomChanged(long roomId) {
+		if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+			send(Set.of(roomId));
+			return;
+		}
+		Set<Long> pending = pendingRooms();
+		pending.add(roomId);
+	}
+
+	@SuppressWarnings("unchecked")
+	private Set<Long> pendingRooms() {
+		Object existing = TransactionSynchronizationManager.getResource(this);
+		if (existing != null) {
+			return (Set<Long>) existing;
+		}
+		Set<Long> pending = new LinkedHashSet<>();
+		TransactionSynchronizationManager.bindResource(this, pending);
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCompletion(int status) {
+				TransactionSynchronizationManager.unbindResourceIfPossible(SevenPokerNotifier.this);
+				if (status == STATUS_COMMITTED) {
+					send(pending);
+				}
+			}
+		});
+		return pending;
+	}
+
+	private void send(Set<Long> roomIds) {
+		for (WebSocketSession session : sessions.values()) {
+			Long subscribed = (Long) session.getAttributes().get(ROOM_ATTRIBUTE);
+			if (subscribed == null) {
+				deliver(session, "{\"type\":\"rooms-changed\"}");
+			}
+			else if (roomIds.contains(subscribed)) {
+				deliver(session, "{\"type\":\"room-changed\",\"roomId\":" + subscribed + "}");
+			}
+		}
+	}
+
+	private void deliver(WebSocketSession session, String payload) {
+		try {
+			session.sendMessage(new TextMessage(payload));
+		} catch (IOException | IllegalStateException e) {
+			log.debug("seven poker notify failed for {}", session.getId(), e);
+			sessions.remove(session.getId());
+		}
+	}
+
+	@Override
+	public void afterConnectionEstablished(WebSocketSession session) throws IOException {
+		String roomParam = session.getUri() == null ? null
+				: UriComponentsBuilder.fromUri(session.getUri()).build().getQueryParams().getFirst("roomId");
+		if (roomParam != null) {
+			try {
+				session.getAttributes().put(ROOM_ATTRIBUTE, Long.parseLong(roomParam));
+			} catch (NumberFormatException e) {
+				session.close(CloseStatus.BAD_DATA);
+				return;
+			}
+		}
+		sessions.put(session.getId(),
+				new ConcurrentWebSocketSessionDecorator(session, SEND_TIME_LIMIT_MS, BUFFER_LIMIT_BYTES));
+	}
+
+	@Override
+	public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+		sessions.remove(session.getId());
+	}
+
+	@Override
+	public void handleTransportError(WebSocketSession session, Throwable exception) {
+		sessions.remove(session.getId());
+	}
+
+	int connectionCount() {
+		return sessions.size();
+	}
+}
