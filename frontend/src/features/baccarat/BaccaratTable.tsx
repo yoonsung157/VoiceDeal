@@ -1,7 +1,6 @@
 import { useRef } from 'react';
 import type { Card } from '../../shared/api/client';
 import { cardFace, formatChips } from '../../shared/cards';
-import { DevUserGate } from '../../shared/DevUserGate';
 import type { Side } from './api';
 import { SIDE_LABELS, TOP_UP_BELOW } from './betting';
 import { revealOrder } from './cards';
@@ -60,8 +59,6 @@ function Hand({ title, side, cards, score, shown, winner }: {
 export function BaccaratTable() {
   const game = useBaccarat();
   const stacks = useRef<Partial<Record<Side, HTMLElement | null>>>({});
-  if (game.phase === 'needUser') return <section className="baccarat"><DevUserGate onCreate={(n) => void game.createUser(n)} message={game.message} /></section>;
-
   const { table, bet, result, phase } = game;
   const shown = new Set(result ? revealOrder(result).slice(0, game.revealed).map((s) => `${s.side}-${s.index}`) : []);
   const finished = phase === 'done' && result;
@@ -82,7 +79,6 @@ export function BaccaratTable() {
           aria-label="무료 충전" title="잔액이 100칩 미만일 때 충전할 수 있어요">+충전</button>
       </div>
     </div>
-    <p className="dev-line">개발용 사용자 #{game.userId} · <button type="button" className="link" onClick={game.switchUser}>다른 사용자</button></p>
 
     <div className="felt">
       <RaccoonDealer dealing={phase === 'revealing'} />

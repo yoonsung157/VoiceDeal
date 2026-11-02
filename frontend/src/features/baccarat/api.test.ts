@@ -12,28 +12,32 @@ const round = {
 const request = { requestId: 'r', target: 'BANKER' as const, stake: 1000, expectedRoundNo: 0 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
-it('개발용 사용자 헤더를 붙이고 결과 형식을 검사한다', async () => {
+it('세션 쿠키와 CSRF 토큰으로 보내고 결과 형식을 검사한다', async () => {
+  vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=t0k' });
   const fetch = vi.fn().mockResolvedValue(json(round));
   vi.stubGlobal('fetch', fetch);
-  expect(await startRound(3, request)).toEqual(round);
-  expect(new Headers(fetch.mock.calls[0][1].headers).get('X-Dev-User-Id')).toBe('3');
+  expect(await startRound(request)).toEqual(round);
+  const init = fetch.mock.calls[0][1];
+  expect(new Headers(init.headers).get('X-XSRF-TOKEN')).toBe('t0k');
+  expect(new Headers(init.headers).has('X-Dev-User-Id')).toBe(false);
+  expect(init.credentials).toBe('same-origin');
   expect(isRoundResult({ ...round, playerCards: [card] })).toBe(false);
   expect(isRoundResult({ ...round, winner: 'DRAGON' })).toBe(false);
 });
 it('서버 거절은 code를 가진 ApiError, 네트워크·5xx는 미확정으로 구분한다', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ code: 'STALE_STATE', message: '게임 상태가 바뀌었습니다.' }, 409)));
-  await expect(startRound(1, request)).rejects.toMatchObject({ code: 'STALE_STATE', status: 409 });
+  await expect(startRound(request)).rejects.toMatchObject({ code: 'STALE_STATE', status: 409 });
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 502 })));
-  await expect(startRound(1, request)).rejects.toBeInstanceOf(UncertainError);
+  await expect(startRound(request)).rejects.toBeInstanceOf(UncertainError);
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
-  await expect(startRound(1, request)).rejects.toBeInstanceOf(UncertainError);
+  await expect(startRound(request)).rejects.toBeInstanceOf(UncertainError);
   expect(new ApiError(400, 'X', 'y')).toBeInstanceOf(Error);
 });
 it('요청 조회는 처리된 결과 또는 null을 돌려준다', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ requestId: 'r', actionType: 'BACCARAT_START', response: round })));
-  expect(await lookupRound(1, 'r')).toEqual(round);
+  expect(await lookupRound('r')).toEqual(round);
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ code: 'REQUEST_NOT_FOUND', message: '없음' }, 404)));
-  expect(await lookupRound(1, 'r')).toBeNull();
+  expect(await lookupRound('r')).toBeNull();
 });
 it('카드는 실제 배분 순서대로 공개한다', () => {
   if (!isRoundResult(round)) throw new Error('fixture');

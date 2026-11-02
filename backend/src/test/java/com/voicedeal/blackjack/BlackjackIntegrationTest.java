@@ -47,7 +47,7 @@ import com.voicedeal.blackjack.BlackjackService.StartRequest;
 import com.voicedeal.card.Card;
 import com.voicedeal.chip.ChipService;
 import com.voicedeal.common.ApiException;
-import com.voicedeal.common.DevHeaderUserProvider;
+import com.voicedeal.common.DevHeaderAuthenticationFilter;
 import com.voicedeal.user.UserService;
 
 /**
@@ -405,7 +405,7 @@ class BlackjackIntegrationTest {
 		long userId = newUser();
 		script("10 9 7 8");
 		String body = "{\"requestId\":\"" + UUID.randomUUID() + "\",\"stake\":500,\"expectedRoundNo\":0}";
-		String started = mvc.perform(post("/api/blackjack/rounds").header(DevHeaderUserProvider.HEADER, userId)
+		String started = mvc.perform(post("/api/blackjack/rounds").header(DevHeaderAuthenticationFilter.HEADER, userId)
 				.contentType(MediaType.APPLICATION_JSON).content(body))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.dealerCards.length()").value(1))
@@ -413,7 +413,7 @@ class BlackjackIntegrationTest {
 				.andReturn().getResponse().getContentAsString();
 		assertThat(started).doesNotContain("shoe").doesNotContain("EIGHT");
 
-		mvc.perform(get("/api/blackjack/state").header(DevHeaderUserProvider.HEADER, userId))
+		mvc.perform(get("/api/blackjack/state").header(DevHeaderAuthenticationFilter.HEADER, userId))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.balance").value(9_500))
 				.andExpect(jsonPath("$.lastRoundNo").value(1))
@@ -421,12 +421,12 @@ class BlackjackIntegrationTest {
 				.andExpect(jsonPath("$.round.dealerCards.length()").value(1))
 				.andExpect(jsonPath("$.round.hands[0].total").value(17));
 
-		mvc.perform(post("/api/blackjack/rounds/999999/actions").header(DevHeaderUserProvider.HEADER, userId)
+		mvc.perform(post("/api/blackjack/rounds/999999/actions").header(DevHeaderAuthenticationFilter.HEADER, userId)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"requestId\":\"" + UUID.randomUUID() + "\",\"action\":\"STAND\",\"expectedVersion\":0}"))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("ROUND_NOT_FOUND"));
-		mvc.perform(post("/api/blackjack/rounds").header(DevHeaderUserProvider.HEADER, userId)
+		mvc.perform(post("/api/blackjack/rounds").header(DevHeaderAuthenticationFilter.HEADER, userId)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"requestId\":\"" + UUID.randomUUID() + "\",\"stake\":150,\"expectedRoundNo\":1}"))
 				.andExpect(status().isBadRequest())

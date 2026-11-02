@@ -1,0 +1,121 @@
+package com.voicedeal.user;
+
+import java.util.Locale;
+import java.util.UUID;
+
+import org.springframework.context.annotation.Profile;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.voicedeal.common.ApiException;
+import com.voicedeal.common.AuthenticatedUser;
+
+/** 가입·로그인과 내 계정 변경. 칩 지급이 함께 일어나는 사용자 생성은 UserService가 맡는다. */
+@Service
+@Profile("!skeleton")
+public class AccountService {
+
+	private final UserRepository users;
+	private final UserService userService;
+	private final PasswordEncoder passwordEncoder;
+	private final LoginAttemptLimiter limiter;
+	// 없는 아이디도 해시 비교 시간을 들여 응답 시간으로 아이디 존재 여부가 드러나지 않게 한다.
+	private final String timingEqualizerHash;
+
+	AccountService(UserRepository users, UserService userService, PasswordEncoder passwordEncoder, LoginAttemptLimiter limiter) {
+		this.users = users;
+		this.userService = userService;
+		this.passwordEncoder = passwordEncoder;
+		this.limiter = limiter;
+		this.timingEqualizerHash = passwordEncoder.encode(UUID.randomUUID().toString());
+	}
+
+	/** 사용자 생성과 초기 지급(요청 기록·거래 기록)을 한 트랜잭션으로 처리한다. */
+	@Transactional
+	public AuthenticatedUser signUp(String rawLoginId, String rawPassword, String rawNickname) {
+		String loginId = AccountRules.loginId(rawLoginId);
+		String password = AccountRules.password(rawPassword);
+		String nickname = AccountRules.nickname(rawNickname);
+		if (users.findByLoginId(loginId).isPresent()) {
+			throw loginIdTaken();
+		}
+		try {
+			return new AuthenticatedUser(userService.register(loginId, nickname, passwordEncoder.encode(password)).userId(), loginId);
+		} catch (DuplicateKeyException e) {
+			// 동시에 같은 아이디로 가입하면 고유 제약이 막는다.
+			throw loginIdTaken();
+		}
+	}
+
+	public AuthenticatedUser authenticate(String rawLoginId, String rawPassword) {
+		// 형식이 틀린 아이디도 거절 사유를 드러내지 않고 같은 실패로 처리한다.
+		String loginId = rawLoginId == null ? "" : rawLoginId.strip().toLowerCase(Locale.ROOT);
+		limiter.checkAllowed(loginId);
+		UserAccount account = users.findByLoginId(loginId).orElse(null);
+		String password = rawPassword == null ? "" : rawPassword;
+		boolean matches = passwordMatches(password, account == null ? timingEqualizerHash : account.passwordHash());
+		if (account == null || !matches || !account.isActive()) {
+			limiter.recordFailure(loginId);
+			throw new ApiException(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED", "아이디 또는 비밀번호가 올바르지 않습니다.");
+		}
+		limiter.recordSuccess(loginId);
+		return new AuthenticatedUser(account.id(), account.loginId());
+	}
+
+	public UserAccount activeAccount(long userId) {
+		return users.findAccount(userId).filter(UserAccount::isActive).orElseThrow(AccountService::notLoggedIn);
+	}
+
+	@Transactional
+	public UserAccount changeNickname(long userId, String rawNickname) {
+		String nickname = AccountRules.nickname(rawNickname);
+		lockActive(userId);
+		users.updateNickname(userId, nickname);
+		return activeAccount(userId);
+	}
+
+	@Transactional
+	public void changePassword(long userId, String currentPassword, String rawNewPassword) {
+		UserAccount account = lockActive(userId);
+		requireCurrentPassword(account, currentPassword);
+		users.updatePasswordHash(userId, passwordEncoder.encode(AccountRules.password(rawNewPassword)));
+	}
+
+	/** 거래 기록이 계정을 참조하므로 삭제하지 않고 비활성화한다. 아이디는 다시 쓸 수 없다. */
+	@Transactional
+	public void withdraw(long userId, String password) {
+		UserAccount account = lockActive(userId);
+		requireCurrentPassword(account, password);
+		users.withdraw(userId);
+	}
+
+	private UserAccount lockActive(long userId) {
+		return users.lockAccount(userId).filter(UserAccount::isActive).orElseThrow(AccountService::notLoggedIn);
+	}
+
+	private void requireCurrentPassword(UserAccount account, String password) {
+		if (!passwordMatches(password == null ? "" : password, account.passwordHash())) {
+			throw ApiException.badRequest("WRONG_PASSWORD", "현재 비밀번호가 올바르지 않습니다.");
+		}
+	}
+
+	private boolean passwordMatches(String password, String hash) {
+		// 72바이트를 넘는 입력이나 개발용 사용자의 로그인 불가 표식은 예외가 나므로 일치하지 않는 것으로 본다.
+		try {
+			return passwordEncoder.matches(password, hash);
+		} catch (IllegalArgumentException e) {
+			return false;
+		}
+	}
+
+	private static ApiException loginIdTaken() {
+		return ApiException.conflict("LOGIN_ID_TAKEN", "이미 사용 중인 아이디입니다.");
+	}
+
+	private static ApiException notLoggedIn() {
+		return new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "로그인이 필요합니다.");
+	}
+}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, createDevUser, topUp } from '../../shared/api/client';
-import { DEV_USER_KEY, browserStorage, readDevUserId } from '../../shared/storage';
+import { ApiError, topUp } from '../../shared/api/client';
+import { browserStorage } from '../../shared/storage';
+import { useSession } from '../auth/session';
 import { getState, lookupRound, startRound } from './api';
 import type { RoundResult, Side, TableState } from './api';
 import { EMPTY_BET, addStake, blockReason, clearStake, removeStake, selectTarget } from './betting';
@@ -11,7 +12,7 @@ import type { VoiceCommand, VoiceTicket } from './voiceCommand';
 import { playRound, recoverPending } from './roundFlow';
 import type { FlowDeps, PendingRound } from './roundFlow';
 
-export type TablePhase = 'loading' | 'needUser' | 'idle' | 'starting' | 'retrying' | 'uncertain' | 'revealing' | 'done' | 'offline';
+export type TablePhase = 'loading' | 'idle' | 'starting' | 'retrying' | 'uncertain' | 'revealing' | 'done' | 'offline';
 const BUSY: TablePhase[] = ['loading', 'starting', 'retrying', 'revealing'];
 const REVEAL_MS = 450;
 
@@ -24,7 +25,9 @@ export interface VoiceOutcome { message: string; applied: boolean; start?: Voice
 const errorText = (error: unknown) => error instanceof ApiError ? error.message : '서버와 연결이 불안정해요.';
 
 export function useBaccarat() {
-  const [userId, setUserId] = useState<number | null>(null);
+  // 로그인한 화면에서만 쓴다. id는 새로고침 전 미확정 요청을 사용자별로 보관하는 열쇠다.
+  const { me, signedOut } = useSession();
+  const userId = me.id;
   const [table, setTable] = useState<TableState | null>(null);
   const [bet, setBet] = useState(EMPTY_BET);
   const [phase, setPhase] = useState<TablePhase>('loading');
@@ -34,7 +37,7 @@ export function useBaccarat() {
   const [history, setHistory] = useState<Side[]>([]);
   const pending = useRef<PendingRound | null>(null);
   const timers = useRef<number[]>([]);
-  // 사용자를 바꾸거나 화면을 떠난 뒤 도착한 응답이 새 상태를 덮어쓰지 않게 한다.
+  // 로그아웃하거나 화면을 떠난 뒤 도착한 응답이 새 상태를 덮어쓰지 않게 한다.
   const generation = useRef(0);
   // 베팅 선택이 바뀔 때마다 올린다. 말하는 동안 마우스로 바꾼 선택을 늦게 온 음성 결과가 덮어쓰지 않게 한다.
   const betVersion = useRef(0);
@@ -45,9 +48,9 @@ export function useBaccarat() {
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
   useEffect(() => clearTimers, []);
 
-  const refresh = useCallback(async (id: number) => {
+  const refresh = useCallback(async () => {
     const gen = generation.current;
-    const state = await getState(id);
+    const state = await getState();
     if (gen === generation.current) setTable(state);
     return state;
   }, []);
@@ -76,7 +79,7 @@ export function useBaccarat() {
     try {
       const recovered = await recoverPending(deps, id);
       if (gen !== generation.current) return;
-      await refresh(id);
+      await refresh();
       if (recovered.result) {
         show(recovered.result, false);
         setMessage('새로고침 전에 진행한 게임 결과예요.');
@@ -86,29 +89,15 @@ export function useBaccarat() {
       }
     } catch (error) {
       if (gen !== generation.current) return;
-      if (error instanceof ApiError && error.code === 'USER_NOT_FOUND') {
-        browserStorage.remove(DEV_USER_KEY); setUserId(null); setPhase('needUser');
-        setMessage('저장된 개발용 사용자가 서버에 없어요. 새로 만들어 주세요.');
-      } else { setPhase('offline'); setMessage(errorText(error)); }
+      if (error instanceof ApiError && error.status === 401) { signedOut(); return; }
+      setPhase('offline'); setMessage(errorText(error));
     }
-  }, [refresh, show]);
+  }, [refresh, show, signedOut]);
 
   useEffect(() => {
-    const id = readDevUserId();
-    setUserId(id);
-    if (id) void load(id); else setPhase('needUser');
+    void load(userId);
     return () => { generation.current++; };
-  }, [load]);
-
-  const createUser = async (nickname: string) => {
-    setPhase('loading');
-    try {
-      const user = await createDevUser(nickname);
-      browserStorage.set(DEV_USER_KEY, String(user.userId));
-      setUserId(user.userId);
-      await load(user.userId);
-    } catch (error) { setPhase('needUser'); setMessage(errorText(error)); }
-  };
+  }, [load, userId]);
 
   const run = async (round: PendingRound) => {
     const gen = generation.current;
@@ -123,9 +112,10 @@ export function useBaccarat() {
       if (gen !== generation.current) return;
       if (error instanceof ApiError) {
         pending.current = null;
+        if (error.status === 401) { signedOut(); return; }
         setMessage(error.message);
         setPhase('idle');
-        if (['STALE_STATE', 'INSUFFICIENT_BALANCE'].includes(error.code)) void refresh(round.userId).catch(() => {});
+        if (['STALE_STATE', 'INSUFFICIENT_BALANCE'].includes(error.code)) void refresh().catch(() => {});
       } else {
         setPhase('uncertain');
         setMessage('결과를 아직 확인하지 못했어요. 칩이 두 번 빠지지 않으니 같은 요청으로 다시 확인해 주세요.');
@@ -134,7 +124,7 @@ export function useBaccarat() {
   };
 
   const start = () => {
-    if (!userId || !table || BUSY.includes(phase) || phase === 'uncertain') return;
+    if (!table || BUSY.includes(phase) || phase === 'uncertain') return;
     const reason = blockReason(bet, table.balance);
     if (reason || !bet.target) { setMessage(reason ?? ''); return; }
     void run({
@@ -146,12 +136,15 @@ export function useBaccarat() {
   const retry = () => { if (pending.current && phase === 'uncertain') void run(pending.current); };
 
   const charge = async () => {
-    if (!userId || BUSY.includes(phase)) return;
+    if (BUSY.includes(phase)) return;
     try {
-      const charged = await topUp(userId, crypto.randomUUID());
+      const charged = await topUp(crypto.randomUUID());
       setTable((t) => t && { ...t, balance: charged.balanceAfter });
       setMessage('10,000칩을 충전했어요.');
-    } catch (error) { setMessage(errorText(error)); }
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) { signedOut(); return; }
+      setMessage(errorText(error));
+    }
   };
 
   const isEditable = (p: TablePhase) => !BUSY.includes(p) && p !== 'uncertain';
@@ -201,12 +194,11 @@ export function useBaccarat() {
   };
 
   return {
-    userId, table, bet, phase, result, revealed, message, history, editable,
+    table, bet, phase, result, revealed, message, history, editable,
     pick: (side: Side) => editable && changeBet((b) => selectTarget(b, side), true),
     add, undo,
     reset: () => editable && changeBet(clearStake),
-    start, retry, charge, createUser, voiceTicket, applyVoice, confirmVoiceStart,
-    switchUser: () => { generation.current++; clearTimers(); browserStorage.remove(DEV_USER_KEY); setUserId(null); setTable(null); setResult(null); setPhase('needUser'); setMessage(''); },
+    start, retry, charge, voiceTicket, applyVoice, confirmVoiceStart,
     blocked: table ? blockReason(bet, table.balance) : '서버 상태를 불러오는 중이에요.',
   };
 }

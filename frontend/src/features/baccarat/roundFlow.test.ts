@@ -26,7 +26,7 @@ it('응답이 불확실하면 같은 요청 ID와 본문으로 다시 보낸다'
   const retries: number[] = [];
   expect(await playRound(d, round, (n) => retries.push(n))).toEqual(result);
   expect(start).toHaveBeenCalledTimes(2);
-  expect(start.mock.calls[1][1]).toBe(round.request);
+  expect(start.mock.calls[1][0]).toBe(round.request);
   expect(retries).toEqual([1]);
   expect(d.storage.get(pendingKey(1))).toBeNull();
 });

@@ -1,0 +1,51 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { ApiError, UncertainError, call, getBalance, isObject, json, topUp } from './client';
+
+const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const anything = (b: unknown): b is unknown => isObject(b);
+
+afterEach(() => vi.unstubAllGlobals());
+
+it('상태를 바꾸는 요청은 쿠키의 CSRF 토큰을 헤더로 보내고 세션 쿠키를 함께 보낸다', async () => {
+  vi.stubGlobal('document', { cookie: 'other=1; XSRF-TOKEN=a%2Bb' });
+  const fetch = vi.fn().mockResolvedValue(reply({ balanceAfter: 10_050 }));
+  vi.stubGlobal('fetch', fetch);
+  await topUp('r-1');
+  const [path, init] = fetch.mock.calls[0] as [string, RequestInit];
+  expect(path).toBe('/api/chips/top-up');
+  expect(new Headers(init.headers).get('X-XSRF-TOKEN')).toBe('a+b');
+  expect(new Headers(init.headers).get('Content-Type')).toBe('application/json');
+  expect(init.credentials).toBe('same-origin');
+});
+it('GET 요청에는 CSRF 헤더를 붙이지 않는다', async () => {
+  vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=abc' });
+  const fetch = vi.fn().mockResolvedValue(reply({ balance: 1 }));
+  vi.stubGlobal('fetch', fetch);
+  await getBalance();
+  expect(new Headers((fetch.mock.calls[0][1] as RequestInit).headers).has('X-XSRF-TOKEN')).toBe(false);
+});
+it('CSRF 거절(403)이면 GET으로 토큰을 새로 받고 한 번만 다시 보낸다', async () => {
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(reply({ code: 'FORBIDDEN', message: '거부' }, 403))
+    .mockResolvedValueOnce(reply({ status: 'UP' }))
+    .mockResolvedValueOnce(reply({ code: 'FORBIDDEN', message: '거부' }, 403));
+  vi.stubGlobal('fetch', fetch);
+  await expect(call('/api/me/nickname', json('PATCH', {}), anything)).rejects.toMatchObject({ status: 403, code: 'FORBIDDEN' });
+  expect(fetch.mock.calls.map((c) => c[0])).toEqual(['/api/me/nickname', '/api/health', '/api/me/nickname']);
+});
+it('GET의 403은 다시 보내지 않는다', async () => {
+  const fetch = vi.fn().mockResolvedValue(reply({ code: 'FORBIDDEN', message: '거부' }, 403));
+  vi.stubGlobal('fetch', fetch);
+  await expect(getBalance()).rejects.toBeInstanceOf(ApiError);
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+it('로그인이 필요하면 401 ApiError, 서버 오류는 미확정으로 구분한다', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply({ code: 'UNAUTHENTICATED', message: '로그인이 필요합니다.' }, 401)));
+  await expect(getBalance()).rejects.toMatchObject({ status: 401, code: 'UNAUTHENTICATED' });
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>', { status: 502 })));
+  await expect(getBalance()).rejects.toBeInstanceOf(UncertainError);
+});
+it('본문 없는 204 응답도 검사 함수로 받아들일 수 있다', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
+  await expect(call('/api/auth/logout', { method: 'POST' }, (b): b is undefined => b === undefined)).resolves.toBeUndefined();
+});

@@ -16,11 +16,60 @@ public class UserRepository {
 		this.jdbc = jdbc;
 	}
 
-	public long create(String nickname) {
-		return jdbc.sql("INSERT INTO users (nickname) VALUES (:nickname) RETURNING id")
+	private static final String ACCOUNT_COLUMNS = "id, login_id, nickname, password_hash, chip_balance, status";
+
+	public long create(String loginId, String nickname, String passwordHash) {
+		return jdbc.sql("""
+				INSERT INTO users (login_id, nickname, password_hash)
+				VALUES (:loginId, :nickname, :passwordHash)
+				RETURNING id""")
+				.param("loginId", loginId)
 				.param("nickname", nickname)
+				.param("passwordHash", passwordHash)
 				.query(Long.class)
 				.single();
+	}
+
+	public Optional<UserAccount> findByLoginId(String loginId) {
+		return jdbc.sql("SELECT " + ACCOUNT_COLUMNS + " FROM users WHERE login_id = :loginId")
+				.param("loginId", loginId)
+				.query(UserAccount.class)
+				.optional();
+	}
+
+	public Optional<UserAccount> findAccount(long userId) {
+		return jdbc.sql("SELECT " + ACCOUNT_COLUMNS + " FROM users WHERE id = :id")
+				.param("id", userId)
+				.query(UserAccount.class)
+				.optional();
+	}
+
+	/** 계정 정보 변경도 잔액 변경과 같은 사용자 행 잠금을 먼저 잡는다. */
+	public Optional<UserAccount> lockAccount(long userId) {
+		return jdbc.sql("SELECT " + ACCOUNT_COLUMNS + " FROM users WHERE id = :id FOR UPDATE")
+				.param("id", userId)
+				.query(UserAccount.class)
+				.optional();
+	}
+
+	public void updateNickname(long userId, String nickname) {
+		jdbc.sql("UPDATE users SET nickname = :nickname, updated_at = now() WHERE id = :id")
+				.param("nickname", nickname)
+				.param("id", userId)
+				.update();
+	}
+
+	public void updatePasswordHash(long userId, String passwordHash) {
+		jdbc.sql("UPDATE users SET password_hash = :passwordHash, updated_at = now() WHERE id = :id")
+				.param("passwordHash", passwordHash)
+				.param("id", userId)
+				.update();
+	}
+
+	public void withdraw(long userId) {
+		jdbc.sql("UPDATE users SET status = 'WITHDRAWN', withdrawn_at = now(), updated_at = now() WHERE id = :id")
+				.param("id", userId)
+				.update();
 	}
 
 	/** 잠금 순서의 첫 단계. 같은 사용자의 게임·충전 요청은 이 행 잠금으로 직렬화된다. */

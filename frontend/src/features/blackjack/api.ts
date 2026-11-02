@@ -45,10 +45,10 @@ export function isRoundView(v: unknown): v is RoundView {
 const isTableState = (v: unknown): v is TableState => isObject(v) && isNumber(v.balance) && isNumber(v.lastRoundNo)
   && (v.round === null || isRoundView(v.round));
 
-export const getState = (userId: number, signal?: AbortSignal) => call('/api/blackjack/state', { signal }, isTableState, userId);
+export const getState = (signal?: AbortSignal) => call('/api/blackjack/state', { signal }, isTableState);
 
-export const startRound = (userId: number, request: StartRequest, signal?: AbortSignal) =>
-  call('/api/blackjack/rounds', json('POST', request, signal), isRoundView, userId);
+export const startRound = (request: StartRequest, signal?: AbortSignal) =>
+  call('/api/blackjack/rounds', json('POST', request, signal), isRoundView);
 
-export const act = (userId: number, roundId: number, request: ActionRequest, signal?: AbortSignal) =>
-  call(`/api/blackjack/rounds/${roundId}/actions`, json('POST', request, signal), isRoundView, userId);
+export const act = (roundId: number, request: ActionRequest, signal?: AbortSignal) =>
+  call(`/api/blackjack/rounds/${roundId}/actions`, json('POST', request, signal), isRoundView);

@@ -43,7 +43,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.voicedeal.card.CardSource;
 import com.voicedeal.chip.ChipService;
 import com.voicedeal.common.ApiException;
-import com.voicedeal.common.DevHeaderUserProvider;
+import com.voicedeal.common.DevHeaderAuthenticationFilter;
 import com.voicedeal.user.UserService;
 
 /**
@@ -220,11 +220,11 @@ class BaccaratRoundIntegrationTest {
 		UUID requestId = UUID.randomUUID();
 		String body = body(requestId, "PLAYER", 1_000, 0);
 
-		String first = mvc.perform(post("/api/baccarat/rounds").header(DevHeaderUserProvider.HEADER, userId)
+		String first = mvc.perform(post("/api/baccarat/rounds").header(DevHeaderAuthenticationFilter.HEADER, userId)
 				.contentType(MediaType.APPLICATION_JSON).content(body))
 				.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 		// 재전송 시점에는 판 번호가 이미 1이지만, 성공한 요청은 버전 때문에 거절하지 않는다.
-		String second = mvc.perform(post("/api/baccarat/rounds").header(DevHeaderUserProvider.HEADER, userId)
+		String second = mvc.perform(post("/api/baccarat/rounds").header(DevHeaderAuthenticationFilter.HEADER, userId)
 				.contentType(MediaType.APPLICATION_JSON).content(body))
 				.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 
@@ -233,15 +233,15 @@ class BaccaratRoundIntegrationTest {
 		assertThat(count("SELECT count(*) FROM chip_transactions WHERE user_id = ? AND type = 'BET_DEBIT'", userId))
 				.isEqualTo(1);
 
-		mvc.perform(post("/api/baccarat/rounds").header(DevHeaderUserProvider.HEADER, userId)
+		mvc.perform(post("/api/baccarat/rounds").header(DevHeaderAuthenticationFilter.HEADER, userId)
 				.contentType(MediaType.APPLICATION_JSON).content(body(requestId, "BANKER", 1_000, 0)))
 				.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("REQUEST_CONFLICT"));
 
-		mvc.perform(get("/api/requests/" + requestId).header(DevHeaderUserProvider.HEADER, userId))
+		mvc.perform(get("/api/requests/" + requestId).header(DevHeaderAuthenticationFilter.HEADER, userId))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.actionType").value("BACCARAT_START"))
 				.andExpect(jsonPath("$.response.roundId").value(Long.parseLong(jsonField(first, "roundId"))));
-		mvc.perform(get("/api/requests/" + UUID.randomUUID()).header(DevHeaderUserProvider.HEADER, userId))
+		mvc.perform(get("/api/requests/" + UUID.randomUUID()).header(DevHeaderAuthenticationFilter.HEADER, userId))
 				.andExpect(status().isNotFound());
 	}
 
@@ -259,7 +259,7 @@ class BaccaratRoundIntegrationTest {
 				statement.execute("SELECT id FROM users WHERE id = " + userId + " FOR UPDATE");
 			}
 			Future<Integer> lookup = pool.submit(() -> mvc.perform(get("/api/requests/" + requestId)
-					.header(DevHeaderUserProvider.HEADER, userId)).andReturn().getResponse().getStatus());
+					.header(DevHeaderAuthenticationFilter.HEADER, userId)).andReturn().getResponse().getStatus());
 			Thread.sleep(500);
 			assertThat(lookup.isDone()).isFalse();
 
@@ -386,19 +386,19 @@ class BaccaratRoundIntegrationTest {
 		mvc.perform(post("/api/baccarat/rounds").contentType(MediaType.APPLICATION_JSON)
 				.content(body(UUID.randomUUID(), "PLAYER", 100, 0)))
 				.andExpect(status().isUnauthorized());
-		mvc.perform(post("/api/baccarat/rounds").header(DevHeaderUserProvider.HEADER, userId)
+		mvc.perform(post("/api/baccarat/rounds").header(DevHeaderAuthenticationFilter.HEADER, userId)
 				.contentType(MediaType.APPLICATION_JSON).content(body(UUID.randomUUID(), "PLAYER", 150, 0)))
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_STAKE"));
-		mvc.perform(post("/api/baccarat/rounds").header(DevHeaderUserProvider.HEADER, userId)
+		mvc.perform(post("/api/baccarat/rounds").header(DevHeaderAuthenticationFilter.HEADER, userId)
 				.contentType(MediaType.APPLICATION_JSON).content(body(UUID.randomUUID(), "DRAGON", 100, 0)))
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-		mvc.perform(get("/api/baccarat/state").header(DevHeaderUserProvider.HEADER, userId))
+		mvc.perform(get("/api/baccarat/state").header(DevHeaderAuthenticationFilter.HEADER, userId))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.balance").value(10_000))
 				.andExpect(jsonPath("$.lastRoundNo").value(0));
 		mvc.perform(post("/api/dev/users").contentType(MediaType.APPLICATION_JSON).content("{\"nickname\":\"  \"}"))
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_NICKNAME"));
-		mvc.perform(get("/api/chips/balance").header(DevHeaderUserProvider.HEADER, 999_999_999))
+		mvc.perform(get("/api/chips/balance").header(DevHeaderAuthenticationFilter.HEADER, 999_999_999))
 				.andExpect(status().isNotFound());
 	}
 

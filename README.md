@@ -74,19 +74,28 @@ cd backend
 
 기본 프로필은 DB 연결을 요구합니다. `/actuator/health`는 DB를 포함한 상태 확인에 사용합니다. 실행 시 Flyway가 `V1__create_core_schema.sql`을 적용합니다. 원격 배포에서는 바인딩 주소를 `SERVER_ADDRESS` 등으로 별도 설정하고 인증·HTTPS를 구성해야 합니다.
 
-## 개발용 게임 API (dev 프로필)
+## 로그인·회원과 게임 API
 
-로그인 방식이 정해지기 전까지 `dev` 프로필에서만 `X-Dev-User-Id` 헤더로 사용자를 식별합니다. 인증이 아니므로 dev 외 환경에서 켜지 않습니다. 다른 프로필에서는 사용자 API가 모두 401을 반환합니다.
+게임 API는 로그인한 사용자만 쓸 수 있고, 사용자는 `SESSION` 쿠키(HttpOnly·Secure·SameSite=Lax, 최대 7일, 서버 DB의 `spring_session`에 저장)로 식별합니다. 상태를 바꾸는 요청은 `XSRF-TOKEN` 쿠키 값을 `X-XSRF-TOKEN` 헤더로 보내야 합니다(`frontend/src/shared/api/client.ts`가 처리). 로컬 `http://localhost`에서도 브라우저가 Secure 쿠키를 허용합니다. 다른 주소의 http로 띄울 때만 `COOKIE_SECURE=false`를 지정합니다.
+
+| 메서드·경로 | 설명 |
+| --- | --- |
+| `POST /api/auth/signup` `{loginId, password, nickname}` | 가입과 10,000칩 지급, 바로 로그인. 아이디는 영문 소문자·숫자·_ 4~20자(대문자는 소문자로), 비밀번호는 8자 이상·UTF-8 72바이트 이하 |
+| `POST /api/auth/login` `{loginId, password}` · `POST /api/auth/logout` | 로그인(세션 ID 교체)·로그아웃. 같은 아이디로 5번 연속 실패하면 5분간 429 |
+| `GET /api/me` · `PATCH /api/me/nickname` `{nickname}` | 내 정보(`id, loginId, nickname, balance`)·닉네임 변경 |
+| `POST /api/me/password` `{currentPassword, newPassword}` | 비밀번호 변경. 다른 기기 세션은 끝난다 |
+| `DELETE /api/me` `{password}` | 탈퇴(비활성화). 거래 기록은 남고 아이디는 다시 쓸 수 없다 |
+
+`dev` 프로필에서는 테스트 편의를 위해 `X-Dev-User-Id` 헤더도 그 사용자로 로그인한 것으로 인정하고, `POST /api/dev/users` `{nickname}`로 로그인할 수 없는 개발용 사용자를 만들 수 있습니다(세션 쿠키 없는 요청은 CSRF 검사 제외). 인증이 아니므로 운영에서 `dev` 프로필을 켜지 않습니다. 기본 프로필에서는 이 헤더와 API를 무시합니다.
 
 ```powershell
 ./scripts/local-db.ps1 env
 cd backend
-./mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=dev'
+./mvnw.cmd spring-boot:run
 ```
 
 | 메서드·경로 | 설명 |
 | --- | --- |
-| `POST /api/dev/users` `{nickname}` | 사용자 생성과 초기 10,000칩 지급 (dev 전용) |
 | `GET /api/chips/balance` | 잔액 |
 | `POST /api/chips/top-up` `{requestId}` | 잔액 100칩 미만·미정산 게임 없음일 때 10,000칩 충전 |
 | `GET /api/baccarat/state` | 잔액과 마지막 판 번호 |

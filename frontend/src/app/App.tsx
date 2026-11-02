@@ -1,5 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { checkHealth } from '../shared/api/health';
+import { AccountPanel } from '../features/auth/AccountPanel';
+import { AuthPanel } from '../features/auth/AuthPanel';
+import { SessionContext } from '../features/auth/session';
+import type { Session } from '../features/auth/session';
+import { useAuth } from '../features/auth/useAuth';
 import { BaccaratPage } from '../pages/BaccaratPage';
 import { BlackjackPage } from '../pages/BlackjackPage';
 import { HomePage } from '../pages/HomePage';
@@ -9,6 +14,7 @@ import { ROUTE_HREF, useRoute } from './routes';
 export function App() {
   const route = useRoute();
   const [status, setStatus] = useState('서버 연결 확인 중');
+  const { state: auth, signedIn, signedOut } = useAuth();
   useEffect(() => {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
@@ -19,12 +25,25 @@ export function App() {
       .finally(() => clearTimeout(timeout));
     return () => { active = false; clearTimeout(timeout); controller.abort(); };
   }, []);
+  const me = auth.status === 'authenticated' ? auth.me : null;
+  const session = useMemo<Session | null>(() => me && { me, update: signedIn, signedOut }, [me, signedIn, signedOut]);
+
+  // 게임은 칩이 오가므로 로그인해야 연다. 음성 시험실은 칩을 쓰지 않아 로그인 없이 연다.
+  const gate = auth.status === 'loading' ? <p className="status">로그인 상태 확인 중</p>
+    : auth.status === 'error' ? <p className="message" role="alert">{auth.message}</p>
+    : <AuthPanel onAuthenticated={signedIn} />;
+  const page = route === 'voice-lab' ? <VoiceLabPage />
+    : route === 'home' ? <HomePage userId={me?.id ?? null}
+      account={session ? <AccountPanel key={session.me.id} me={session.me} onChange={signedIn} onSignedOut={signedOut} /> : gate} />
+    : !session ? <><a className="back-link" href={ROUTE_HREF.home}>← 로비</a>{gate}</>
+    : route === 'baccarat' ? <BaccaratPage /> : <BlackjackPage />;
+
   return <main>
     <header className="topbar">
       <a className="brand" href={ROUTE_HREF.home}>VOICEDEAL</a>
-      <p role="status" className="status"><span className={`dot${status === '서버 연결됨' ? ' ok' : ''}`} aria-hidden="true" />{status}</p>
+      <p role="status" className="status"><span className={`dot${status === '서버 연결됨' ? ' ok' : ''}`} aria-hidden="true" />{status}
+        {me && <span className="who"> · {me.nickname}</span>}</p>
     </header>
-    {route === 'baccarat' ? <BaccaratPage /> : route === 'blackjack' ? <BlackjackPage />
-      : route === 'voice-lab' ? <VoiceLabPage /> : <HomePage />}
+    <SessionContext.Provider value={session}>{page}</SessionContext.Provider>
   </main>;
 }

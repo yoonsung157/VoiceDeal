@@ -7,8 +7,3 @@ export const browserStorage: Storage = {
   remove: (key) => { try { localStorage.removeItem(key); } catch { /* 무시 */ } },
 };
 
-export const DEV_USER_KEY = 'voicedeal.devUserId';
-export function readDevUserId(): number | null {
-  const id = Number(browserStorage.get(DEV_USER_KEY));
-  return Number.isInteger(id) && id > 0 ? id : null;
-}

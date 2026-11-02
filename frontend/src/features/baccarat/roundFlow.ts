@@ -3,7 +3,7 @@ import type { Storage } from '../../shared/storage';
 import { lookupRound, startRound } from './api';
 import type { RoundResult, StartRequest } from './api';
 
-/** 결과가 확정되지 않은 시작 요청. 새로고침 후에도 같은 요청 ID로 결과를 찾기 위해 저장한다. */
+/** 결과가 확정되지 않은 시작 요청. 새로고침 후에도 같은 요청 ID로 결과를 찾기 위해 사용자별로 저장한다. */
 export interface PendingRound { userId: number; request: StartRequest }
 
 export interface FlowDeps {
@@ -37,7 +37,7 @@ export async function playRound(deps: FlowDeps, pending: PendingRound, onRetry?:
   deps.storage.set(key, JSON.stringify(pending));
   for (let attempt = 0; ; attempt++) {
     try {
-      const result = await withTimeout(deps.timeoutMs, (signal) => deps.start(pending.userId, pending.request, signal));
+      const result = await withTimeout(deps.timeoutMs, (signal) => deps.start(pending.request, signal));
       deps.storage.remove(key);
       return result;
     } catch (error) {
@@ -56,7 +56,7 @@ export async function playRound(deps: FlowDeps, pending: PendingRound, onRetry?:
 export async function recoverPending(deps: FlowDeps, userId: number): Promise<{ result: RoundResult | null; pending: PendingRound | null }> {
   const pending = readPending(deps.storage, userId);
   if (!pending) return { result: null, pending: null };
-  const result = await deps.lookup(userId, pending.request.requestId);
+  const result = await deps.lookup(pending.request.requestId);
   deps.storage.remove(pendingKey(userId));
   return { result, pending };
 }

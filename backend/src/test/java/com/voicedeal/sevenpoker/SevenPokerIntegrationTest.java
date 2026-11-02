@@ -41,7 +41,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.voicedeal.blackjack.BlackjackService;
 import com.voicedeal.card.Card;
 import com.voicedeal.common.ApiException;
-import com.voicedeal.common.DevHeaderUserProvider;
+import com.voicedeal.common.DevHeaderAuthenticationFilter;
 import com.voicedeal.sevenpoker.SevenPokerService.ActionRequest;
 import com.voicedeal.sevenpoker.SevenPokerService.ChoiceRequest;
 import com.voicedeal.sevenpoker.SevenPokerService.CreateRoomRequest;
@@ -424,17 +424,17 @@ class SevenPokerIntegrationTest {
 		long guest = newUser();
 		long roomId = startedRoom(host, guest);
 
-		mvc.perform(get("/api/seven-poker/rooms/" + roomId).header(DevHeaderUserProvider.HEADER, guest))
+		mvc.perform(get("/api/seven-poker/rooms/" + roomId).header(DevHeaderAuthenticationFilter.HEADER, guest))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.hand.players[0].downCards").isEmpty())
 				.andExpect(jsonPath("$.hand.players[1].downCards.length()").value(4))
 				.andExpect(jsonPath("$.hand.deck").doesNotExist());
-		mvc.perform(post("/api/seven-poker/rooms").header(DevHeaderUserProvider.HEADER, newUser())
+		mvc.perform(post("/api/seven-poker/rooms").header(DevHeaderAuthenticationFilter.HEADER, newUser())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"requestId\":\"" + UUID.randomUUID() + "\",\"name\":\" \"}"))
 				.andExpect(status().isBadRequest());
 		mvc.perform(post("/api/seven-poker/rounds/" + poker.room(host, roomId).hand().roundId() + "/choice")
-				.header(DevHeaderUserProvider.HEADER, host)
+				.header(DevHeaderAuthenticationFilter.HEADER, host)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"requestId\":\"" + UUID.randomUUID() + "\",\"discard\":1,\"open\":1}"))
 				.andExpect(status().isBadRequest());

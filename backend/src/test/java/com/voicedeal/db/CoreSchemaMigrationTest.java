@@ -34,6 +34,7 @@ class CoreSchemaMigrationTest {
 	private final String password = System.getenv("TEST_DB_PASSWORD");
 	private final String schema = "vd_test_" + UUID.randomUUID().toString().replace("-", "");
 	private Connection connection;
+	private static final int LATEST_VERSION = 6;
 
 	private Flyway flyway() {
 		return Flyway.configure().dataSource(url, user, password).schemas(schema).createSchemas(true).load();
@@ -41,7 +42,7 @@ class CoreSchemaMigrationTest {
 
 	@BeforeAll
 	void migrate() {
-		assertThat(flyway().migrate().migrationsExecuted).isEqualTo(4);
+		assertThat(flyway().migrate().migrationsExecuted).isEqualTo(LATEST_VERSION);
 	}
 
 	@AfterAll
@@ -70,7 +71,7 @@ class CoreSchemaMigrationTest {
 	void rerunAppliesNothing() {
 		assertThat(flyway().migrate().migrationsExecuted).isZero();
 		// applied() also lists Flyway's own schema-creation marker, so check the version instead.
-		assertThat(flyway().info().current().getVersion().getVersion()).isEqualTo("4");
+		assertThat(flyway().info().current().getVersion().getVersion()).isEqualTo(Integer.toString(LATEST_VERSION));
 		assertThat(flyway().info().pending()).isEmpty();
 	}
 
@@ -78,7 +79,25 @@ class CoreSchemaMigrationTest {
 	void rejectsNegativeBalanceAndBlankNickname() throws SQLException {
 		long userId = insertUser(0);
 		assertRejected("UPDATE users SET chip_balance = -1 WHERE id = " + userId, "users_chip_balance_non_negative");
-		assertRejected("INSERT INTO users (nickname) VALUES ('   ')", "users_nickname_not_blank");
+		assertRejected("INSERT INTO users (nickname, login_id, password_hash) VALUES ('   ', 'blank_nick', 'h')", "users_nickname_not_blank");
+	}
+
+	@Test
+	void rejectsInvalidOrDuplicateLoginId() throws SQLException {
+		insertUser(0, "taken_id");
+		assertRejected(() -> insertUser(0, "taken_id"), "users_login_id_unique");
+		assertRejected(() -> insertUser(0, "Upper_Case"), "users_login_id_format");
+		assertRejected(() -> insertUser(0, "abc"), "users_login_id_format");
+		assertRejected("INSERT INTO users (nickname, login_id, password_hash) VALUES ('tester', 'blank_hash', ' ')", "users_password_hash_not_blank");
+	}
+
+	@Test
+	void withdrawnStatusRequiresWithdrawalTime() throws SQLException {
+		long userId = insertUser(0);
+		assertRejected("UPDATE users SET status = 'WITHDRAWN' WHERE id = " + userId, "users_withdrawn_at");
+		assertRejected("UPDATE users SET withdrawn_at = now() WHERE id = " + userId, "users_withdrawn_at");
+		assertRejected("UPDATE users SET status = 'DELETED', withdrawn_at = now() WHERE id = " + userId, "users_status");
+		execute("UPDATE users SET status = 'WITHDRAWN', withdrawn_at = now() WHERE id = " + userId);
 	}
 
 	@Test
@@ -334,7 +353,12 @@ class CoreSchemaMigrationTest {
 	}
 
 	private long insertUser(long balance) throws SQLException {
-		return queryId("INSERT INTO users (nickname, chip_balance) VALUES ('tester', " + balance + ") RETURNING id");
+		return insertUser(balance, "user_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12));
+	}
+
+	private long insertUser(long balance, String loginId) throws SQLException {
+		return queryId("INSERT INTO users (nickname, chip_balance, login_id, password_hash) VALUES ('tester', " + balance + ", '" + loginId
+				+ "', '{bcrypt}test') RETURNING id");
 	}
 
 	private long insertSession() throws SQLException {

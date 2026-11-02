@@ -1,6 +1,5 @@
-// 게임들이 함께 쓰는 백엔드 API(README "개발용 게임 API") 호출. dev 프로필의 X-Dev-User-Id로 사용자를 식별한다.
+// 게임들이 함께 쓰는 백엔드 API 호출. 사용자는 로그인 세션 쿠키로 식별한다(Spring Security, README "로그인·회원").
 export interface Card { suit: string; rank: string }
-export interface DevUser { userId: number; nickname: string; balance: number }
 
 /** 서버가 code로 거절한 요청. 처리되지 않았음이 확실하다. */
 export class ApiError extends Error {
@@ -13,13 +12,31 @@ export const isObject = (v: unknown): v is Record<string, unknown> => typeof v =
 export const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 export const isCard = (v: unknown): v is Card => isObject(v) && typeof v.suit === 'string' && typeof v.rank === 'string';
 
-export async function call<T>(path: string, init: RequestInit, check: (body: unknown) => body is T, userId?: number): Promise<T> {
+// 서버는 매 응답에 XSRF-TOKEN 쿠키를 둔다. 상태를 바꾸는 요청은 그 값을 헤더로 돌려보내야 한다.
+function csrfToken(): string | undefined {
+  const cookies = typeof document === 'undefined' ? '' : document.cookie;
+  const entry = cookies.split('; ').find((cookie) => cookie.startsWith('XSRF-TOKEN='));
+  return entry ? decodeURIComponent(entry.slice('XSRF-TOKEN='.length)) : undefined;
+}
+
+function send(path: string, init: RequestInit): Promise<Response> {
   const headers = new Headers(init.headers);
   if (init.body) headers.set('Content-Type', 'application/json');
-  if (userId !== undefined) headers.set('X-Dev-User-Id', String(userId));
+  const method = (init.method ?? 'GET').toUpperCase();
+  const token = method === 'GET' ? undefined : csrfToken();
+  if (token) headers.set('X-XSRF-TOKEN', token);
+  return fetch(path, { ...init, headers, credentials: 'same-origin' });
+}
+
+export async function call<T>(path: string, init: RequestInit, check: (body: unknown) => body is T): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(path, { ...init, headers });
+    response = await send(path, init);
+    // CSRF 쿠키가 없거나 오래돼 거절(403)되면 처리되지 않은 것이 확실하다. GET으로 새 토큰을 받고 한 번만 다시 보낸다.
+    if (response.status === 403 && (init.method ?? 'GET').toUpperCase() !== 'GET') {
+      await fetch('/api/health', { credentials: 'same-origin', signal: init.signal });
+      response = await send(path, init);
+    }
   } catch (error) {
     throw new UncertainError(error instanceof Error ? error.message : '네트워크 오류');
   }
@@ -36,20 +53,17 @@ export async function call<T>(path: string, init: RequestInit, check: (body: unk
 
 export const json = (method: string, body: unknown, signal?: AbortSignal): RequestInit => ({ method, body: JSON.stringify(body), signal });
 
-export const createDevUser = (nickname: string) => call('/api/dev/users', json('POST', { nickname }),
-  (b): b is DevUser => isObject(b) && isNumber(b.userId) && typeof b.nickname === 'string' && isNumber(b.balance));
+export const getBalance = (signal?: AbortSignal) => call('/api/chips/balance', { signal },
+  (b): b is { balance: number } => isObject(b) && isNumber(b.balance));
 
-export const getBalance = (userId: number, signal?: AbortSignal) => call('/api/chips/balance', { signal },
-  (b): b is { balance: number } => isObject(b) && isNumber(b.balance), userId);
-
-export const topUp = (userId: number, requestId: string) => call('/api/chips/top-up', json('POST', { requestId }),
-  (b): b is { balanceAfter: number } => isObject(b) && isNumber(b.balanceAfter), userId);
+export const topUp = (requestId: string) => call('/api/chips/top-up', json('POST', { requestId }),
+  (b): b is { balanceAfter: number } => isObject(b) && isNumber(b.balanceAfter));
 
 /** 처리된 요청의 저장된 응답을 check로 검사해 돌려준다. 아직 처리되지 않았으면 null. */
-export async function lookupRequest<T>(userId: number, requestId: string, check: (body: unknown) => body is T): Promise<T | null> {
+export async function lookupRequest<T>(requestId: string, check: (body: unknown) => body is T): Promise<T | null> {
   try {
     const found = await call(`/api/requests/${requestId}`, {},
-      (b): b is { response: unknown } => isObject(b) && 'response' in b, userId);
+      (b): b is { response: unknown } => isObject(b) && 'response' in b);
     if (!check(found.response)) throw new UncertainError('예상하지 않은 응답');
     return found.response;
   } catch (error) {

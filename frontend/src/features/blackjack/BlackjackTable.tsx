@@ -1,6 +1,5 @@
 import type { Card } from '../../shared/api/client';
 import { cardFace, formatChips } from '../../shared/cards';
-import { DevUserGate } from '../../shared/DevUserGate';
 import type { Action, Hand, HandOutcome, RoundView } from './api';
 import { BlackjackVoice } from './BlackjackVoice';
 import { actionCost } from './flow';
@@ -55,8 +54,6 @@ function Settlement({ round }: { round: RoundView }) {
 
 export function BlackjackTable() {
   const game = useBlackjack();
-  if (game.phase === 'needUser') return <section className="blackjack"><DevUserGate onCreate={(n) => void game.createUser(n)} message={game.message} /></section>;
-
   const { table, round, phase } = game;
   const allowed = (action: Action) => Boolean(round?.allowedActions.includes(action)) && !game.busy;
   const status = STATUS[phase] ?? (game.inRound ? '행동을 골라 주세요' : game.blocked ?? '카드를 받을 수 있어요');
@@ -75,7 +72,6 @@ export function BlackjackTable() {
           aria-label="무료 충전" title="잔액이 100칩 미만이고 진행 중인 판이 없을 때 충전할 수 있어요">+충전</button>
       </div>
     </div>
-    <p className="dev-line">개발용 사용자 #{game.userId} · <button type="button" className="link" onClick={game.switchUser}>다른 사용자</button></p>
 
     <div className="bj-table">
       <div className="hand hand-banker bj-dealer">

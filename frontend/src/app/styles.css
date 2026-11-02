@@ -45,7 +45,6 @@ button:not(:disabled) { cursor: pointer; }
 .balance .amount { margin: 0; color: var(--cyan); font-weight: 900; }
 .coin { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, var(--cyan), var(--cyan-2)); color: var(--on-cyan); font-weight: 900; font-size: .75rem; }
 .charge { padding: 4px 10px; border: none; border-radius: 6px; background: linear-gradient(135deg, var(--cyan), var(--cyan-2)); color: var(--on-cyan); font-weight: 900; font-size: .8rem; }
-.dev-line { font-size: .8rem; color: var(--text-muted); margin: 8px 0 0; }
 .hands { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 20px; }
 .hand { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; text-align: center; }
 .hand-title { margin: 0 0 12px; font-weight: 800; letter-spacing: .1em; font-size: .85rem; }
@@ -156,9 +155,6 @@ button:not(:disabled) { cursor: pointer; }
 .bead-player { background: var(--cyan); color: #000; }
 .bead-banker { background: var(--rose); color: #fff; }
 .bead-tie { background: var(--purple); color: #fff; }
-.dev-user { display: grid; gap: 12px; max-width: 420px; }
-.dev-user h3 { margin: 0; }
-.dev-user p { margin: 0; }
 
 /* 음성 시험 패널 */
 .voice-panel { max-width: none; }
@@ -262,3 +258,21 @@ a.game-card:hover, a.game-card:focus-visible { border-color: var(--cyan); box-sh
 .bj-actions button { padding: 14px 8px; font-weight: 800; }
 .bj-actions small { color: var(--text-muted); font-weight: 600; }
 @media (max-width: 480px) { .bj-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 로그인·가입과 내 계정 */
+.auth-panel, .account-panel { max-width: 520px; }
+.tabs { display: flex; gap: 8px; margin-bottom: 8px; }
+.tabs button { flex: 1; background: transparent; color: var(--text-secondary); }
+.tabs button[aria-selected="true"] { background: var(--panel-deep); color: var(--text); border-color: var(--cyan); box-shadow: var(--glow); }
+.auth-form { display: grid; gap: 12px; margin-top: 12px; }
+.auth-form .field { max-width: none; }
+.hint { margin: -6px 0 0; color: var(--text-muted); font-size: .8rem; }
+button.danger { background: transparent; color: var(--rose); border-color: var(--rose); }
+.form-error { color: var(--rose); margin: 0; }
+.form-ok { color: var(--green-light); margin: 0; }
+.account-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.account-heading h2 { margin: 4px 0; overflow-wrap: anywhere; }
+.account-meta { margin: 0; color: var(--text-secondary); overflow-wrap: anywhere; }
+.account-panel details { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
+.account-panel summary { cursor: pointer; font-weight: 700; }
+.who { color: var(--text-soft); }

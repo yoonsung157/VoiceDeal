@@ -23,11 +23,11 @@ export function isRoundResult(v: unknown): v is RoundResult {
     && OUTCOMES.includes(v.outcome as string) && isNumber(v.payout) && isNumber(v.balanceAfter);
 }
 
-export const getState = (userId: number, signal?: AbortSignal) => call('/api/baccarat/state', { signal },
-  (b): b is TableState => isObject(b) && isNumber(b.balance) && isNumber(b.lastRoundNo), userId);
+export const getState = (signal?: AbortSignal) => call('/api/baccarat/state', { signal },
+  (b): b is TableState => isObject(b) && isNumber(b.balance) && isNumber(b.lastRoundNo));
 
-export const startRound = (userId: number, request: StartRequest, signal?: AbortSignal) =>
-  call('/api/baccarat/rounds', json('POST', request, signal), isRoundResult, userId);
+export const startRound = (request: StartRequest, signal?: AbortSignal) =>
+  call('/api/baccarat/rounds', json('POST', request, signal), isRoundResult);
 
 /** 처리된 요청의 저장된 결과. 아직 처리되지 않았으면 null. */
-export const lookupRound = (userId: number, requestId: string) => lookupRequest(userId, requestId, isRoundResult);
+export const lookupRound = (requestId: string) => lookupRequest(requestId, isRoundResult);
