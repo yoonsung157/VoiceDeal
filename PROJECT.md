@@ -7,8 +7,8 @@
 새 세션은 이 요약부터 "미정 사항"까지 읽고, "작업 중인 세션"에 자기 폴더·브랜치를 적은 뒤 작업을 시작한다. 작업 순서는 "사용자 지시 작업"이 최우선이고, 대기 중인 지시 작업이 없을 때만 "다음에 할 일"을 진행한다. 아래 설계 절은 작업에 필요한 부분만 찾아 읽는다(작성 원칙의 "토큰 절약 작업 방식" 참고).
 
 - 브랜치·원격: 기준 브랜치 `main`(GitHub 기본 브랜치). 비공개 GitHub `https://github.com/yoonsung157/VoiceDeal`(origin). 여러 세션·두 PC가 동시에 작업하므로 **시작 전 `git fetch`로 `origin/main`을 확인하고, 세션 전용 작업 폴더(git worktree)에서 새 `codex/` 브랜치로 작업한 뒤 `main`에 합치고 브랜치·폴더를 지운다**("작업 중인 세션"·"커밋 및 브랜치 규칙" 참고, 2026-11-02 사용자 결정).
-- 구현 상태(2026-11-02, `main`과 운영이 같음): 바카라·블랙잭·슬롯(싱글)과 세븐 포커(2~4명 멀티, WebSocket 알림), 네 게임 모두 버튼과 한국어 PTT 음성 명령. 아이디·비밀번호 회원(가입 10,000칩, 무료 충전), 마이페이지 `#/my`, 관리자 `#/admin`(대시보드·회원·게임/칩 거래 조회·잔액 수정·메시지와 칩 보내기), 상단 ✉ 메시지함(칩 받기·읽은 메시지/모두 삭제). DB 마이그레이션 V1~V10. 화면 경로 `#/`·`#/baccarat`·`#/blackjack`·`#/seven-poker`(`/<방 번호>`)·`#/slot`·`#/my`·`#/admin`·`#/voice-lab`.
-- 최근 변경(2026-11-02, 모두 운영 배포 완료): 네 게임 도움말 팝업(각 테이블·세븐 포커 방 목록·방 화면 제목 옆 "? 도움말", `shared/ui/HelpDialog.tsx`)과 슬롯 추가. 바카라 — 카드 1.3초 간격 공개·공개 중 점수·베팅 칩이 글자 위에 겹침·오른쪽 위 결과 기록판(빅로드 12줄×6칸, 이번 접속 기록만, 가운데 결과가 닫힌 뒤 바뀜)·판 종료 시 화면 가운데 결과 2.5초·카드 공개가 끝날 때까지 잔액 숨김. 블랙잭 — 너구리 딜러(`shared/ui/RaccoonDealer.tsx`)·딜러 카드 1.3초 간격 공개·가운데 결과 2.5초. 세븐 포커 — 로비 방 목록 6칸씩 넘기기·빈방 칸. 메시지함 삭제(V9 `user_messages.deleted_at`, 받지 않은 칩 메시지는 남김). 배포 스크립트 안전장치(커밋 안 된 변경·`origin/main` 불일치·동시 배포 차단). 자세한 내용은 진행 기록.
+- 구현 상태(2026-11-02, 룰렛은 `main`에만 있고 운영 미배포): 바카라·블랙잭·슬롯·룰렛(싱글)과 세븐 포커(2~4명 멀티, WebSocket 알림), 다섯 게임 모두 버튼과 한국어 PTT 음성 명령. 아이디·비밀번호 회원(가입 10,000칩, 무료 충전), 마이페이지 `#/my`, 관리자 `#/admin`(대시보드·회원·게임/칩 거래 조회·잔액 수정·메시지와 칩 보내기), 상단 ✉ 메시지함(칩 받기·읽은 메시지/모두 삭제). DB 마이그레이션 V1~V11. 화면 경로 `#/`·`#/baccarat`·`#/blackjack`·`#/seven-poker`(`/<방 번호>`)·`#/slot`·`#/roulette`·`#/my`·`#/admin`·`#/voice-lab`.
+- 최근 변경(2026-11-02): 룰렛 추가(유럽식, 숫자·바깥 베팅 여러 자리, 음성 베팅, 도움말, V11 — 운영 미배포). 아래는 운영 배포 완료: 네 게임 도움말 팝업(각 테이블·세븐 포커 방 목록·방 화면 제목 옆 "? 도움말", `shared/ui/HelpDialog.tsx`)과 슬롯 추가. 바카라 — 카드 1.3초 간격 공개·공개 중 점수·베팅 칩이 글자 위에 겹침·오른쪽 위 결과 기록판(빅로드 12줄×6칸, 이번 접속 기록만, 가운데 결과가 닫힌 뒤 바뀜)·판 종료 시 화면 가운데 결과 2.5초·카드 공개가 끝날 때까지 잔액 숨김. 블랙잭 — 너구리 딜러(`shared/ui/RaccoonDealer.tsx`)·딜러 카드 1.3초 간격 공개·가운데 결과 2.5초. 세븐 포커 — 로비 방 목록 6칸씩 넘기기·빈방 칸. 메시지함 삭제(V9 `user_messages.deleted_at`, 받지 않은 칩 메시지는 남김). 배포 스크립트 안전장치(커밋 안 된 변경·`origin/main` 불일치·동시 배포 차단). 자세한 내용은 진행 기록.
 - 진행 중·확인 남음: 한국어 PTT 실제 마이크 인식 시험(다음 할 일 1번). 배포 스크립트 안전장치는 2026-11-02 실제 배포에서 동작을 확인했다(origin/main 불일치 차단, 서버 잠금 후 정상 배포).
 - 디자인 기준: 프론트 색은 Figma `https://www.figma.com/design/XuRns38cZ3eJ1r00q3O6JQ`의 Cyber Neon 테마와 같게 유지한다(구조는 달라도 됨). 색 값은 `frontend/src/app/styles.css` 상단 변수에 있다.
 - 작업 위치: PC마다 기본 클론이 다르다. 한 PC는 `C:/Users/yoons/code/VoiceDeal`(OneDrive 밖), 다른 PC는 `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`(OneDrive가 `backend/target`을 잠가 `mvnw clean`이 실패할 수 있음). 세션 전용 작업 폴더는 `C:/Users/yoons/vd-worktrees/<작업 이름>`에 만든다. Java 21은 기본 클론의 `.tools/jdk21`(Git 제외)에 있고, 작업 폴더에서는 `JAVA_HOME`을 그쪽으로 지정한다(배포 스크립트는 자동으로 찾음). 로컬 DB는 PC마다 따로다.
@@ -29,7 +29,7 @@
 ### 목록
 
 - 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 다음 할 일 1번: 한국어 PTT 실제 마이크 검증(사용자 Chrome, 시험 문장에서 "칩" 빼기 포함) · **배포 중** · 폴더 `C:/Users/yoons/vd-worktrees/voice-check` · 브랜치 `codex/voice-check` · `frontend/src/features/voice/`, 각 게임 `voiceCommand.ts`, `PROJECT.md`
-- 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 룰렛 추가(사용자 지시): 규칙 확정 → 엔진·V11·스핀 API·화면·음성·도움말 · 진행 중(규칙 확정, 구현 중) · 폴더 `C:/Users/yoons/vd-worktrees/roulette` · 브랜치 `codex/roulette` · `backend/.../roulette/`, `V11__add_roulette.sql`, `frontend/src/features/roulette/`, `routes.ts`·`App.tsx`·`HomePage.tsx`·`styles.css`, `PROJECT.md`
+- 2026-11-02 · PC `C:/Users/yoons/code/VoiceDeal` · 룰렛 추가(사용자 지시): 규칙 확정 → 엔진·V11·스핀 API·화면·음성·도움말 · 완료·`main`에 합침, **운영 배포 대기(사용자 확인 필요)** · 폴더 `C:/Users/yoons/vd-worktrees/roulette` · 브랜치 `codex/roulette` · `backend/.../roulette/`, `V11__add_roulette.sql`, `frontend/src/features/roulette/`, `routes.ts`·`App.tsx`·`HomePage.tsx`·`styles.css`, `PROJECT.md`
 
 ## 사용자 지시 작업 — 최우선
 
@@ -42,7 +42,7 @@
 
 ### 대기·진행 중
 
-- 2026-11-02 지시: 룰렛 게임 추가("룰렛 ㄱㄱ"). 상태: 진행 중(`codex/roulette`), 규칙 확정(유럽식·숫자와 바깥 베팅·여러 자리 합계 100~10,000칩, "룰렛 규칙"), 구현 중.
+- 없음
 
 ## 다음에 할 일 — 항상 3개 유지
 
@@ -484,6 +484,8 @@ VoiceDeal/
 │     │  ├─ baccarat/
 │     │  ├─ blackjack/
 │     │  ├─ sevenPoker/
+│     │  ├─ slot/
+│     │  ├─ roulette/
 │     │  ├─ voice/
 │     │  ├─ auth/
 │     │  ├─ admin/
@@ -504,6 +506,8 @@ VoiceDeal/
 │     │  │  ├─ baccarat/
 │     │  │  ├─ blackjack/
 │     │  │  ├─ sevenpoker/
+│     │  │  ├─ slot/
+│     │  │  ├─ roulette/
 │     │  │  ├─ admin/
 │     │  │  ├─ message/
 │     │  │  └─ common/         # 공통 설정·예외 처리
@@ -560,6 +564,7 @@ VoiceDeal/
 
 ### 2026-11-02
 
+- 사용자 지시("룰렛 ㄱㄱ")로 다섯 번째 게임 룰렛을 만들었다(`codex/roulette`). 사용자가 유럽식 휠(0 하나), 숫자와 바깥 베팅(스플릿·코너 없음), 여러 자리에 나눠 걸고 합계 100~10,000칩을 골랐다("룰렛 규칙"). 슬롯과 같은 한 요청 트랜잭션에 V11(`ROULETTE`, `roulette_results`)을 더했고, 화면은 휠 회전 4.2초·베팅 판(넓은 화면 가로, 휴대폰 세로)·최근 결과 12개·음성 베팅·도움말이다. 기존 마이그레이션 테스트 두 곳이 "모르는 게임" 예로 `ROULETTE`를 쓰고 있어 `POKER_DICE`로 바꿨다. 백엔드 `mvnw verify` 323개, 프론트 Vitest 333개 통과·빌드 성공, 브라우저(dev 백엔드 8082·별도 스키마 `vd_roulette_check`, Vite 5176)에서 가입 → 빨강 1,000·17번 100 → 9 빨강 당첨(2,000 지급, 회전 중 잔액 8,900 → 멈출 때 10,900), 직접 입력 "검정에 오백 3열에 천 걸고 돌려" → 확인 → 14 빨강(일부 회수, 10,300), 375px 세로 판 가로 넘침 없음·도움말 팝업을 확인했다. 운영 배포는 하지 않았다(V11 마이그레이션 포함이라 배포 전 서버 백업 필요).
 - 사용자 지시로 마무리 점검을 했다(`codex/finish-up`). 진행 중 세션·남은 브랜치·작업 폴더·stash는 없었고 운영은 `main`과 문서만 달랐다. 남은 일로 네 번째 게임인 슬롯의 도움말 팝업이 없어 추가했고, 현재 상황 요약의 옛 내용(배포 안전장치 미확인, 최근 변경에 도움말·슬롯 누락)을 고쳤다. 이 PC 기본 클론의 Git 제외 대상이 아니던 `.claude/`(로컬 실행 설정)는 `.git/info/exclude`에 넣었다. 사용자 확인 후 `main` a4b193d를 운영에 배포했다(마이그레이션 없음, 백업 생략). 배포 스크립트의 빌드·Vitest 285개·백엔드 테스트 통과, 공개 health UP, 운영 번들에 슬롯 도움말 포함 확인.
 - 사용자 지시로 슬롯을 만들었다. 사용자가 3×3·5줄, 환수율 약 96%, 너구리 와일드(프리 스핀 없음), 음성 명령 포함을 정했고 배당표·32칸 릴·변경안을 승인했다("슬롯 규칙"). 처음에는 오래된 로컬 `main`(로그인 전) 위에서 만들었다가, 푸시하려고 보니 `origin/main`이 로그인·관리자·운영 배포 등으로 크게 앞서 있었다. 그래서 `origin/main`에서 `codex/slot-game`을 새로 만들어 슬롯 커밋만 옮기고 로그인 세션·새 API 호출 방식·상단 잔액 갱신 미루기(`holdChips`)에 맞췄다. 마이그레이션 번호는 V5에서 V10으로 바꿨고, 관리자 게임 기록 필터에 슬롯을 더했다. 백엔드 `test-env` 후 `mvnw verify` 300개 통과, 프론트 Vitest 285개 통과·빌드 성공, 브라우저(별도 스키마 `vd_slot_check`의 dev 백엔드)에서 가입 → 스핀·정산·음성 스핀과 상단 잔액을 확인했다. 운영 배포는 하지 않았다.
 - `C:/Users/yoons/code/VoiceDeal` PC의 로컬 개발 DB 정리(2026-11-02, 사용자 승인): 슬롯 첫 시험 때 옛 번호의 슬롯 마이그레이션이 `voicedeal` DB 기본 스키마에 `5 add slot`으로 적용돼, 지금 `main`(V5 회원 로그인)으로는 Flyway 검증이 실패하는 상태였다. 사용자 승인을 받아 `pg_dump`로 DB 전체(기본 스키마와 시험용 `vd_slot_check`·`vd_local_check` 스키마 포함)를 `%USERPROFILE%/.voicedeal/backups/voicedeal-before-rebuild-20261102-1925.dump`에 백업했다. 그 뒤 관리 계정으로 `DROP DATABASE voicedeal; CREATE DATABASE voicedeal OWNER voicedeal;`를 실행했다. 이어서 `main` 백엔드(dev)를 띄워 V1~V10 적용과 `/api/health` UP을 확인했다. 이전 시험 사용자와 기록은 새 DB에 없다(필요하면 백업에서 `pg_restore`).
@@ -761,6 +766,14 @@ YYYY-MM-DD — 작업명
 - 테스트 결과:
 - 남은 문제:
 ```
+
+### 2026-11-02 — 룰렛(엔진·V11·스핀 API·화면·음성·도움말)
+
+- 구현 목적: 사용자 지시로 다섯 번째 게임인 유럽식 룰렛을 버튼과 한국어 음성으로 할 수 있게 한다.
+- 수정 파일: backend/src/main/java/com/voicedeal/roulette/(RouletteWheel, RouletteNumbers, RouletteRepository, RouletteSpinService, RouletteController), backend/src/main/resources/db/migration/V11__add_roulette.sql, admin/AdminService.java(게임 필터), backend/src/test/java/com/voicedeal/roulette/(RouletteWheelTest, RouletteSpinIntegrationTest), db/CoreSchemaMigrationTest.java(V11 제약·LATEST_VERSION 11·모르는 게임 예 변경), frontend/src/features/roulette/(board, api, spinFlow, voiceCommand와 테스트, useRoulette.ts, RouletteTable.tsx, RouletteWheelView.tsx, RouletteVoice.tsx, RouletteHelp.tsx), frontend/src/pages/(RoulettePage.tsx, HomePage.tsx, AdminPage.tsx), frontend/src/app/(routes.ts, routes.test.ts, App.tsx, styles.css), README.md, PROJECT.md
+- 구현 방법 및 선택 이유: 엔진은 결과 숫자와 자리별 베팅만 받는 순수 함수이고, 모든 자리를 37칸 전부에 대입해 환수율 36/37을 테스트로 확인한다. 결과 숫자는 `SecureRandom`(`RouletteNumbers`, 테스트에서 교체). 여러 자리는 bets 한 줄(합계 금액)로 받아 기존 금액 제약(100~10,000, 100 단위)과 한 판 한 요청 구조를 그대로 쓰고, 자리별 금액·당첨·지급은 `roulette_results.bets` JSON에 남긴다. 같은 요청 판정 해시는 자리 이름순으로 정렬해 순서만 다른 재전송도 같은 요청으로 본다. 지급이 합계보다 적은 판(빨강·검정 동시 등)은 LOSE로 기록하되 지급액은 SETTLEMENT로 돌려주고, 화면에는 "손실"로 표시한다. 판 칸 위치는 `board.ts`의 `BOARD`가 가로·세로 두 가지 grid 위치를 갖고 CSS 변수로 넘겨, 720px 이하에서는 세로 판(숫자 12행 × 3열)으로 바뀐다. 휠은 SVG 37칸을 유럽식 순서로 그리고, 결과가 오면 5바퀴 이상 돈 뒤 그 칸이 위쪽 표시에 서도록 회전한다(4.2초). 슬롯처럼 휠이 멈출 때까지 상단 잔액 갱신을 미루고(`holdChips`) 테이블 잔액도 지급 전 금액을 보여 준다. 칩 그림과 금액 종류는 바카라 `Chip`·`CHIP_VALUES`를 가져다 쓴다(두 게임이 쓰지만 아직 `shared`로 옮기지 않음). 음성은 "17번"처럼 '번'이 붙어야 숫자 자리로 보고, 자리 뒤 금액이 "천삼열"처럼 붙으면 100 단위가 되는 가장 긴 금액을 고른다. 말한 자리는 그 금액으로 바꾸고 다른 자리는 두며, 돌리기는 확인 버튼을 거친다. 판의 칩은 돌린 뒤에도 남겨 같은 베팅으로 다시 돌릴 수 있다.
+- 테스트 결과: 백엔드 `test-env` 후 `mvnw verify` 323개 통과(엔진 15개, 통합 7개, 룰렛 제약 1개 추가, 건너뜀 0). 프론트 Vitest 333개 통과(룰렛 47개·경로 1개 추가), `npm run build` 성공. 브라우저 확인은 진행 기록 참고.
+- 남은 문제: 실제 마이크 인식은 다음 할 일 1번과 함께 미검증. 바카라 칩 코드를 `shared`로 옮길지는 미정. 운영 배포는 사용자 요청 시(V11 포함, 먼저 서버 백업).
 
 ### 2026-11-02 — 슬롯(엔진·V10·스핀 API·화면·음성)
 
