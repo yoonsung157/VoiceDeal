@@ -1,18 +1,20 @@
 # VoiceDeal 프로젝트
 
-최종 갱신일: 2026-11-01
+최종 갱신일: 2026-11-02
 
 ## 현재 상황 요약
 
 새 세션은 이 요약부터 "미정 사항"까지 읽고 작업을 시작한다. 작업 순서는 "사용자 지시 작업"이 최우선이고, 대기 중인 지시 작업이 없을 때만 "다음에 할 일"을 진행한다. 아래 설계 절은 작업에 필요한 부분만 찾아 읽는다(작성 원칙의 "토큰 절약 작업 방식" 참고).
 
-- 브랜치·원격: 기준 브랜치 `main`(2026-10-31 `codex/baccarat-ui` 시점에서 생성, origin에 푸시). 새 작업은 `main`에서 `codex/` 브랜치를 만들어 진행하고 검증 후 `main`에 합친다("커밋 및 브랜치 규칙" 참고). 합친 작업 브랜치는 정리했다(2026-10-31). origin의 `codex/project-bootstrap`만 GitHub 기본 브랜치라 남겨 두었다. 비공개 GitHub `https://github.com/yoonsung157/VoiceDeal`(origin). GitHub 기본 브랜치는 아직 `codex/project-bootstrap`이며 `main`으로 바꾸는 설정은 사용자가 한다.
-- 완료: 프로젝트 골격, 로컬 PostgreSQL 18.6(`%USERPROFILE%/.voicedeal/postgresql-18`, `scripts/local-db.ps1`), 승인 DB 스키마 `V1__create_core_schema.sql`과 제약 통합 테스트 12개, 바카라 순수 규칙·정산 엔진(단위 테스트 40개), 바카라 게임 시작 API·칩 트랜잭션(실제 PostgreSQL 통합 테스트 14개), 바카라 화면·버튼 베팅 흐름(Figma Cyber Neon 테마, Vitest 14개 추가), 한국어 음성 명령 해석과 바카라 베팅 연결(Vitest 44개 추가), 메인화면(로비)과 해시 경로(`#/`·`#/baccarat`·`#/voice-lab`), 블랙잭 규칙 확정과 순수 엔진(카드·슈 공용 패키지 `card` 분리, JUnit 80개 추가), 블랙잭 게임 API와 V2 스키마(`V2__add_blackjack.sql`, 통합 테스트 13개), 블랙잭 화면과 버튼 진행(`#/blackjack`, Vitest 10개 추가, 공통 API 호출·저장소는 `frontend/src/shared`), 블랙잭 음성 명령(행동 즉시 실행·시작은 확인, Vitest 42개 추가), 전체 검토 후 수정(요청 조회 대기, 끝난 판 슈 비우기, 쉬는 중 취소 안내 제거, 3시간 방치 블랙잭 판 자동 종료 `V3__blackjack_last_action.sql`), 세븐 포커 규칙·멀티플레이 구조 확정과 순수 엔진(`com.voicedeal.sevenpoker`, JUnit 46개 추가), 세븐 포커 DB 스키마(`V4__add_seven_poker.sql`, 제약 테스트 3개), 세븐 포커 방·판 API와 서버 시간 처리(통합 테스트 13개, 화면 없음), 바카라 테이블 개편(너구리 딜러 SVG·딜러 중앙 배치, 색이 다른 칩을 눌러 베팅 자리로 옮기는 베팅, Vitest 4개 추가).
+- 브랜치·원격: 기준 브랜치 `main`(GitHub 기본 브랜치, 2026-11-02 확인). 새 작업은 `main`에서 `codex/` 브랜치를 만들어 진행하고 검증 후 `main`에 합친다("커밋 및 브랜치 규칙" 참고). 비공개 GitHub `https://github.com/yoonsung157/VoiceDeal`(origin). **작업 시작 전 항상 `git fetch` 후 `origin/main`과 비교한다**: 두 PC에서 작업하며, 2026-11-02에 한 PC가 오래된 `codex/project-bootstrap`에서 작업해 `main`과 갈라진 적이 있다(진행 기록 참고).
+- 완료: 프로젝트 골격, 로컬 PostgreSQL 18.6(`%USERPROFILE%/.voicedeal/postgresql-18`, `scripts/local-db.ps1`), 승인 DB 스키마 `V1__create_core_schema.sql`과 제약 통합 테스트 12개, 바카라 순수 규칙·정산 엔진(단위 테스트 40개), 바카라 게임 시작 API·칩 트랜잭션(실제 PostgreSQL 통합 테스트 14개), 바카라 화면·버튼 베팅 흐름(Figma Cyber Neon 테마, Vitest 14개 추가), 한국어 음성 명령 해석과 바카라 베팅 연결(Vitest 44개 추가), 메인화면(로비)과 해시 경로(`#/`·`#/baccarat`·`#/voice-lab`), 블랙잭 규칙 확정과 순수 엔진(카드·슈 공용 패키지 `card` 분리, JUnit 80개 추가), 블랙잭 게임 API와 V2 스키마(`V2__add_blackjack.sql`, 통합 테스트 13개), 블랙잭 화면과 버튼 진행(`#/blackjack`, Vitest 10개 추가, 공통 API 호출·저장소는 `frontend/src/shared`), 블랙잭 음성 명령(행동 즉시 실행·시작은 확인, Vitest 42개 추가), 전체 검토 후 수정(요청 조회 대기, 끝난 판 슈 비우기, 쉬는 중 취소 안내 제거, 3시간 방치 블랙잭 판 자동 종료 `V3__blackjack_last_action.sql`), 세븐 포커 규칙·멀티플레이 구조 확정과 순수 엔진(`com.voicedeal.sevenpoker`, JUnit 46개 추가), 세븐 포커 DB 스키마(`V4__add_seven_poker.sql`, 제약 테스트 3개), 세븐 포커 방·판 API와 서버 시간 처리(통합 테스트 13개, 화면 없음), 바카라 테이블 개편(너구리 딜러 SVG·딜러 중앙 배치, 색이 다른 칩을 눌러 베팅 자리로 옮기는 베팅, Vitest 4개 추가), AWS Lightsail 단일 서버 배포(`infra/lightsail`, `scripts/deploy-lightsail.ps1`, 재부팅·자동 되돌리기·백업 복원 시험), 아이디·비밀번호 회원 기능(Spring Security·Spring Session JDBC, `V5__add_user_login.sql`·`V6__create_spring_session.sql`, dev 헤더는 dev 프로필 전용).
 - 진행 중: 한국어 PTT 음성 시제품 — 구현·자동 테스트 완료, 실제 마이크 한국어 인식 시험만 남음.
-- 최근 변경: 지금까지 작업 전체를 검토하고 작은 문제 4개를 고쳤다. 마지막 행동 뒤 3시간이 지난 블랙잭 판은 다음 상태 조회·새 판 시작·충전 때 보험 거절·남은 손 스탠드로 끝내 평소처럼 정산한다. 세 번째 게임은 세븐 포커 멀티플레이로 정하고 규칙과 멀티플레이 구조를 확정한 뒤 DB·네트워크 없는 순수 엔진(한국식 족보, 초이스·4구~히든 진행, 판돈 비례 베팅, 사이드 팟, 팟마다 수수료 5%)을 만들었다. 이어서 V4 스키마와 방·판 API(방 만들기·앉기·일어나기·시작·초이스·행동, 1초마다 시간 초과·다음 판 처리)를 만들었다. 화면과 WebSocket 알림은 아직 없다(2026-11-01).
+- 최근 변경(2026-11-02): 다른 PC의 `codex/project-bootstrap`에서 만든 Lightsail 배포 구성과 회원 기능을 `main` 위로 옮겼다. 게임 API는 로그인 세션으로 사용자를 식별하고, 프론트의 개발용 사용자 만들기는 로그인·가입 화면으로 바뀌었다. 운영 서버는 `main` 기준으로 다시 배포한다(운영 DB 초기화).
+- 이전 변경(2026-11-01): 지금까지 작업 전체를 검토하고 작은 문제 4개를 고쳤다. 마지막 행동 뒤 3시간이 지난 블랙잭 판은 다음 상태 조회·새 판 시작·충전 때 보험 거절·남은 손 스탠드로 끝내 평소처럼 정산한다. 세 번째 게임은 세븐 포커 멀티플레이로 정하고 규칙과 멀티플레이 구조를 확정한 뒤 DB·네트워크 없는 순수 엔진(한국식 족보, 초이스·4구~히든 진행, 판돈 비례 베팅, 사이드 팟, 팟마다 수수료 5%)을 만들었다. 이어서 V4 스키마와 방·판 API(방 만들기·앉기·일어나기·시작·초이스·행동, 1초마다 시간 초과·다음 판 처리)를 만들었다. 화면과 WebSocket 알림은 아직 없다(2026-11-01).
 - 디자인 기준: 프론트 색은 Figma `https://www.figma.com/design/XuRns38cZ3eJ1r00q3O6JQ`의 Cyber Neon 테마와 같게 유지한다(구조는 달라도 됨). 색 값은 `frontend/src/app/styles.css` 상단 변수에 있다.
-- 작업 위치: 2026-10-31부터 `C:/Users/yoons/code/VoiceDeal`(OneDrive 밖)에 새로 클론해 작업한다. Java 21은 `.tools/jdk21`(Git 제외)에 있다. 이 PC의 로컬 DB는 2026-10-31에 새로 초기화했다(이전 PC의 DB와 별개).
-- 검증 명령: 프론트 `npm --prefix frontend run build`·`npm --prefix frontend test`, 백엔드 `local-db.ps1 start`·`test-env` 후 `backend/mvnw.cmd verify`(README 참고).
+- 작업 위치: PC마다 다르다. 한 PC는 2026-10-31부터 `C:/Users/yoons/code/VoiceDeal`(OneDrive 밖), 다른 PC는 `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`(OneDrive가 `backend/target`을 잠가 `mvnw clean`이 실패할 수 있음)을 쓴다. Java 21은 `.tools/jdk21`(Git 제외)에 있다. 로컬 DB는 PC마다 따로다. 기존 개발용 사용자가 있는 DB도 V5가 `dev_<id>` 아이디로 채워 올린다(로그인 불가 표식).
+- 운영: https://13-54-18-102.sslip.io (Lightsail 시드니 2GB, 고정 IP 13.54.18.102, Ubuntu 24.04). 배포는 `main`에서 `scripts/deploy-lightsail.ps1 deploy`, 설정은 Git 제외 `.env.deploy`, SSH 키는 저장소 밖(`%USERPROFILE%/.ssh`).
+- 검증 명령: 프론트 `npm --prefix frontend run build`·`npm --prefix frontend test`, 백엔드 `local-db.ps1 start`·`test-env` 후 `backend/mvnw.cmd verify`(README 참고). TEST_DB_URL 없이 돌리면 DB 테스트가 건너뛰어진다.
 
 ## 사용자 지시 작업 — 최우선
 
@@ -29,7 +31,7 @@
 
 ## 다음에 할 일 — 항상 3개 유지
 
-갱신일: 2026-11-01. 검토 후 수정을 마쳤다. 사용자가 세 번째 게임을 세븐 포커 멀티플레이로 정하고 기본 규칙을 확정했다. 규칙·구조 확정, 순수 엔진, V4 스키마, 방·판 API까지 마쳐 2번을 세븐 포커 화면과 실시간 알림으로 바꿨다. 1번은 실제 음성 검증만 남았고 3번은 사용자 결정이 필요하다.
+갱신일: 2026-11-02. 3번이던 배포 구성 결정과 첫 배포는 Lightsail로 완료하여 진행 기록으로 옮기고, 서버 밖 백업을 3번으로 넣었다. 1번은 실제 음성 검증만 남았고 2번은 미착수, 3번은 사용자 결정이 필요하다.
 
 ### 1. 한국어 PTT 음성 시제품 조기 검증
 
@@ -44,30 +46,31 @@
 ### 2. 세븐 포커 화면과 실시간 알림
 
 - 상태: 미착수. 방·판 API와 서버 시간 처리는 2026-11-01 완료(README API 표).
-- 목적: 브라우저 창 여러 개(dev 사용자별)로 세븐 포커를 실제로 함께 할 수 있게 한다.
+- 목적: 서로 다른 계정으로 로그인한 브라우저 여러 개(일반 창·시크릿 창·다른 브라우저)로 세븐 포커를 실제로 함께 할 수 있게 한다.
 - 수행 내용: 로비에 세븐 포커 방 목록·만들기·들어가기, 방 화면(좌석 2~4, 공개 카드·숨은 카드 수, 내 카드, 팟·현재 베팅, 차례 표시와 남은 시간 막대, 5초 경고), 초이스 화면(버릴 카드·공개할 카드), 행동 버튼(`myActions`의 행동과 낼 칩), 정산 결과(팟별 수수료·지급, 공개된 패와 족보 이름)를 만든다. 다른 사람의 행동은 WebSocket으로 "방 상태가 바뀜" 알림을 받아 방 상태를 다시 조회하는 방식으로 한다(알림에 카드는 넣지 않음). 재연결 시에도 HTTP 전체 조회로 복원한다. 음성 명령은 화면 뒤 다음 작업으로 둔다.
 - 산출물: 프론트 화면과 Vitest, 백엔드 WebSocket 알림과 테스트, README, 작성 과정 기록.
 - 완료 기준: 창 2~4개에서 방 만들기부터 정산까지 진행되고, 다른 창의 행동이 1초 안에 반영되며, 새로고침해도 이어서 할 수 있음을 브라우저로 확인한다. 프론트 테스트·빌드와 `mvnw verify`가 통과한다.
 - 선행 조건: 파일 변경안 확인. 화면 배치는 기존 Cyber Neon 테마를 따른다. WebSocket 도입에 필요한 의존성 추가는 변경안에 포함해 확인받는다.
 
-### 3. 배포 구성 결정과 첫 배포 준비
+### 3. 운영 DB 백업을 서버 밖에 보관
 
-- 상태: 미착수(AWS 구성 미정으로 사용자 결정 필요).
-- 목적: 약 한 달 안 배포 목표에 맞춰 바카라 버튼·음성 흐름을 HTTPS로 공개할 수 있는 최소 구성을 정한다.
-- 수행 내용: 무료·저비용 우선 원칙으로 프론트 정적 호스팅, Spring Boot 실행 위치, 운영 PostgreSQL, 같은 출처 `/api` 라우팅과 HTTPS 처리 위치 후보를 비용과 함께 비교해 사용자와 확정한다. dev 전용 `X-Dev-User-Id` 식별을 공개 배포에서 어떻게 막거나 대체할지(로그인 범위)도 함께 정한다.
-- 산출물: 확정 배포 구성 기록, 필요한 설정 파일(`infra/`)과 README 실행·배포 방법, 작성 과정 기록.
-- 완료 기준: 비용·대안을 설명하고 사용자 확인을 받은 구성이 문서에 기록되고, 배포 전 체크리스트(비밀값·백업·HTTPS·인증)가 정리된다.
+- 상태: 미착수(보관 위치는 사용자 결정 필요).
+- 목적: 지금 매일 03:00 `pg_dump`는 서버와 같은 디스크에만 7일치가 있어 서버 자체 장애에 대비하지 못한다. 실제 사용자 칩·거래 기록을 잃지 않게 한다.
+- 수행 내용: 무료·저비용 후보(Lightsail 스냅샷, S3 5GB 이내, 로컬 PC로 주기적 내려받기 등)를 비용과 함께 비교해 사용자와 정하고, `infra/lightsail/backup.sh`와 배포 스크립트에 반영한다. 백업 파일을 다른 곳에서 내려받아 임시 DB에 복원하는 시험을 한다.
+- 산출물: 바뀐 백업 스크립트·설정, README 운영 절, 작성 과정 기록.
+- 완료 기준: 서버가 사라져도 하루 이내 데이터로 복원할 수 있음을 실제 복원으로 확인한다.
 - 선행 조건: 비용 발생 서비스는 도입 전 사용자와 협의. 파일 변경안 확인.
 
 ## 미정 사항
 
 - 서버를 여러 대로 늘릴 때의 세븐 포커 시간 처리(지금은 서버 1대 기준 1초 주기)와 WebSocket 처리(배포 구성과 함께 결정)
 - 음성인식 공급자·모델·리전, 지원 브라우저 및 무료 방식 검증 결과
-- 로그인 확정 후 `X-Dev-User-Id` 임시 식별 교체, 가입 요청의 중복 방지(현재 dev 사용자 생성은 요청 ID 없이 매번 새 사용자)
+- 소셜 로그인 공급자(카카오·구글 등)와 sslip.io 리디렉션 허용 여부, 비밀번호 찾기용 이메일 발송 방식
+- 운영 도메인: 개인 도메인 사용 여부(현재 고정 IP 기반 sslip.io)
+- 리전 이전 여부: 시드니에서 한국 사용자 체감 지연(왕복 약 130~180ms)이 문제되면 서울로 옮긴다
 - 재접속 시 마지막 라운드 결과 표시 방식(현재는 요청 ID 조회와 마지막 판 번호만 제공)
-- AWS의 구체적인 배포 서비스 구성 및 운영 PostgreSQL 버전
-- 로그인 및 게임 기록 기능의 구체적인 범위
-- DB 백업·복원 검증, 다중 서버·응답 유실 상황의 실제 장애 시험(동시 요청·중복 정산은 단일 서버 통합 테스트로 검증됨)
+- 게임 기록 기능의 구체적인 범위
+- 다중 서버·응답 유실 상황의 실제 장애 시험(동시 요청·중복 정산은 단일 서버 통합 테스트로, 백업 복원은 운영 서버에서 2026-11-02 검증됨)
 - 이전 전 로컬 DB 복사본(`%LOCALAPPDATA%/Packages/OpenAI.Codex_2p2nqsd0c76g0/LocalCache/Local/VoiceDeal`)의 삭제 시점. 새 위치 사용에 문제가 없음을 확인한 뒤 사용자가 결정한다.
 - 상세 일정과 정확한 배포일
 
@@ -84,14 +87,16 @@
 | 프론트엔드 | React + TypeScript + Vite |
 | 카드 화면 | HTML/CSS/SVG 기반 연출 |
 | 초기 API 통신 | HTTPS REST/JSON |
-| 데이터베이스 | PostgreSQL 18.6 (로컬 Windows ZIP), AWS 구성은 별도 결정 |
+| 데이터베이스 | PostgreSQL 18.6 (로컬 Windows ZIP, 운영은 Lightsail 서버의 PGDG 패키지) |
 | Redis | 초기에는 사용하지 않으며, 추후 필요 시 도입 검토 |
 | 실행 환경 | 웹 브라우저 |
-| 배포 플랫폼 | AWS (구체적인 서비스 구성은 미정) |
+| 배포 플랫폼 | AWS Lightsail Linux 2GB 1대(시드니 `ap-southeast-2`, 지연이 크면 서울로 이전): Caddy(HTTPS·정적 파일) + Spring Boot + PostgreSQL 같은 서버. 2026-11-02 비용·효율 비교 후 결정 |
 | 게임 재화 | 가상 칩 |
 | 입력 방식 | 한국어 PTT(누르는 동안 말하기) 음성과 마우스 조작 병행 |
 | 지원 언어 | 한국어 우선 |
 | 초기 플레이 방식 | 싱글플레이 |
+| 로그인 | 아이디(영문 소문자·숫자·_ 4~20자)+비밀번호, 서버 세션 쿠키(DB 저장, 최대 7일). 소셜 로그인은 나중에 계정 연결로 추가. 게스트·공용 실험 계정은 쓰지 않는다. `X-Dev-User-Id`는 dev 프로필 테스트용으로만 남긴다 |
+| 회원 기능(1차) | 가입(10,000칩 지급)·로그인·로그아웃·내 정보·닉네임 변경·비밀번호 변경(다른 기기 로그아웃)·회원 탈퇴(비활성화, 아이디 재사용 불가). 비밀번호 찾기(이메일)는 나중 |
 | 향후 확장 | 멀티플레이를 추가할 수 있도록 구조 고려 |
 | 개발 방식 | 바이브코딩 |
 | 개발 목적 | 개인 포트폴리오 제작 및 배포 |
@@ -134,7 +139,7 @@
 - 초기 통신은 HTTPS REST/JSON으로 구현한다. 서버가 공개 가능한 결과와 연출 순서를 반환하고 브라우저가 순차 재생한다.
 - PixiJS, AudioWorklet, 음성 스트리밍, SSE, WebSocket은 초기 필수가 아니다. 실제 병목이나 서버 자발 이벤트·멀티플레이 요구가 확인되면 검토한다.
 - Go 전용 pgx/sqlc 조합은 현재 Java 구현에 도입하지 않는다. DB 접근 및 스키마 마이그레이션 도구는 Java 구성에 맞춰 별도로 선정한다.
-- Caddy와 Docker/Linux 배포 구성은 후보로 두며, AWS 서비스 구성 및 HTTPS 처리 위치를 정한 뒤 확정한다.
+- 2026-11-02: Lightsail 단일 서버에서 Caddy가 HTTPS와 프론트 정적 파일을 담당하고 `/api`만 Spring Boot로 넘긴다. Docker는 메모리·관리 부담 때문에 첫 버전에서 쓰지 않는다.
 - 구조화 로그와 기본 오류·지연 지표부터 수집한다. 대규모 관측 도구는 필요 시 도입한다.
 - 의존성 버전은 구현 시 검증한 버전으로 고정하며, 업데이트 후 검사한다. DB 백업뿐 아니라 실제 복원도 검증한다.
 
@@ -495,6 +500,16 @@ VoiceDeal/
 
 최신 날짜를 위에 추가한다.
 
+### 2026-11-02
+
+- 다른 PC(OneDrive 클론)의 세션이 오래된 `codex/project-bootstrap`(이 날 이전 PROJECT.md에 "main 없음"으로 적혀 있었음)에서 작업해 `main`과 갈라졌다. 그쪽 10커밋: 바카라 엔진(중복, 버림), Lightsail 배포 구성, 회원 기능(V2·V3), 문서. 사용자 결정으로 `main`에서 `codex/deploy-and-login`을 만들어 배포 구성은 그대로, 회원 기능은 `main` 구조에 맞춰 옮겼다. 앞으로는 작업 전 `git fetch` 후 `origin/main`부터 확인한다.
+- 배포 구성 결정 과정: 비용·효율 비교(Lightsail 2GB 약 $12/월 정액, EC2 t4g.small 약 $20/월 + IPv4 $0.005/시간, S3+CloudFront·App Runner·RDS 약 $25~65/월) 후 사용자가 Lightsail 2GB를 골랐다. 새 Lightsail 콘솔이 시드니로 열리고 리전 선택이 보이지 않아 우선 시드니에 만들고, 지연이 크면 서울로 옮기기로 했다. 서버 크레딧 적용은 사용자가 Billing에서 확인했다.
+- 운영 서버 첫 배포와 시험(옛 브랜치 기준): setup 중 결함 3개(PowerShell 5.1의 ssh stderr 중단, Windows scp 읽기 전용 폴더, root로 실행한 `caddy validate`의 로그 파일 소유권)를 고쳤다. HTTPS 인증서 발급, HTTP→HTTPS 308, 보안 헤더, 8080 외부 차단, 재부팅 후 약 20초 만에 자동 복구, 깨진 jar 배포 시 health 대기(약 2분) 후 자동 되돌리기, 백업 덤프를 임시 DB에 복원해 구조 일치를 확인했다. 휴대폰·PC 마이크 권한 요청도 사용자가 확인했다.
+- 로그인 방식 결정: 공개 배포 중이라 사용자 ID 헤더는 위장이 가능하고 공용 실험 계정은 잔액을 공유하므로, 게스트 대신 아이디+비밀번호 회원 기능을 먼저 만들기로 했다. 1차 범위는 확정 사항 표 참고. 옛 브랜치에서 구현·운영 배포 후 사용자가 가입·로그인을 확인했다.
+- `main`으로 옮기며 바꾼 점: 마이그레이션 번호를 V5(로그인 컬럼)·V6(세션 테이블)로 바꾸고, V5는 기존 개발용 사용자를 `dev_<id>` 아이디와 로그인 불가 표식으로 채운다. `CurrentUserProvider`의 두 임시 구현을 로그인 세션 구현 하나로 바꾸고, dev 프로필에서만 `X-Dev-User-Id` 헤더를 로그인으로 인정한다(세션 쿠키 없는 요청만 CSRF 검사 제외). `skeleton` 프로필은 유지했다. 프론트는 `DevUserGate`·저장된 dev 사용자 ID를 없애고 로그인 세션을 쓴다.
+- 검증: 백엔드 259개 통과(TEST_DB_URL 설정, 건너뜀 0), DB 없이 253개 중 79개 건너뜀·통과. 프론트 타입 검사·빌드·Vitest 157개 통과. 테스트 DB의 임시 스키마로 띄운 로컬 서버에서 로그아웃 상태의 게임 화면 잠금, 가입, 바카라 뱅커 100칩 승리(10,000→10,095), 블랙잭 100칩 한 판, 로비 잔액 반영, 로그아웃을 브라우저로 확인하고 스키마를 지웠다.
+- 운영 DB는 옛 브랜치의 V2·V3 기록이 `main`과 달라 초기화가 필요하다(백업 후 비우고 `main` 배포). 이때 운영의 시험 계정은 사라진다.
+
 ### 2026-11-01
 
 - 사용자가 지시한 작업을 따로 적어 최우선으로 하고, 지시 작업이 없을 때만 다음에 할 일을 진행하기로 정했다. 문서 상단에 "사용자 지시 작업" 절을 만들고 작업 원칙과 문서 순서에 기록했다. 이어서 사용자 지시로 이 절의 완료 목록을 없앴다(완료한 지시 작업은 진행 기록과 코드 작성 과정에만 적는다).
@@ -611,6 +626,22 @@ YYYY-MM-DD — 작업명
 - 테스트 결과:
 - 남은 문제:
 ```
+
+### 2026-11-02 — 회원 기능을 main 구조에 맞춰 옮김
+
+- 구현 목적: 공개 배포 중에도 방문자별로 칩을 분리하도록 게임 API의 사용자 식별을 로그인 세션으로 바꾼다.
+- 수정 파일: backend/pom.xml, application.properties·application-skeleton.properties, db/migration/V5__add_user_login.sql·V6__create_spring_session.sql, common/{SecurityConfig, AuthenticatedUser, SessionUserProvider, DevHeaderAuthenticationFilter, CurrentUserProvider}(DevHeaderUserProvider·NoAuthUserProvider 삭제), user/{AccountService, AccountRules, LoginAttemptLimiter, LoginSessions, AuthController, MeController, MeResponse, UserAccount, UserRepository, UserService}, 테스트 support/{PostgresIntegrationTest, ApiClient, RequiresTestDatabase}·user/{AccountApiTest, LoginAttemptLimiterTest}·db/{CoreSchemaMigrationTest, UserLoginMigrationTest}·게임 통합 테스트 3개(헤더 상수 이름), frontend shared/api/client(.test).ts·shared/storage.ts(DevUserGate.tsx 삭제), features/auth/*, features/baccarat/{api, roundFlow, useBaccarat, BaccaratTable}(+테스트), features/blackjack/{api, useBlackjack, BlackjackTable}(+테스트), pages/HomePage.tsx, app/App.tsx·styles.css, README.md, PROJECT.md.
+- 구현 방법 및 선택 이유: `main`의 `CurrentUserProvider`가 로그인 교체 지점이라 게임 서비스·컨트롤러는 바꾸지 않았다. 세션의 `AuthenticatedUser`를 읽는 구현 하나만 두고, dev 프로필에서는 필터가 `X-Dev-User-Id`를 요청 단위 로그인으로 바꿔 기존 통합 테스트를 그대로 쓴다. 개발용 사용자 생성은 `UserService.register`를 가입과 함께 쓰고 로그인 불가 표식을 넣는다. 가입 요청 기록은 `main`의 `IdempotentRequests`·`RequestHash.of(action, fields)`를 쓴다. 프론트는 API 함수에서 `userId` 인자를 없애고(세션이 식별), 바카라의 미확정 요청 보관 열쇠로만 로그인 사용자 id를 쓴다. 401이면 로그인 화면으로 돌아간다. 공통 `call`은 CSRF 헤더·세션 쿠키를 붙이고 CSRF 거절(403)은 GET 한 번 뒤 한 번만 다시 보낸다.
+- 테스트 결과: 진행 기록 2026-11-02 참고(백엔드 259·프론트 157, 운영 외 프로필에서 dev 헤더·개발용 사용자 API 무시, V5가 기존 개발용 사용자를 채우는지, 로그인 사용자의 잔액·바카라 상태·충전 API 사용 포함).
+- 남은 문제: 운영 DB 초기화와 `main` 배포, 운영에서 사용자의 가입 확인. 세븐 포커 화면은 아직 없어 로그인 연동은 API 테스트로만 확인했다.
+
+### 2026-11-02 — Lightsail 단일 서버 배포 구성(옛 브랜치에서 옮김)
+
+- 구현 목적: 비용 예측이 쉬운 Lightsail 2GB 한 대에 앱을 HTTPS로 배포하고 같은 명령으로 반복 배포한다.
+- 수정 파일: infra/lightsail/{setup.sh, Caddyfile, voicedeal.service, install-release.sh, backup.sh}, scripts/deploy-lightsail.ps1, .gitattributes, README.md.
+- 구현 방법 및 선택 이유: Docker 없이 OS 패키지와 systemd로 메모리·관리 부담을 줄였다. Caddy가 자동 HTTPS·정적 파일·`/api` 전달을 맡고 Spring Boot·PostgreSQL은 127.0.0.1에만 연다. DB 비밀번호는 서버에서 만들어 root 전용 env 파일에만 둔다. 릴리스 설치는 이전 jar·web을 보관하고 health가 2분 안에 UP이 아니면 되돌린다. JVM -Xmx512m·SerialGC와 스왑 1GB, 일일 pg_dump 7일 보관(유료 스냅샷 없음). 서버 파일은 `.gitattributes`로 LF 고정. 배포 스크립트는 PowerShell 5.1 호환이고 네이티브 명령의 stderr가 아니라 종료 코드로 판정한다.
+- 테스트 결과: 진행 기록 2026-11-02 참고(실서버 setup·deploy·재부팅·자동 되돌리기·백업 복원).
+- 남은 문제: 백업이 같은 디스크에만 있다(다음 할 일 3번). 실패 배포 시 health 대기 동안 최대 약 2분 중단된다.
 
 ### 2026-11-01 — 바카라 테이블 개편(너구리 딜러·칩 베팅)
 
