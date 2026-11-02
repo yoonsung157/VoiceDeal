@@ -1,0 +1,42 @@
+package com.voicedeal.admin;
+
+import java.time.LocalDate;
+import java.util.Map;
+import java.util.UUID;
+import java.math.BigDecimal;
+import com.voicedeal.common.ApiException;
+import org.springframework.context.annotation.Profile;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+import com.voicedeal.common.AuthenticatedUser;
+
+/** /api/admin 전체는 SecurityConfig에서 DB 역할 검사. 변경 요청에는 기존 CSRF 보호도 적용된다. */
+@RestController
+@Profile("!skeleton")
+@RequestMapping("/api/admin")
+public class AdminController {
+    private final AdminService service;
+    public AdminController(AdminService service) { this.service = service; }
+    public record ChangeRequest(UUID requestId, BigDecimal expectedBalance, BigDecimal balance, String reason) {}
+    @GetMapping("/dashboard")
+    public Map<String, Object> dashboard() { return service.dashboard(); }
+    @GetMapping("/users")
+    public AdminService.Page users(@RequestParam(defaultValue="") String search, @RequestParam(defaultValue="0") int page) { return service.members(search,page); }
+    @GetMapping("/users/{id}")
+    public Map<String,Object> member(@PathVariable long id) { return service.member(id); }
+    @PostMapping("/users/{id}/balance")
+    public AdminService.BalanceChange balance(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable long id, @RequestBody ChangeRequest body) {
+        return service.changeBalance(admin.id(), id, body.requestId(), integer(body.expectedBalance()), integer(body.balance()), body.reason());
+    }
+    private static Long integer(BigDecimal value) {
+        try { return value == null ? null : value.longValueExact(); }
+        catch (ArithmeticException exception) { throw ApiException.badRequest("INVALID_BALANCE", "잔액은 정수로 입력해 주세요."); }
+    }
+    @GetMapping({"/transactions", "/games"})
+    public AdminService.Page history(jakarta.servlet.http.HttpServletRequest request, @RequestParam(required=false) Long userId,
+        @RequestParam(defaultValue="") String game, @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate from,
+        @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate to, @RequestParam(defaultValue="0") int page) {
+        return service.history(request.getRequestURI().endsWith("/transactions"), userId, game, from, to, page);
+    }
+}

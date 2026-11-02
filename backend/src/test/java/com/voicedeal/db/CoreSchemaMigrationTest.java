@@ -34,7 +34,7 @@ class CoreSchemaMigrationTest {
 	private final String password = System.getenv("TEST_DB_PASSWORD");
 	private final String schema = "vd_test_" + UUID.randomUUID().toString().replace("-", "");
 	private Connection connection;
-	private static final int LATEST_VERSION = 6;
+	private static final int LATEST_VERSION = 7;
 
 	private Flyway flyway() {
 		return Flyway.configure().dataSource(url, user, password).schemas(schema).createSchemas(true).load();

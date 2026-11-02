@@ -4,6 +4,9 @@ import java.io.IOException;
 import java.time.Duration;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.security.authorization.AuthorizationDecision;
+import com.voicedeal.admin.AdminAccess;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -70,7 +73,7 @@ public class SecurityConfig {
 
 	@Bean
 	public SecurityFilterChain securityFilterChain(HttpSecurity http, CookieCsrfTokenRepository csrfTokenRepository,
-			SecurityContextRepository securityContextRepository, Environment environment) throws Exception {
+			SecurityContextRepository securityContextRepository, Environment environment, ObjectProvider<AdminAccess> admins) throws Exception {
 		boolean dev = environment.matchesProfiles("dev");
 		CsrfTokenRequestAttributeHandler csrfHandler = new CsrfTokenRequestAttributeHandler();
 		// 토큰을 매 요청 읽어 쿠키가 항상 준비되게 한다. 앱 시작 시 GET 한 번이면 POST를 보낼 수 있다.
@@ -83,6 +86,10 @@ public class SecurityConfig {
 				if (dev) {
 					auth.requestMatchers(HttpMethod.POST, "/api/dev/users").permitAll();
 				}
+				auth.requestMatchers("/api/admin/**").access((authentication, context) -> {
+					AdminAccess access = admins.getIfAvailable();
+					return new AuthorizationDecision(access != null && access.allowed(authentication.get()));
+				});
 				auth.anyRequest().authenticated();
 			})
 			.csrf(csrf -> {
