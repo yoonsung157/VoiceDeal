@@ -212,6 +212,8 @@ npm run build
 npm test
 ```
 
+프론트 테스트는 대부분 순수 함수 시험이고, 화면 컴포넌트 시험(`*.test.tsx`, 예: 공통 음성 칸 `features/voice/GameVoice.test.tsx`)은 파일 맨 위 `// @vitest-environment jsdom`으로 jsdom에서 Testing Library로 돕니다. 둘 다 개발 의존성이라 운영 번들에는 들어가지 않습니다.
+
 ```powershell
 cd backend
 ./mvnw.cmd verify

@@ -1,0 +1,90 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { GameVoice } from './GameVoice';
+import type { VoiceResult } from './GameVoice';
+
+afterEach(cleanup);
+
+const base = { id: 'test-voice', title: 'VOICE PLAY', talkLabel: '누르고 말하기', mockLabel: '가짜 응답', help: '예: “시작”' };
+// 개발 서버(테스트 포함)에서만 보이는 직접 입력으로 들은 문장을 흉내 낸다.
+function type(text: string) {
+  const input = screen.getByLabelText('개발용 인식 문장 직접 입력');
+  fireEvent.change(input, { target: { value: text } });
+  fireEvent.submit(input.closest('form')!);
+}
+
+it('들은 문장을 누른 순간의 표식과 함께 적용하고 결과를 보여준다', () => {
+  const apply = vi.fn((): VoiceResult => ({ message: '히트 요청을 보냈어요.', applied: true }));
+  render(<GameVoice {...base} ready capture={() => 7} apply={apply} />);
+  type('히트');
+  expect(apply).toHaveBeenCalledWith('히트', 7);
+  expect(screen.getByText('“히트”')).toBeTruthy();
+  expect(screen.getByText('히트 요청을 보냈어요.')).toBeTruthy();
+  expect(screen.getByText('직접 입력')).toBeTruthy();
+});
+
+it('적용하지 않은 결과는 거절 모양으로 보여준다', () => {
+  const { container } = render(<GameVoice {...base} ready capture={() => 1} apply={() => ({ message: '지금은 할 수 없는 행동이에요.', applied: false })} />);
+  type('스플릿');
+  expect(container.querySelector('.voice-candidate.rejected')).toBeTruthy();
+});
+
+it('null 표식도 그대로 넘긴다(방이 없을 때의 멀티 게임 표식)', () => {
+  const apply = vi.fn((): VoiceResult => ({ message: '방이 없어요.', applied: false }));
+  render(<GameVoice<null> {...base} ready capture={() => null} apply={apply} />);
+  type('콜');
+  expect(apply).toHaveBeenCalledWith('콜', null);
+});
+
+it('받을 수 없는 때는 입력을 막고 적용하지 않는다', () => {
+  const apply = vi.fn((): VoiceResult => ({ message: '', applied: true }));
+  render(<GameVoice {...base} ready={false} capture={() => 1} apply={apply} />);
+  const input = screen.getByLabelText('개발용 인식 문장 직접 입력') as HTMLInputElement;
+  expect(input.disabled).toBe(true);
+  type('히트');
+  expect(apply).not.toHaveBeenCalled();
+});
+
+it('follow는 바뀐 금액이 반영된 다음 렌더에서 한 번만 onFollow로 넘긴다', () => {
+  const started: number[] = [];
+  // 게임 훅처럼 apply 안에서 금액을 바꾸고, onFollow는 그 렌더의 금액으로 시작한다.
+  function Table() {
+    const [stake, setStake] = useState(100);
+    return <GameVoice<string, string> {...base} ready capture={() => 'ticket'}
+      apply={(_, ticket) => { setStake(500); return { message: '시작을 요청했어요.', applied: true, follow: ticket }; }}
+      onFollow={(ticket) => { expect(ticket).toBe('ticket'); started.push(stake); }} />;
+  }
+  render(<Table />);
+  type('오백 걸고 시작');
+  expect(started).toEqual([500]);
+  type('오백 걸고 시작');
+  expect(started).toEqual([500, 500]);
+});
+
+it('follow가 없으면 onFollow를 부르지 않는다', () => {
+  const onFollow = vi.fn();
+  render(<GameVoice<number, number> {...base} ready capture={() => 1} apply={() => ({ message: '금액을 바꿨어요.', applied: true, follow: null })} onFollow={onFollow} />);
+  type('천');
+  expect(onFollow).not.toHaveBeenCalled();
+});
+
+it('음성 인식이 없는 브라우저에는 안내를 보이고 누르고 말하기를 막는다', () => {
+  render(<GameVoice {...base} ready capture={() => 1} apply={() => ({ message: '', applied: true })} />);
+  expect(screen.getByText(/이 브라우저는 음성 인식을 지원하지 않아요/)).toBeTruthy();
+  expect((screen.getByRole('button', { name: '누르는 동안 말하기' }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+it('인식을 지원하면 누르고 말하기를 열고 안내 문구에 인식 서비스 안내를 붙인다', () => {
+  const browser = window as unknown as { SpeechRecognition?: unknown };
+  browser.SpeechRecognition = class {};
+  try {
+    render(<GameVoice {...base} ready capture={() => 1} apply={() => ({ message: '', applied: true })} />);
+    expect(screen.queryByText(/지원하지 않아요/)).toBeNull();
+    expect((screen.getByRole('button', { name: '누르는 동안 말하기' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByText(/예: “시작” · 음성은 브라우저의 인식 서비스/)).toBeTruthy();
+  } finally {
+    delete browser.SpeechRecognition;
+  }
+});
