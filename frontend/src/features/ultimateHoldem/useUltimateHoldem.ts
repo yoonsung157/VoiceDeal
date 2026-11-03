@@ -217,12 +217,12 @@ export function useUltimateHoldem() {
     }
     const reason = dealBlock(nextAnte, nextTrips, table.balance);
     if (reason) return { message: `시작할 수 없어요. ${reason}`, applied: command.kind === 'bet' };
-    return { message: '이대로 카드를 받을지 확인해 주세요.', applied: true, start: voiceTicket() };
+    return { message: '카드 받기를 요청했어요.', applied: true, start: voiceTicket() };
   };
 
-  /** 음성으로 요청한 시작. 확인을 누르기 전에 금액이나 판이 바뀌었으면 시작하지 않는다. */
+  /** 음성으로 요청한 시작. 보내기 전에 금액이나 판이 바뀌었으면 시작하지 않는다. */
   const confirmVoiceStart = (ticket: VoiceTicket) => {
-    if (isStale(ticket, voiceTicket())) { setMessage('금액이나 판이 바뀌어 음성 시작을 취소했어요. 다시 확인해 주세요.'); return; }
+    if (isStale(ticket, voiceTicket())) { setMessage('금액이나 판이 바뀌어 음성 시작을 취소했어요. 다시 말해 주세요.'); return; }
     deal();
   };
 

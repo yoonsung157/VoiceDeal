@@ -219,12 +219,12 @@ export function useRaccoonHunt() {
     if (!command.start) return { message: changed ? '베팅을 바꿨어요. 칩은 시작할 때 빠져요.' : '바뀐 것이 없어요.', applied: changed };
     const reason = blockReason(nextCave, nextStake, current.balance);
     if (reason) return { message: `시작할 수 없어요. ${reason}`, applied: changed };
-    return { message: '이대로 시작할지 확인해 주세요.', applied: true, start: voiceTicket() };
+    return { message: '시작을 요청했어요.', applied: true, start: voiceTicket() };
   };
 
-  /** 음성으로 요청한 시작. 확인을 누르기 전에 베팅이나 판 번호가 바뀌었으면 시작하지 않는다. */
+  /** 음성으로 요청한 시작. 보내기 전에 베팅이나 판 번호가 바뀌었으면 시작하지 않는다. */
   const confirmVoiceStart = (ticket: VoiceTicket) => {
-    if (isStale(ticket, voiceTicket())) { setMessage('베팅이 바뀌어 음성 시작을 취소했어요. 다시 확인해 주세요.'); return; }
+    if (isStale(ticket, voiceTicket())) { setMessage('베팅이 바뀌어 음성 시작을 취소했어요. 다시 말해 주세요.'); return; }
     start();
   };
 
