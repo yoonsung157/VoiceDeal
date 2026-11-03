@@ -20,7 +20,7 @@ npm ci
 npm run dev
 ```
 
-http://127.0.0.1:5173 에서 확인합니다. 개발 서버는 `/api` 요청과 WebSocket(`/api/seven-poker/ws`)을 127.0.0.1:8080으로 전달합니다(환경변수 `VOICEDEAL_API_TARGET`으로 바꿀 수 있음). 게임 화면(`#/baccarat`, `#/blackjack`, `#/slot`, `#/roulette`, `#/sic-bo`, `#/video-poker`, `#/dragon-tiger`, `#/seven-poker`, `#/seven-poker/<방 번호>`)을 쓰려면 DB를 쓰는 백엔드를 8080으로 띄우고(아래 "백엔드 — PostgreSQL 연결") 화면에서 가입·로그인합니다. 운영에서는 Caddy가 같은 출처의 `/api`를 백엔드로 넘깁니다.
+http://127.0.0.1:5173 에서 확인합니다. 개발 서버는 `/api` 요청과 WebSocket(`/api/seven-poker/ws`)을 127.0.0.1:8080으로 전달합니다(환경변수 `VOICEDEAL_API_TARGET`으로 바꿀 수 있음). 게임 화면(`#/baccarat`, `#/blackjack`, `#/slot`, `#/roulette`, `#/sic-bo`, `#/video-poker`, `#/dragon-tiger`, `#/raccoon-hunt`, `#/seven-poker`, `#/seven-poker/<방 번호>`)을 쓰려면 DB를 쓰는 백엔드를 8080으로 띄우고(아래 "백엔드 — PostgreSQL 연결") 화면에서 가입·로그인합니다. 운영에서는 Caddy가 같은 출처의 `/api`를 백엔드로 넘깁니다.
 
 로그인하면 상단 머리글(화면 위에 고정)의 오른쪽에 메시지함(✉, 안 읽은 수 배지)과 보유 칩이 보입니다. 게임 요청이 끝나거나 화면을 옮기거나 창으로 돌아올 때 `/api/chips/balance`를 다시 읽습니다. 닉네임을 누르면 마이페이지(`#/my`)로 가서 닉네임·비밀번호 변경, 로그아웃, 탈퇴를 합니다. 로비에는 로그인하지 않았을 때만 로그인·가입 영역이 나옵니다.
 
@@ -122,6 +122,8 @@ cd backend
 | `POST /api/sic-bo/rolls` `{requestId, bets:[{spot, stake}], expectedRoundNo}` | 다이사이 한 판. 자리별 차감·주사위·결과·자리별 지급을 한 번에 처리(주사위 3개, 합계, 트리플 여부, 자리별 결과). 자리는 `BIG`·`TOTAL_10`·`PAIR_25` 같은 이름 |
 | `GET /api/dragon-tiger/state` | 잔액과 마지막 판 번호 |
 | `POST /api/dragon-tiger/rounds` `{requestId, bets:[{spot, stake}], expectedRoundNo}` | 드래곤 타이거 한 판. 자리별 차감·카드 두 장·결과·자리별 지급을 한 번에 처리(드래곤·타이거 카드와 서열 1~13, 승자, 같은 무늬 타이 여부, 자리별 결과 WIN·LOSE·HALF). 자리는 `DRAGON`·`TIGER`·`TIE`·`SUITED_TIE` |
+| `GET /api/raccoon-hunt/state` | 잔액과 마지막 판 번호 |
+| `POST /api/raccoon-hunt/rounds` `{requestId, cave, stake, expectedRoundNo}` | 너구리 찾기 한 판. 차감·동굴 결과·지급을 한 번에 처리(들어간 동굴·나온 동굴 1~3, WIN·LOSE, 맞히면 원금 포함 2.9배). `cave`는 1~3, `stake`는 100~10,000칩 100 단위 |
 | `GET /api/video-poker/state` | 잔액, 마지막 판 번호, 최근 판(카드를 받고 아직 안 바꾼 판이면 이어서 할 5장) |
 | `POST /api/video-poker/rounds` `{requestId, stake, expectedRoundNo}` | 비디오 포커 카드 받기. 판돈 차감 후 5장과 지금 족보를 돌려준다(남은 덱은 서버에만) |
 | `POST /api/video-poker/rounds/{roundId}/draw` `{requestId, held:[0~4], expectedVersion}` | 남길 자리 외의 카드를 바꾸고 Jacks or Better 8/5 배당으로 바로 정산(최종 5장, 족보, 배수, 결과, 지급액) |
@@ -194,7 +196,7 @@ cd backend
 
 ### DB 스키마·제약 통합 테스트
 
-`CoreSchemaMigrationTest`는 Flyway 마이그레이션을 실제 PostgreSQL에 적용하고 잔액·중복 요청·중복 지급 등의 제약을 확인합니다. `BaccaratRoundIntegrationTest`는 dev 프로필 앱 전체를 같은 방식의 임시 스키마에 띄워 게임 시작·충전 트랜잭션, 재전송, 동시 요청, 롤백을 확인합니다. `SlotSpinIntegrationTest`는 같은 방식으로 슬롯 스핀의 차감·지급·결과 저장과 재전송·거절을 확인하고, `SlotMachineTest`는 32³ 모든 멈춤 위치를 세어 환수율(96.44%)을 검증합니다. 룰렛도 `RouletteSpinIntegrationTest`(차감·지급·결과 저장·재전송·거절)와 `RouletteWheelTest`(모든 자리의 37칸 환수율 36/37)로 같은 방식을 확인합니다. 다이사이는 `SicBoRollIntegrationTest`(자리별 차감·지급·결과 저장·재전송·거절)와 `SicBoGameTest`(216가지 전체로 52개 자리의 환수율이 표준표와 같음)로 확인합니다. 드래곤 타이거는 `DragonTigerRoundIntegrationTest`(자리별 차감·지급·타이 절반 반환·결과 저장·재전송·거절)와 `DragonTigerGameTest`(8덱 모든 경우의 수로 자리별 환수율이 배당표와 같음)로 확인합니다. 비디오 포커는 `VideoPokerIntegrationTest`(받기 차감·바꾸기 정산·재전송·거절·방치 판 자동 정산)와 `VideoPokerRulesTest`(족보 판정·8/5 배당)로 확인합니다. 개발 DB `voicedeal`이 아닌 별도 `voicedeal_test` DB에 매번 임시 스키마를 만들고 끝나면 그 스키마만 삭제합니다. `TEST_DB_URL`이 없으면 건너뛰므로 DB 없이도 `verify`는 통과합니다.
+`CoreSchemaMigrationTest`는 Flyway 마이그레이션을 실제 PostgreSQL에 적용하고 잔액·중복 요청·중복 지급 등의 제약을 확인합니다. `BaccaratRoundIntegrationTest`는 dev 프로필 앱 전체를 같은 방식의 임시 스키마에 띄워 게임 시작·충전 트랜잭션, 재전송, 동시 요청, 롤백을 확인합니다. `SlotSpinIntegrationTest`는 같은 방식으로 슬롯 스핀의 차감·지급·결과 저장과 재전송·거절을 확인하고, `SlotMachineTest`는 32³ 모든 멈춤 위치를 세어 환수율(96.44%)을 검증합니다. 룰렛도 `RouletteSpinIntegrationTest`(차감·지급·결과 저장·재전송·거절)와 `RouletteWheelTest`(모든 자리의 37칸 환수율 36/37)로 같은 방식을 확인합니다. 다이사이는 `SicBoRollIntegrationTest`(자리별 차감·지급·결과 저장·재전송·거절)와 `SicBoGameTest`(216가지 전체로 52개 자리의 환수율이 표준표와 같음)로 확인합니다. 드래곤 타이거는 `DragonTigerRoundIntegrationTest`(자리별 차감·지급·타이 절반 반환·결과 저장·재전송·거절)와 `DragonTigerGameTest`(8덱 모든 경우의 수로 자리별 환수율이 배당표와 같음)로 확인합니다. 너구리 찾기는 `RaccoonHuntRoundIntegrationTest`(차감·지급·결과 저장·재전송·거절)와 `RaccoonHuntGameTest`(2.9배 지급·환수율 96.7%·동굴 무작위)로 확인합니다. 비디오 포커는 `VideoPokerIntegrationTest`(받기 차감·바꾸기 정산·재전송·거절·방치 판 자동 정산)와 `VideoPokerRulesTest`(족보 판정·8/5 배당)로 확인합니다. 개발 DB `voicedeal`이 아닌 별도 `voicedeal_test` DB에 매번 임시 스키마를 만들고 끝나면 그 스키마만 삭제합니다. `TEST_DB_URL`이 없으면 건너뛰므로 DB 없이도 `verify`는 통과합니다.
 
 ```powershell
 ./scripts/local-db.ps1 test-db
