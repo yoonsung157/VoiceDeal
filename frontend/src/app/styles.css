@@ -1016,3 +1016,55 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
   .dt-hand-title { font-size: .62rem; letter-spacing: .04em; }
   .dt-vs { font-size: 1.1rem; }
 }
+
+/* 너구리 찾기 — 땅 위 동굴 3개와 땅속 땅굴(SVG). 너구리(🦝)와 땅굴 속 불빛은 SVG 위에 겹친 글자로 움직인다.
+   불빛 이동 시간(.45s)은 useRaccoonHunt.ts의 HOP_MS(550ms)보다 짧아 다음 칸으로 가기 전에 도착한다. */
+.game-raccoonhunt .game-en { color: var(--gold); }
+.rh-field { position: relative; margin-top: 20px; padding: 16px; border-radius: 24px; border: 1.5px solid var(--line-strong);
+  background: radial-gradient(ellipse at 50% 0%, rgb(245 197 66 / .1), transparent 65%), var(--well); }
+.rh-burrow { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 300 / 180; }
+.rh-burrow svg { display: block; width: 100%; height: 100%; border-radius: 16px; overflow: hidden; }
+.rh-sky { fill: rgb(0 242 254 / .05); }
+.rh-soil { fill: #2a1d14; }
+.rh-grass { stroke: #3fae6a; stroke-width: 3; }
+.rh-tunnel { fill: none; stroke: #120c08; stroke-width: 12; stroke-linecap: round; }
+.rh-cave { cursor: pointer; }
+.rh-mound { fill: #4a3424; stroke: #6b4c35; stroke-width: 1.5; transition: fill .2s; }
+.rh-mouth { fill: #0b0705; }
+.rh-cave-no { fill: var(--text-muted); font-size: 11px; font-weight: 900; text-anchor: middle; }
+.rh-cave.picked .rh-mound { fill: #5d4330; stroke: var(--cyan); stroke-width: 2.5; }
+.rh-cave.picked .rh-cave-no { fill: var(--cyan); }
+.rh-cave.exit .rh-mound { stroke: var(--gold); stroke-width: 3; filter: drop-shadow(0 0 6px rgb(245 197 66 / .8)); }
+.rh-raccoon, .rh-glow { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
+.rh-raccoon { font-size: clamp(1.8rem, 7vw, 2.8rem); line-height: 1; transition: left .4s, top .4s; }
+.rh-raccoon.waiting { animation: rh-bob 1s ease-in-out infinite; }
+.rh-raccoon.entering { animation: rh-enter .8s ease-in forwards; }
+.rh-raccoon.popped { animation: rh-pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.rh-glow { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle, #fff6c8 0, var(--gold) 45%, transparent 72%);
+  box-shadow: 0 0 18px 6px rgb(245 197 66 / .55); transition: left .45s ease-in-out, top .45s ease-in-out; animation: rh-flicker .3s ease-in-out infinite alternate; }
+@keyframes rh-bob { 50% { transform: translate(-50%, -62%); } }
+@keyframes rh-enter { to { transform: translate(-50%, 10%) scale(.4); opacity: 0; } }
+@keyframes rh-pop { from { transform: translate(-50%, 20%) scale(.3); opacity: 0; } }
+@keyframes rh-flicker { to { opacity: .7; } }
+.rh-history { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; }
+.rh-history .label { margin: 0 4px 0 0; }
+.rh-history-dot { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: .75rem; font-weight: 900;
+  border: 2px solid var(--gold); color: var(--gold); }
+.rh-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+.rh-spot { position: relative; display: grid; place-items: center; align-content: center; gap: 4px; min-height: 110px; padding: 10px; border-radius: 16px;
+  border: 1.5px solid var(--line); background: linear-gradient(180deg, rgb(107 76 53 / .35), var(--panel) 75%); }
+.rh-spot .spot-label { font-size: 1rem; font-weight: 900; text-align: center; }
+.rh-spot .spot-odds { font-size: .72rem; color: var(--text-muted); font-weight: 700; }
+.rh-spot .zone-stake { bottom: 8px; }
+.rh-spot .zone-stake.paid { background: var(--cyan); color: var(--on-cyan); }
+.rh-spot.selected { border: 2px solid var(--cyan); box-shadow: var(--glow); }
+.rh-spot.win { border-color: var(--gold); box-shadow: 0 0 22px rgb(245 197 66 / .55); }
+@media (max-width: 560px) {
+  .rh-field { padding: 10px; }
+  .rh-spot { min-height: 92px; padding: 8px 4px; }
+  .rh-spot .spot-label { font-size: .85rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rh-raccoon, .rh-glow { transition: none; animation: none; }
+  .rh-raccoon.entering { opacity: .4; }
+}

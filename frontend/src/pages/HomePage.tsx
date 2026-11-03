@@ -10,12 +10,13 @@ const GAMES = [
   { key: 'roulette', name: '룰렛', en: 'ROULETTE', desc: '유럽식 0 하나 휠. 숫자·색·홀짝·다즌·열에 나눠 걸고 휠이 멈출 칸을 맞혀요.', meta: '숫자 ×36 · 빨강·검정 ×2 · “빨강에 천, 17번에 오백”', href: ROUTE_HREF.roulette },
   { key: 'dragontiger', name: '드래곤 타이거', en: 'DRAGON TIGER', desc: '드래곤과 타이거에 카드를 한 장씩. 더 높은 쪽을 맞히고, 타이·같은 무늬 타이에도 걸 수 있어요.', meta: '드래곤·타이거 1:1 · 타이 8:1 · “드래곤 천 걸고 시작”', href: ROUTE_HREF['dragon-tiger'] },
   { key: 'sicbo', name: '다이사이', en: 'SIC BO', desc: '주사위 3개의 눈과 합계를 맞혀요. 대·소·합계·트리플 등 여러 자리에 함께 걸 수 있어요.', meta: '대/소 1:1 · 특정 트리플 180:1 · “대 천 걸고 굴려”', href: ROUTE_HREF['sic-bo'] },
+  { key: 'raccoonhunt', name: '너구리 찾기', en: 'RACCOON HUNT', desc: '땅굴로 이어진 동굴 3개. 너구리가 숨었다가 어느 동굴에서 나올지 맞혀요.', meta: '맞히면 2.9배 · 확률 1/3 · “가운데 동굴 천 걸고 시작”', href: ROUTE_HREF['raccoon-hunt'] },
 ];
 
 /** 로비에서 한 줄씩 보여 줄 분류. 한 줄이 화면보다 길면 옆으로 넘겨 본다. */
 const GROUPS = [
   { key: 'card', title: '카드 게임', en: 'CARD', games: ['baccarat', 'blackjack', 'poker', 'videopoker', 'dragontiger'] },
-  { key: 'table', title: '머신·테이블 게임', en: 'MACHINE & TABLE', games: ['slot', 'roulette', 'sicbo'] },
+  { key: 'table', title: '머신·테이블 게임', en: 'MACHINE & TABLE', games: ['slot', 'roulette', 'sicbo', 'raccoonhunt'] },
 ];
 
 /** 마우스로도 줄을 잡아 끌어 넘길 수 있게 한다(터치는 브라우저 기본 스크롤). 끌었으면 카드 클릭을 막는다. */
