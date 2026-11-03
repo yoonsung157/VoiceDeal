@@ -93,7 +93,7 @@ public class AdminService {
         validatePage(page);
         if (userId != null && userId <= 0) throw ApiException.badRequest("INVALID_USER", "회원 번호를 확인해 주세요.");
         String gameType = game == null ? "" : game;
-        if (!List.of("", "BACCARAT", "BLACKJACK", "SEVEN_POKER", "SLOT", "ROULETTE", "SIC_BO", "VIDEO_POKER", "DRAGON_TIGER", "RACCOON_HUNT", "ULTIMATE_HOLDEM", "HOLDEM", "HILO").contains(gameType)) throw ApiException.badRequest("INVALID_GAME", "게임 종류를 확인해 주세요.");
+        if (!List.of("", "BACCARAT", "BLACKJACK", "SEVEN_POKER", "SLOT", "ROULETTE", "SIC_BO", "VIDEO_POKER", "DRAGON_TIGER", "RACCOON_HUNT", "ULTIMATE_HOLDEM", "HOLDEM", "HILO", "CRASH").contains(gameType)) throw ApiException.badRequest("INVALID_GAME", "게임 종류를 확인해 주세요.");
         LocalDate first = from == null ? LocalDate.of(2000,1,1) : from;
         LocalDate last = to == null ? LocalDate.now(SEOUL) : to;
         if (first.isAfter(last) || first.getYear() < 2000 || last.getYear() > 2100) throw ApiException.badRequest("INVALID_PERIOD", "조회 기간을 확인해 주세요.");
@@ -112,6 +112,7 @@ public class AdminService {
             FROM bets b JOIN session_players sp ON sp.id=b.session_player_id JOIN users u ON u.id=sp.user_id
             JOIN game_rounds r ON r.id=b.round_id JOIN game_sessions s ON s.id=r.session_id
             LEFT JOIN roulette_results rr ON rr.round_id=b.round_id
+            LEFT JOIN crash_bets cb ON cb.bet_id=b.id
             """;
         String stamp = chips ? "t.created_at" : "b.created_at";
         String where = " WHERE " + stamp + ">=:start AND " + stamp + "<:end"
@@ -128,7 +129,8 @@ public class AdminService {
             """ : """
             b.id, u.id AS user_id, u.login_id, b.round_id, s.game_type, b.target, b.stake_amount,
             b.payout_amount, b.status, b.outcome, b.created_at::text AS created_at, u.chip_balance AS current_balance,
-            (SELECT string_agg((x->>'spot') || ':' || (x->>'amount'), ',' ORDER BY n) FROM jsonb_array_elements(rr.bets) WITH ORDINALITY AS e(x, n)) AS roulette_spots
+            (SELECT string_agg((x->>'spot') || ':' || (x->>'amount'), ',' ORDER BY n) FROM jsonb_array_elements(rr.bets) WITH ORDINALITY AS e(x, n)) AS roulette_spots,
+            cb.cashout::text AS crash_cashout
             """;
         params.put("limit", PAGE_SIZE); params.put("offset", (long)page * PAGE_SIZE);
         String order = chips ? "t.id" : "b.id";
