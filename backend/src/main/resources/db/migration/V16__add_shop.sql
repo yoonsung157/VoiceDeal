@@ -13,7 +13,7 @@ INSERT INTO shop_items(id, kind, name, price, sort_order) VALUES
     ('BACK_ROYAL',      'CARD_BACK', '로열 레드',     3000,  3),
     ('BACK_STAR',       'CARD_BACK', '미드나잇 스타', 5000,  4),
     ('BACK_GOLD',       'CARD_BACK', '골드 클래식',   10000, 5),
-    ('DEALER_LAVENDER', 'DEALER',    '연보라 너구리', 0,     1),
+    ('DEALER_CLASSIC',  'DEALER',    '기본 너구리',   0,     1),
     ('DEALER_MINT',     'DEALER',    '민트 너구리',   5000,  2),
     ('DEALER_PINK',     'DEALER',    '핑크 너구리',   5000,  3),
     ('DEALER_GOLD',     'DEALER',    '골드 너구리',   10000, 4);
@@ -30,7 +30,7 @@ CREATE TABLE user_items (
 -- 착용한 상품. 종류가 맞는지와 가졌는지는 서비스에서 검사한다.
 ALTER TABLE users
     ADD COLUMN card_back VARCHAR(30) NOT NULL DEFAULT 'BACK_RACCOON' REFERENCES shop_items (id),
-    ADD COLUMN dealer    VARCHAR(30) NOT NULL DEFAULT 'DEALER_LAVENDER' REFERENCES shop_items (id);
+    ADD COLUMN dealer    VARCHAR(30) NOT NULL DEFAULT 'DEALER_CLASSIC' REFERENCES shop_items (id);
 
 ALTER TABLE chip_transactions
     DROP CONSTRAINT chip_transactions_type,

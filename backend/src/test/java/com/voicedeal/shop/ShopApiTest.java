@@ -24,10 +24,10 @@ class ShopApiTest extends PostgresIntegrationTest {
         newClient().get("/api/shop").andExpect(status().isUnauthorized());
         var user = actor();
         user.client.get("/api/shop").andExpect(status().isOk()).andExpect(jsonPath("$.cardBack").value("BACK_RACCOON"))
-            .andExpect(jsonPath("$.dealer").value("DEALER_LAVENDER")).andExpect(jsonPath("$.balance").value(10000))
+            .andExpect(jsonPath("$.dealer").value("DEALER_CLASSIC")).andExpect(jsonPath("$.balance").value(10000))
             .andExpect(jsonPath("$.items[?(@.id=='BACK_RACCOON')].owned").value(true))
             .andExpect(jsonPath("$.items[?(@.id=='BACK_NEON')].owned").value(false));
-        user.client.get("/api/me").andExpect(jsonPath("$.cardBack").value("BACK_RACCOON")).andExpect(jsonPath("$.dealer").value("DEALER_LAVENDER"));
+        user.client.get("/api/me").andExpect(jsonPath("$.cardBack").value("BACK_RACCOON")).andExpect(jsonPath("$.dealer").value("DEALER_CLASSIC"));
         user.client.post("/api/shop/BACK_RACCOON/buy", buy(UUID.randomUUID())).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_OWNED"));
     }
 
@@ -43,7 +43,7 @@ class ShopApiTest extends PostgresIntegrationTest {
 
         user.client.post("/api/shop/equip", equip("BACK_NEON")).andExpect(status().isOk()).andExpect(jsonPath("$.cardBack").value("BACK_NEON"));
         user.client.post("/api/shop/equip", equip("BACK_NEON")).andExpect(status().isOk());
-        user.client.get("/api/me").andExpect(jsonPath("$.cardBack").value("BACK_NEON")).andExpect(jsonPath("$.dealer").value("DEALER_LAVENDER"));
+        user.client.get("/api/me").andExpect(jsonPath("$.cardBack").value("BACK_NEON")).andExpect(jsonPath("$.dealer").value("DEALER_CLASSIC"));
         user.client.post("/api/shop/equip", equip("BACK_RACCOON")).andExpect(status().isOk()).andExpect(jsonPath("$.cardBack").value("BACK_RACCOON"));
         user.client.post("/api/shop/equip", equip("NOPE")).andExpect(status().isNotFound());
         user.client.post("/api/shop/NOPE/buy", buy(UUID.randomUUID())).andExpect(status().isNotFound());
