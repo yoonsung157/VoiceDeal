@@ -50,6 +50,7 @@ public abstract class PostgresIntegrationTest {
 		// The seven poker timer polls the DB every second; off here like the dev-profile tests (application-dev.properties).
 		registry.add("voicedeal.seven-poker.scheduler", () -> "false");
 		registry.add("voicedeal.holdem.scheduler", () -> "false");
+		registry.add("voicedeal.hilo.scheduler", () -> "false");
 	}
 
 	protected ApiClient newClient() {

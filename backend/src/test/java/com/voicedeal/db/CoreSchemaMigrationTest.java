@@ -34,7 +34,7 @@ class CoreSchemaMigrationTest {
 	private final String password = System.getenv("TEST_DB_PASSWORD");
 	private final String schema = "vd_test_" + UUID.randomUUID().toString().replace("-", "");
 	private Connection connection;
-	private static final int LATEST_VERSION = 22;
+	private static final int LATEST_VERSION = 23;
 
 	private Flyway flyway() {
 		return Flyway.configure().dataSource(url, user, password).schemas(schema).createSchemas(true).load();
@@ -510,6 +510,26 @@ class CoreSchemaMigrationTest {
 				+ otherId + ", 95)");
 		assertRejected("INSERT INTO holdem_pot_winners (round_id, pot_no, session_player_id, share) VALUES (" + roundId
 				+ ", 1, " + otherId + ", 1)", "holdem_pot_winners_pkey");
+	}
+
+	@Test
+	void hiLoPotsRecordHighAndLowShares() throws SQLException {
+		long userId = insertUser(10_000);
+		long sessionId = queryId("INSERT INTO game_sessions (game_type, status) VALUES ('HILO', 'OPEN') RETURNING id");
+		long playerId = insertPlayer(sessionId, userId, 1);
+		long roundId = insertRound(sessionId);
+		insertBet(roundId, playerId, "HILO", 100);
+		assertRejected(() -> insertBet(insertRound2(sessionId), playerId, "HILO", 50), "bets_stake_amount");
+
+		String round = "INSERT INTO hilo_rounds (round_id, phase, state, deadline_at) VALUES (" + roundId + ", ";
+		assertRejected(round + "'SHOWDOWN', '{}', now())", "hilo_rounds_phase");
+		execute(round + "'DECLARE', '{}', now())");
+		execute("INSERT INTO hilo_pots (round_id, pot_no, amount, fee) VALUES (" + roundId + ", 1, 200, 10)");
+		String winner = "INSERT INTO hilo_pot_winners (round_id, pot_no, session_player_id, side, share) VALUES (" + roundId
+				+ ", 1, " + playerId + ", ";
+		execute(winner + "'HIGH', 95)");
+		execute(winner + "'LOW', 95)");
+		assertRejected(winner + "'SWING', 1)", "hilo_pot_winners_side");
 	}
 
 	// Fixtures

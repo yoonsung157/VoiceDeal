@@ -588,7 +588,7 @@ public class HoldemService {
 	/** 포커 방(세븐 포커·홀덤)에는 한 곳에만 앉고, 다른 게임이 진행 중이면 앉을 수 없다. */
 	private void requireCanSit(long userId, long balance) {
 		if (sessions.seatedAtPokerTable(userId)) {
-			throw ApiException.conflict("ALREADY_SEATED", "이미 포커 방(세븐 포커·홀덤)에 앉아 있습니다.");
+			throw ApiException.conflict("ALREADY_SEATED", "이미 포커 방(세븐 포커·홀덤·하이로우)에 앉아 있습니다.");
 		}
 		if (sessions.hasUnsettledBet(userId)) {
 			throw ApiException.conflict("GAME_IN_PROGRESS", "진행 중인 다른 게임을 먼저 끝내 주세요.");
