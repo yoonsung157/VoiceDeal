@@ -5,6 +5,7 @@
 -- 같은 날 캐릭터(V24): 누더기 너구리 기본, 후드 너구리 80,000, 왕 너구리 200,000.
 -- 같은 날 원숭이 캐릭터(V30): "너구리랑 같은데 누더기 원숭이 5만" → 누더기 원숭이 50,000, 모자 원숭이 80,000, 왕 원숭이 200,000.
 -- 같은 날 딜러 원숭이(V33): "가격은 8만원" → 80,000. V35에서 딜러 캐릭터 '원숭이'(DEALER_MONKEY)로 옮겼다.
+-- 같은 날 닉네임 테두리(V39): 은빛 20,000, 금빛 30,000, 네온 50,000, 무지개 100,000(사용자가 정하지 않아 임시로 정함).
 -- 상점 표(V16) 전 버전까지만 올리는 시험(target)에서도 반복 마이그레이션은 돌므로, 표가 없으면 건너뛴다.
 DO $$
 BEGIN
@@ -27,6 +28,11 @@ BEGIN
             WHEN 'AVATAR_MONKEY_BEGGAR' THEN 50000
             WHEN 'AVATAR_MONKEY_HOODIE' THEN 80000
             WHEN 'AVATAR_MONKEY_KING'   THEN 200000
+            WHEN 'FRAME_NONE'    THEN 0
+            WHEN 'FRAME_SILVER'  THEN 20000
+            WHEN 'FRAME_GOLD'    THEN 30000
+            WHEN 'FRAME_NEON'    THEN 50000
+            WHEN 'FRAME_RAINBOW' THEN 100000
             ELSE price END;
     END IF;
 END $$;

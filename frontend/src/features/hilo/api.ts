@@ -11,8 +11,8 @@ export const ACTIONS: Action[] = ['CHECK', 'BBING', 'CALL', 'DDADANG', 'QUARTER'
 export interface RoomSummary { id: number; name: string; players: number; inHand: boolean }
 /** myRoomId는 지금 앉아 있는 방(없으면 null). */
 export interface RoomList { myRoomId: number | null; rooms: RoomSummary[] }
-/** avatar는 그 회원이 착용한 상점 캐릭터 ID(옛 서버 응답에는 없음). */
-export interface Seat { seatNo: number; userId: number; nickname: string; host: boolean; away: boolean; leaving: boolean; avatar?: string }
+/** avatar·nameFrame은 그 회원이 착용한 상점 캐릭터·닉네임 테두리 ID(옛 서버 응답에는 없음). */
+export interface Seat { seatNo: number; userId: number; nickname: string; host: boolean; away: boolean; leaving: boolean; avatar?: string; nameFrame?: string }
 /** downCards는 보는 사람에게 보이는 숨은 카드만 온다(본인, 끝까지 간 판의 남은 사람). payout은 정산 뒤에만 있다. */
 export interface Player {
   seatNo: number; userId: number; stack: number; streetBet: number; contributed: number; folded: boolean;
@@ -47,7 +47,7 @@ export const isRoomList = (v: unknown): v is RoomList => isObject(v) && isNullab
   && Array.isArray(v.rooms) && v.rooms.every(isSummary);
 
 const isSeat = (v: unknown): v is Seat => isObject(v) && isNumber(v.seatNo) && isNumber(v.userId)
-  && isString(v.nickname) && isBool(v.host) && isBool(v.away) && isBool(v.leaving) && (v.avatar === undefined || isString(v.avatar));
+  && isString(v.nickname) && isBool(v.host) && isBool(v.away) && isBool(v.leaving) && (v.avatar === undefined || isString(v.avatar)) && (v.nameFrame === undefined || isString(v.nameFrame));
 
 const isPlayer = (v: unknown): v is Player => isObject(v) && isNumber(v.seatNo) && isNumber(v.userId)
   && isNumber(v.stack) && isNumber(v.streetBet) && isNumber(v.contributed) && isBool(v.folded)

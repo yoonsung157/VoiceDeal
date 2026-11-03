@@ -5,7 +5,7 @@ export type CrashPhase = 'IDLE' | 'BETTING' | 'RUNNING' | 'SHOWING';
 export type BetOutcome = 'WIN' | 'LOSE' | 'PUSH';
 /** 내 베팅. cashout·payout·outcome은 멈췄거나 정산된 뒤에만 있다. */
 export interface MyBet { stake: number; cashout: number | null; outcome: BetOutcome | null; payout: number | null }
-export interface PlayerBet { nickname: string; stake: number; cashout: number | null; outcome: BetOutcome | null; me: boolean }
+export interface PlayerBet { nickname: string; nameFrame?: string; stake: number; cashout: number | null; outcome: BetOutcome | null; me: boolean }
 /**
  * 테이블 상태. 배수는 startedAt·serverNow·growth로 직접 그린다(배수 = e^(growth·지난 초)).
  * crashPoint는 터진 뒤에만 온다. history는 최근 터진 배수(새것부터)다.
@@ -24,7 +24,8 @@ const isOptionalNumber = (v: unknown) => v === null || v === undefined || isNumb
 const isOutcome = (v: unknown) => v === null || v === undefined || v === 'WIN' || v === 'LOSE' || v === 'PUSH';
 const isMyBet = (v: unknown): v is MyBet => isObject(v) && isNumber(v.stake) && isOptionalNumber(v.cashout) && isOutcome(v.outcome) && isOptionalNumber(v.payout);
 const isPlayer = (v: unknown): v is PlayerBet => isObject(v) && typeof v.nickname === 'string' && isNumber(v.stake)
-  && isOptionalNumber(v.cashout) && isOutcome(v.outcome) && typeof v.me === 'boolean';
+  && isOptionalNumber(v.cashout) && isOutcome(v.outcome) && typeof v.me === 'boolean'
+  && (v.nameFrame === undefined || typeof v.nameFrame === 'string');
 
 export function isCrashView(v: unknown): v is CrashView {
   return isObject(v) && PHASES.includes(v.phase as string)

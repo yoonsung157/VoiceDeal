@@ -1,12 +1,12 @@
 import { call, isNumber, isObject, json } from '../../shared/api/client';
 
-/** cardBack·dealer는 상점에서 착용한 상품 ID다. */
-export interface Me { id: number; loginId: string; nickname: string; balance: number; role?: 'USER' | 'ADMIN'; cardBack?: string; dealer?: string }
+/** cardBack·dealer·nameFrame은 상점에서 착용한 상품 ID다. */
+export interface Me { id: number; loginId: string; nickname: string; balance: number; role?: 'USER' | 'ADMIN'; cardBack?: string; dealer?: string; nameFrame?: string }
 
 const optionalText = (v: unknown) => v === undefined || typeof v === 'string';
 export const isMe = (b: unknown): b is Me => isObject(b) && isNumber(b.id) && typeof b.loginId === 'string'
   && typeof b.nickname === 'string' && isNumber(b.balance) && (b.role === undefined || b.role === 'USER' || b.role === 'ADMIN')
-  && optionalText(b.cardBack) && optionalText(b.dealer);
+  && optionalText(b.cardBack) && optionalText(b.dealer) && optionalText(b.nameFrame);
 // 204 응답은 본문이 없다.
 const noBody = (b: unknown): b is undefined => b === undefined;
 

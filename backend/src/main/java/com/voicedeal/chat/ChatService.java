@@ -35,7 +35,7 @@ public class ChatService {
 	// 줄바꿈·탭 등 제어 문자는 공백으로, 연속 공백은 하나로 줄인다.
 	private static final Pattern CONTROL = Pattern.compile("[\\p{Cc}\\p{Cf}\\u2028\\u2029]+");
 
-	public record Message(long id, String nickname, String body, OffsetDateTime createdAt, boolean mine, boolean admin) {
+	public record Message(long id, String nickname, String body, OffsetDateTime createdAt, boolean mine, boolean admin, String nameFrame) {
 	}
 
 	public record Page(String channel, List<Message> messages, boolean canModerate) {
@@ -88,7 +88,7 @@ public class ChatService {
 		String channel = requireChannel(rawChannel);
 		List<Message> messages = jdbc.sql("""
 				SELECT * FROM (
-				  SELECT m.id, u.nickname, m.body, m.created_at, m.user_id = :userId AS mine, u.role = 'ADMIN' AS admin
+				  SELECT m.id, u.nickname, m.body, m.created_at, m.user_id = :userId AS mine, u.role = 'ADMIN' AS admin, u.name_frame
 				  FROM chat_messages m JOIN users u ON u.id = m.user_id
 				  WHERE m.channel = :channel AND m.deleted_at IS NULL AND m.id > :after
 				    AND m.created_at > now() - CAST(:keep AS interval)
@@ -101,7 +101,7 @@ public class ChatService {
 				.param("limit", RECENT)
 				.param("keep", KEEP)
 				.query((rs, n) -> new Message(rs.getLong("id"), rs.getString("nickname"), rs.getString("body"),
-						rs.getObject("created_at", OffsetDateTime.class), rs.getBoolean("mine"), rs.getBoolean("admin")))
+						rs.getObject("created_at", OffsetDateTime.class), rs.getBoolean("mine"), rs.getBoolean("admin"), rs.getString("name_frame")))
 				.list();
 		return new Page(channel, messages, admins.isAdmin(userId));
 	}
@@ -129,13 +129,13 @@ public class ChatService {
 		Message message = jdbc.sql("""
 				WITH m AS (INSERT INTO chat_messages (channel, user_id, body) VALUES (:channel, :userId, :body)
 				           RETURNING id, user_id, body, created_at)
-				SELECT m.id, u.nickname, m.body, m.created_at, u.role = 'ADMIN' AS admin FROM m JOIN users u ON u.id = m.user_id
+				SELECT m.id, u.nickname, m.body, m.created_at, u.role = 'ADMIN' AS admin, u.name_frame FROM m JOIN users u ON u.id = m.user_id
 				""")
 				.param("channel", channel)
 				.param("userId", userId)
 				.param("body", body)
 				.query((rs, n) -> new Message(rs.getLong("id"), rs.getString("nickname"), rs.getString("body"),
-						rs.getObject("created_at", OffsetDateTime.class), true, rs.getBoolean("admin")))
+						rs.getObject("created_at", OffsetDateTime.class), true, rs.getBoolean("admin"), rs.getString("name_frame")))
 				.single();
 		notifier.changed(channel);
 		return message;

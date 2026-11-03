@@ -12,6 +12,7 @@ import { GameChat } from '../features/chat/GameChat';
 import { chatChannel } from '../features/chat/api';
 import { GAMES } from '../features/lobby/games';
 import { ROUTE_HREF, useHash, useRoute } from './routes';
+import { NameTag } from '../shared/ui/NameTag';
 
 // 로비 말고 다른 화면은 들어갈 때 내려받는다. 첫 접속에 열세 게임과 관리자 화면을 한꺼번에 받지 않게 한다.
 const AdminPage = lazy(() => import('../pages/AdminPage').then((m) => ({ default: m.AdminPage })));
@@ -72,7 +73,7 @@ export function App() {
         <p role="status" className="status" title={status}><span className={`dot${status === '서버 연결됨' ? ' ok' : ''}`} aria-hidden="true" /><span className="status-text">{status}</span></p>
         {me?.role === 'ADMIN' && <a className="topbar-link" href={ROUTE_HREF.admin}>관리자</a>}
         {me && <a className="topbar-link" href={ROUTE_HREF.shop}>상점</a>}
-        {me && <a className="topbar-link who" href={ROUTE_HREF.my} title="마이페이지">{me.nickname}</a>}
+        {me && <a className="topbar-link who" href={ROUTE_HREF.my} title="마이페이지"><NameTag name={me.nickname} frame={me.nameFrame} /></a>}
         {me && <InboxButton userId={me.id} />}
         {me && <WalletBadge userId={me.id} />}
       </div>

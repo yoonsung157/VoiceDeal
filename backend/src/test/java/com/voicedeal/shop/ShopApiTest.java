@@ -76,6 +76,28 @@ class ShopApiTest extends PostgresIntegrationTest {
             .andExpect(jsonPath("$.seats[0].avatar").value("AVATAR_HOODIE"));
     }
 
+    @Test void nameFrameIsBoughtEquippedAndShownToOthers() throws Exception {
+        var user = actor();
+        user.client.get("/api/shop").andExpect(jsonPath("$.nameFrame").value("FRAME_NONE"))
+            .andExpect(jsonPath("$.items[?(@.id=='FRAME_NONE')].owned").value(true))
+            .andExpect(jsonPath("$.items[?(@.id=='FRAME_SILVER')].price").value(20000))
+            .andExpect(jsonPath("$.items[?(@.id=='FRAME_GOLD')].price").value(30000))
+            .andExpect(jsonPath("$.items[?(@.id=='FRAME_NEON')].price").value(50000))
+            .andExpect(jsonPath("$.items[?(@.id=='FRAME_RAINBOW')].price").value(100000));
+        jdbc.sql("UPDATE users SET chip_balance=60000 WHERE id=:id").param("id",user.id).update();
+        user.client.post("/api/shop/FRAME_NEON/buy", buy(UUID.randomUUID())).andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(10000));
+        user.client.post("/api/shop/equip", equip("FRAME_GOLD")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_OWNED"));
+        user.client.post("/api/shop/equip", equip("FRAME_NEON")).andExpect(status().isOk()).andExpect(jsonPath("$.nameFrame").value("FRAME_NEON"))
+            .andExpect(jsonPath("$.avatar").value("AVATAR_BEGGAR"));
+
+        user.client.get("/api/me").andExpect(jsonPath("$.nameFrame").value("FRAME_NEON"));
+        user.client.post("/api/chat", "{\"channel\":\"baccarat\",\"body\":\"테두리\"}").andExpect(status().isOk())
+            .andExpect(jsonPath("$.nameFrame").value("FRAME_NEON"));
+        actor().client.get("/api/chat?channel=baccarat").andExpect(jsonPath("$.messages[-1].nameFrame").value("FRAME_NEON"));
+        user.client.post("/api/seven-poker/rooms", "{\"requestId\":\""+UUID.randomUUID()+"\",\"name\":\"테두리 시험방\"}").andExpect(status().isOk())
+            .andExpect(jsonPath("$.seats[0].nameFrame").value("FRAME_NEON"));
+    }
+
     @Test void insufficientBalanceAndOpenPokerSeatAreRejected() throws Exception {
         var poor = actor();
         jdbc.sql("UPDATE users SET chip_balance=9000 WHERE id=:id").param("id",poor.id).update();

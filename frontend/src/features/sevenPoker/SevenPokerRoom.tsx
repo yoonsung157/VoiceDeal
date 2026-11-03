@@ -12,6 +12,7 @@ import { LOBBY_HREF, useSevenPokerRoom } from './useSevenPoker';
 import type { RoomPhase } from './useSevenPoker';
 import { SevenPokerHelp } from './SevenPokerHelp';
 import { SeatAvatar } from '../../shared/ui/SeatAvatar';
+import { NameTag } from '../../shared/ui/NameTag';
 
 const STATUS: Partial<Record<RoomPhase, string>> = {
   loading: '방 정보를 불러오는 중', sending: '처리 중', retrying: '응답이 늦어 같은 요청으로 다시 확인하는 중',
@@ -156,7 +157,7 @@ export function SevenPokerRoom({ roomId }: { roomId: number }) {
       {hand ? rotateToMe(hand.players, room.mySeatNo).map((player) => <PlayerSeat key={player.seatNo} room={room} player={player} hand={hand} />)
         : rotateToMe(room.seats, room.mySeatNo).map((seat) => <div key={seat.seatNo} className={`poker-seat${seat.seatNo === room.mySeatNo ? ' mine' : ''}`}>
           <SeatAvatar avatar={seat.avatar} />
-          <p className="hand-title">{seat.nickname}{seat.seatNo === room.mySeatNo && ' (나)'}{seat.host && <span className="seat-tag">방장</span>}</p>
+          <p className="hand-title"><NameTag name={seat.nickname} frame={seat.nameFrame} />{seat.seatNo === room.mySeatNo && ' (나)'}{seat.host && <span className="seat-tag">방장</span>}</p>
           <p className="muted">첫 판을 기다리는 중</p>
         </div>)}
     </div>

@@ -3,13 +3,14 @@ import { call, isNumber, isObject, json } from '../../shared/api/client';
 import { parseRoomId } from '../../app/routes';
 import type { Route } from '../../app/routes';
 
-export interface ChatMessage { id: number; nickname: string; body: string; createdAt: string; mine: boolean; admin: boolean }
+export interface ChatMessage { id: number; nickname: string; body: string; createdAt: string; mine: boolean; admin: boolean; nameFrame?: string }
 export interface ChatPage { channel: string; messages: ChatMessage[]; canModerate: boolean }
 
 export const MAX_LENGTH = 200;
 
 const isMessage = (v: unknown): v is ChatMessage => isObject(v) && isNumber(v.id) && typeof v.nickname === 'string'
-  && typeof v.body === 'string' && typeof v.createdAt === 'string' && typeof v.mine === 'boolean' && typeof v.admin === 'boolean';
+  && typeof v.body === 'string' && typeof v.createdAt === 'string' && typeof v.mine === 'boolean' && typeof v.admin === 'boolean'
+  && (v.nameFrame === undefined || typeof v.nameFrame === 'string');
 export const isChatPage = (v: unknown): v is ChatPage => isObject(v) && typeof v.channel === 'string'
   && Array.isArray(v.messages) && v.messages.every(isMessage) && typeof v.canModerate === 'boolean';
 

@@ -3,6 +3,7 @@ import { ApiError } from '../../shared/api/client';
 import { watchChanges } from '../sevenPoker/socket';
 import { charCount, chatSocketUrl, chatTime, deleteChat, getChat, isChatChange, MAX_LENGTH, sendChat } from './api';
 import type { ChatMessage } from './api';
+import { NameTag } from '../../shared/ui/NameTag';
 
 /**
  * 게임 화면 채팅(2026-11-03 사용자 결정). 왼쪽 가운데에 붙은 반투명 말풍선 아이콘을 누르면 채팅창이 화면 절반만큼 열린다
@@ -98,7 +99,7 @@ export function GameChat({ channel, title }: { channel: string; title: string })
       <ol className="chat-list" ref={list} aria-live="polite">
         {messages.length === 0 && <li className="chat-empty">아직 채팅이 없어요. 먼저 인사해 보세요!</li>}
         {messages.map((m) => <li key={m.id} className={`chat-message${m.mine ? ' mine' : ''}`}>
-          <span className="chat-meta"><b className={m.admin ? 'chat-admin' : undefined}>{m.nickname}{m.admin ? ' (관리자)' : ''}</b> <time dateTime={m.createdAt}>{chatTime(m.createdAt)}</time>
+          <span className="chat-meta"><b className={m.admin ? 'chat-admin' : undefined}><NameTag name={m.nickname} frame={m.nameFrame} />{m.admin ? ' (관리자)' : ''}</b> <time dateTime={m.createdAt}>{chatTime(m.createdAt)}</time>
             {canModerate && <button type="button" className="chat-delete" onClick={() => void remove(m.id)} aria-label={`${m.nickname}의 메시지 지우기`}>지우기</button>}</span>
           <span className="chat-body">{m.body}</span>
         </li>)}
