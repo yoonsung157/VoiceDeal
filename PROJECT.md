@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-04 KST · `C:/Users/yoons/code/VoiceDeal` · 스퀴즈 조이기 흐름 수정 · `C:/Users/yoons/vd-worktrees/squeeze-flow` · `codex/squeeze-flow` · `frontend/src/features/squeeze`, styles.css, 마이그레이션 없음
 
 ## 사용자 지시 작업 — 최우선
 
@@ -41,7 +41,7 @@
 
 ### 대기·진행 중
 
-- 없음
+- 2026-11-04 "일단 내가 쫄 카드가 반짝거리는거 없애고 카드 위쪽을 보는데 왜 위로 드래그해 아래로 드래그 해야지 그리고 세로 보고나서 카드 가린다음에 자동으로 가로로 돌려 그다음 다시 볼 수 있게 하고 그리고 가로로는 끝까지 다 오픈할 수 있게 하고 끝내" — 진행 중(`codex/squeeze-flow`)
 
 ## 다음에 할 일 — 항상 3개 유지
 
