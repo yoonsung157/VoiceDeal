@@ -29,6 +29,7 @@
 ### 목록
 
 - 2026-11-03 · `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal` PC · 아홉 번째 게임 너구리 찾기(**V18 예약**) · `C:/Users/yoons/vd-worktrees/raccoon-hunt` · `codex/raccoon-hunt` · 새 `backend/.../raccoonhunt/`, `V18__add_raccoon_hunt.sql`, 새 `frontend/src/features/raccoonHunt/`, `routes.ts`·`App.tsx`·`HomePage.tsx`·`AdminPage.tsx`·`AdminService.java`, `styles.css` 너구리 찾기 절
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 펭귄 딜러 그림을 황제펭귄 새끼 모습으로 다시 그리기(마이그레이션 없음) · `C:/Users/yoons/vd-worktrees/penguin-chick` · `codex/penguin-chick` · `frontend/src/shared/assets/penguin-dealer.svg`
 
 ## 사용자 지시 작업 — 최우선
 
@@ -42,6 +43,7 @@
 ### 대기·진행 중
 
 - 2026-11-03 너구리 찾기 게임 — 진행 중(`codex/raccoon-hunt`). 동굴 3개가 땅굴로 이어져 있고, 너구리가 동굴에 들어간 뒤 무작위 한 동굴에서 나오며 어디서 나올지 맞힌다. 사용자 결정: 맞히면 원금 포함 2.9배(환수율 96.7%), 한 판에 한 동굴만, 땅굴 속 이동을 보여 주는 연출(약 3초).
+- 2026-11-03 펭귄 딜러를 사용자가 보여 준 사진(황제펭귄 새끼: 회색 솜털 몸통, 검은 머리에 흰 얼굴 무늬, 감은 눈)처럼 다시 그리기 — 진행 중(`codex/penguin-chick`).
 
 ## 다음에 할 일 — 항상 3개 유지
 
