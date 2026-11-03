@@ -125,7 +125,7 @@ cd backend
 | `POST /api/ultimate-holdem/rounds` `{requestId, ante, trips, expectedRoundNo}` | 얼티밋 홀덤 카드 받기. 앤티·블라인드(= 앤티)·트립스 차감 후 내 카드 2장 |
 | `POST /api/ultimate-holdem/rounds/{roundId}/actions` `{requestId, action, expectedVersion}` | `PLAY_4X`·`PLAY_3X`(프리플롭), `PLAY_2X`(플롭), `PLAY_1X`·`FOLD`(리버), `CHECK`. 체크는 다음 카드를 열고, 플레이·폴드는 바로 정산(딜러 카드, 족보, 자리별 결과) |
 | `GET /api/raccoon-hunt/state` | 잔액과 마지막 판 번호 |
-| `POST /api/raccoon-hunt/rounds` `{requestId, cave, stake, expectedRoundNo}` | 너구리 찾기 한 판. 차감·동굴 결과·지급을 한 번에 처리(들어간 동굴·나온 동굴 1~3, WIN·LOSE, 맞히면 원금 포함 2.9배). `cave`는 1~3, `stake`는 100~10,000칩 100 단위 |
+| `POST /api/raccoon-hunt/rounds` `{requestId, cave, stake, expectedRoundNo}` | 너구리 찾기 한 판. 차감·동굴 결과·지급을 한 번에 처리(들어간 동굴·나온 동굴 1~3, WIN·LOSE, 맞히면 원금 포함 2.9배). `cave`는 1~3, `stake`는 100칩 이상 100 단위(최대 없음, 잔액까지) |
 | `GET /api/video-poker/state` | 잔액, 마지막 판 번호, 최근 판(카드를 받고 아직 안 바꾼 판이면 이어서 할 5장) |
 | `POST /api/video-poker/rounds` `{requestId, stake, expectedRoundNo}` | 비디오 포커 카드 받기. 판돈 차감 후 5장과 지금 족보를 돌려준다(남은 덱은 서버에만) |
 | `POST /api/video-poker/rounds/{roundId}/draw` `{requestId, held:[0~4], expectedVersion}` | 남길 자리 외의 카드를 바꾸고 Jacks or Better 8/5 배당으로 바로 정산(최종 5장, 족보, 배수, 결과, 지급액) |
