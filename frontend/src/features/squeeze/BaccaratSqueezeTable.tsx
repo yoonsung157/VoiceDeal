@@ -45,7 +45,7 @@ function Hand({ side, cards, revealed, squeezing, winner, finished }: {
           const face = cardFace(card);
           return <div key={i} className={`card face${face.red ? ' red' : ''}`} aria-label={face.label}><span>{face.rank}</span><span>{face.suit}</span></div>;
         }
-        return <div key={i} className={`card back${squeezing === key ? ' sq-waiting' : ''}${finished && !card ? ' unused' : ''}`}
+        return <div key={i} className={`card back${finished && !card ? ' unused' : ''}`}
           aria-label={squeezing === key ? '조일 카드' : undefined} aria-hidden={squeezing === key ? undefined : true} />;
       })}
     </div>
@@ -60,8 +60,8 @@ function BaccaratSqueezeHelp() {
     <ul>
       <li>내가 건 쪽의 마지막 카드 한 장만 직접 조여요. 나머지 카드는 딜러가 차례로 뒤집어요.</li>
       <li>타이에 걸었으면 그 판에서 마지막으로 나온 카드를 조여요.</li>
-      <li>① 세로로 살짝 올려 윗줄 무늬 수 → ② 가로로 봐서 한쪽 줄 무늬 수 → ③ 더 올려 가운데 무늬 수 → ④ 열기.</li>
-      <li>카드를 위(②는 옆)로 끌어도 되고, 단계 버튼을 눌러도 돼요. "바로 열기"는 언제든 남은 단계를 건너뛰어요.</li>
+      <li>① 세로: 카드를 아래로 끌어 윗줄 무늬 수를 살짝 봐요. 놓으면 다시 가리고 카드가 옆으로 돌아가요. ② 가로: 아래로 끌수록 한쪽 줄 → 가운데 → 전체가 열리고, 끝까지 끌면 뒤집혀요.</li>
+      <li>끌지 않고 "세로로 살짝 보기"·"더 열기" 버튼을 눌러도 돼요. "바로 열기"는 언제든 남은 과정을 건너뛰어요.</li>
       <li>결과와 칩 정산은 딜할 때 이미 서버에 저장돼요. 조이는 동안 나가도 칩은 그대로 정산돼 있어요.</li>
     </ul>
     <h3>배당과 베팅</h3>

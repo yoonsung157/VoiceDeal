@@ -171,11 +171,10 @@ export function useSqueeze<Q extends Base, R extends Played>(config: SqueezeConf
   };
   const retry = () => { if (pending.current && phase === 'uncertain') void run(pending.current); };
 
-  /** 조이기 한 단계. 마지막 단계면 카드를 뒤집고 결과를 보여 준다. */
+  /** 조이기 한 단계: 세로로 본 뒤 옆으로 돌리고, 옆으로 돌린 뒤에는 카드를 뒤집고 결과를 보여 준다. */
   const advance = () => {
     if (phase !== 'squeezing' || !result) return;
-    const next = (stage + 1) as SqueezeStage;
-    if (next >= OPEN) finish(result); else setStage(next);
+    if (stage === 0) setStage(1); else finish(result);
   };
   /** 남은 단계를 건너뛰고 바로 연다. */
   const openNow = () => { if (phase === 'squeezing' && result) finish(result); };

@@ -1,67 +1,90 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { Card } from '../../shared/api/client';
 import { cardFace } from '../../shared/cards';
-import { isPicture, OPEN, pipLayout, STAGE_ACTION, STAGE_AREA, STAGE_HINT, visiblePips } from './pips';
-import type { SqueezeStage } from './pips';
+import { isPicture, OPEN, pipLayout, pipsIn, sideArea, topArea } from './pips';
+import type { Area, SqueezeStage } from './pips';
 
-/** 끌어서 다음 단계로 넘기는 거리(px). 절반 넘게 끌고 놓으면 넘어간다. */
-const DRAG_PX = 90;
-
-/** 다음 단계 영역을 progress(0~1)만큼만 연 모양. 1·3단계는 위에서 아래로, 2단계는 왼쪽에서 오른쪽으로 넓어진다. */
-function partial(next: SqueezeStage, progress: number) {
-  const area = STAGE_AREA[next];
-  if (next === 2) return { ...area, w: area.w * progress };
-  if (next === OPEN) return { ...area, h: area.h * progress };
-  return { ...area, h: area.h * progress };
-}
+/** 끝까지 끄는 거리(px). 세로로 볼 때는 절반 넘게 끌고 놓으면 본 것으로 친다. */
+const DRAG_PX = 120;
+/** 버튼으로 세로로 볼 때 다시 가리기까지 보여 주는 시간. */
+const PEEK_MS = 1_200;
+/** 가로 단계 버튼 한 번에 여는 만큼. 세 번이면 끝까지 열린다. */
+const STEP = 0.34;
 
 /**
- * 직접 조이는 카드(2026-11-04 사용자 결정). 카드 뒷면 위에 앞면을 단계마다 보이는 영역만큼 겹쳐 그린다.
- * 2단계(가로로 보기)에서는 카드를 옆으로 돌려 왼쪽 세로줄이 위로 오게 한다. 모서리 숫자는 다 열어야 보인다.
- * 카드를 끌거나 단계 버튼을 눌러 넘기고, "바로 열기"는 어느 단계에서든 남은 단계를 건너뛴다.
+ * 직접 조이는 카드(2026-11-04 사용자 결정, 같은 날 흐름 수정). 카드 뒷면 위에 앞면을 보이는 영역만큼 겹쳐 그린다.
+ * 세로: 아래로 끌어 윗줄을 살짝 보고, 놓으면 다시 가린 뒤 자동으로 옆으로 돌린다(onAdvance).
+ * 가로: 아래로 끌수록 왼쪽 세로줄 → 가운데 → 전체가 열리고, 끝까지 열면 뒤집힌다(onOpenNow). 연 만큼은 놓아도 남는다.
+ * "바로 열기"는 어느 때든 남은 과정을 건너뛴다. 모서리 숫자는 다 열어야 보인다.
  */
 export function SqueezeCard({ card, stage, onAdvance, onOpenNow, label }: {
   card: Card; stage: SqueezeStage; onAdvance: () => void; onOpenNow: () => void; label: string;
 }) {
   const clipId = useId();
   const face = cardFace(card);
-  const [progress, setProgress] = useState(0);
-  const drag = useRef<{ x: number; y: number } | null>(null);
-  const next = Math.min(stage + 1, OPEN) as SqueezeStage;
   const open = stage === OPEN;
-  // 2단계는 카드가 옆으로 돌아가 있으므로 끄는 방향도 옆이다.
-  const sideways = next === 2;
+  const sideways = stage === 1;
+  // drag: 지금 끄는 만큼(0~1). opened: 가로에서 지금까지 연 만큼. peeking: 버튼으로 세로로 보는 중.
+  const [drag, setDrag] = useState(0);
+  const [opened, setOpened] = useState(0);
+  const [peeking, setPeeking] = useState(false);
+  const start = useRef<number | null>(null);
+  const dragged = useRef(0);
+  const timer = useRef<number | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  useEffect(() => { setDrag(0); setOpened(0); setPeeking(false); }, [card, stage]);
+
+  /** 세로로 본 뒤 다시 가리고 옆으로 돌린다. */
+  const coverAndTurn = () => { setPeeking(false); setDrag(0); onAdvance(); };
+  const peek = () => {
+    if (peeking) return;
+    setPeeking(true);
+    timer.current = window.setTimeout(coverAndTurn, PEEK_MS);
+  };
+  const openMore = (amount: number) => {
+    if (amount >= 1) { onOpenNow(); return; }
+    setOpened(amount);
+  };
 
   const down = (event: PointerEvent<HTMLDivElement>) => {
-    if (open) return;
-    drag.current = { x: event.clientX, y: event.clientY };
+    if (open || peeking) return;
+    start.current = event.clientY;
     event.currentTarget.setPointerCapture(event.pointerId);
   };
   const move = (event: PointerEvent<HTMLDivElement>) => {
-    if (!drag.current) return;
-    const distance = sideways ? Math.abs(event.clientX - drag.current.x) : drag.current.y - event.clientY;
-    setProgress(Math.max(0, Math.min(1, distance / DRAG_PX)));
+    if (start.current === null) return;
+    // 카드 윗부분을 보려면 아래로 끈다(옆으로 돌린 뒤에도 같다). 놓을 때는 마지막 값을 ref로 읽는다(같은 렌더에 놓아도 맞게).
+    dragged.current = Math.max(0, Math.min(1, (event.clientY - start.current) / DRAG_PX));
+    setDrag(dragged.current);
   };
   const up = () => {
-    if (!drag.current) return;
-    drag.current = null;
-    if (progress >= 0.5) onAdvance();
-    setProgress(0);
+    if (start.current === null) return;
+    start.current = null;
+    const amount = dragged.current;
+    dragged.current = 0;
+    if (sideways) { openMore(Math.max(opened, amount >= 0.95 ? 1 : amount)); setDrag(0); return; }
+    if (amount >= 0.5) coverAndTurn(); else setDrag(0);
   };
 
-  const areas = ([1, 2, 3, OPEN] as SqueezeStage[]).filter((s) => s <= stage).map((s) => STAGE_AREA[s]);
-  if (!open && progress > 0) areas.push(partial(next, progress));
+  let area: Area | null = null;
+  if (open) area = { x: 0, y: 0, w: 100, h: 140 };
+  else if (sideways) area = sideArea(Math.max(opened, drag));
+  else if (peeking || drag > 0) area = topArea(peeking ? 1 : drag);
   const pips = pipLayout(card.rank);
-  const counted = !open && stage > 0 && !isPicture(card.rank) ? visiblePips(card.rank, stage) : null;
+  const counted = !open && area && area.w > 0 && area.h > 0 && !isPicture(card.rank) ? pipsIn(card.rank, area) : null;
+  const hint = sideways
+    ? '옆으로 돌렸어요 · 아래로 끌수록 더 열리고 끝까지 끌면 뒤집혀요'
+    : peeking ? '윗줄 무늬를 보는 중 · 곧 가리고 옆으로 돌려요'
+    : '카드를 아래로 끌거나 "세로로 살짝 보기"를 눌러 윗줄 무늬를 봐요';
 
   return <div className="sq-area">
     <p className="sq-label">{label}</p>
-    <div className={`sq-card sq-stage-${stage}${stage === 2 ? ' sq-sideways' : ''}${face.red ? ' red' : ''}`}
-      role="img" aria-label={open ? face.label : `조이는 카드 · ${stage}단계`}
+    <div className={`sq-card${sideways ? ' sq-sideways' : ''}${open ? ' sq-open' : ''}${face.red ? ' red' : ''}`}
+      role="img" aria-label={open ? face.label : sideways ? '옆으로 돌린 조이는 카드' : '조이는 카드'}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       <svg viewBox="0 0 100 140" aria-hidden="true">
-        <defs><clipPath id={clipId}>{areas.map((a, i) => <rect key={i} x={a.x} y={a.y} width={a.w} height={a.h} />)}</clipPath></defs>
+        <defs><clipPath id={clipId}>{area && <rect x={area.x} y={area.y} width={area.w} height={area.h} />}</clipPath></defs>
         <g clipPath={`url(#${clipId})`}>
           <rect className="sq-face" x="1" y="1" width="98" height="138" rx="8" />
           {isPicture(card.rank)
@@ -75,9 +98,11 @@ export function SqueezeCard({ card, stage, onAdvance, onOpenNow, label }: {
       </svg>
     </div>
     {!open && <>
-      <p className="sq-hint" role="status">{STAGE_HINT[stage]}{counted !== null && ` · 보이는 무늬 ${counted}개`}</p>
+      <p className="sq-hint" role="status">{hint}{counted !== null && ` · 보이는 무늬 ${counted}개`}</p>
       <div className="sq-actions">
-        <button type="button" className="primary" onClick={onAdvance}>{STAGE_ACTION[stage as Exclude<SqueezeStage, 4>]}</button>
+        {sideways
+          ? <button type="button" className="primary" onClick={() => openMore(opened + STEP)}>{opened + STEP >= 1 ? '끝까지 열기' : '더 열기'}</button>
+          : <button type="button" className="primary" disabled={peeking} onClick={peek}>세로로 살짝 보기</button>}
         <button type="button" className="cancel" onClick={onOpenNow}>바로 열기</button>
       </div>
     </>}

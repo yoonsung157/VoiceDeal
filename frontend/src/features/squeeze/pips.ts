@@ -1,13 +1,13 @@
 /**
- * 스퀴즈 카드의 무늬 배치와 조이는 단계(2026-11-04 사용자 결정).
- * 카드 그림은 가로 100 × 세로 140 좌표다. 모서리의 숫자·무늬 표시는 다 열 때까지 가려 두고, 단계마다 보이는 영역만 연다.
- *  1. 세로로 살짝 올리기: 윗부분(맨 윗줄 무늬)
- *  2. 가로로 보기: 카드를 옆으로 돌려 왼쪽 세로줄(한쪽 줄 무늬)
- *  3. 더 올리기: 가운데까지(가운데 무늬)
- *  4. 열기: 모서리까지 모두
+ * 스퀴즈 카드의 무늬 배치와 조이는 단계(2026-11-04 사용자 결정, 같은 날 흐름 수정).
+ * 카드 그림은 가로 100 × 세로 140 좌표다. 모서리의 숫자·무늬 표시는 다 열 때까지 가려 둔다.
+ *  0. 세로: 카드를 아래로 끌어 윗부분(맨 윗줄 무늬)을 살짝 본다. 놓으면 다시 가리고 자동으로 옆으로 돌린다.
+ *  1. 가로: 옆으로 돌린 카드를 아래로 끌수록 왼쪽 세로줄 → 가운데 → 전체가 차례로 열리고, 끝까지 끌면 뒤집힌다.
+ *  4. 열림
  */
 export interface Pip { x: number; y: number }
-export type SqueezeStage = 0 | 1 | 2 | 3 | 4;
+export interface Area { x: number; y: number; w: number; h: number }
+export type SqueezeStage = 0 | 1 | 4;
 export const OPEN: SqueezeStage = 4;
 
 const L = 28, C = 50, R = 72;
@@ -32,28 +32,11 @@ export function pipLayout(rank: string): Pip[] {
 
 export const isPicture = (rank: string) => rank === 'JACK' || rank === 'QUEEN' || rank === 'KING';
 
-/** 단계마다 보이는 영역(카드 좌표). 0은 아무것도 안 보인다. */
-export const STAGE_AREA: Record<SqueezeStage, { x: number; y: number; w: number; h: number }> = {
-  0: { x: 0, y: 0, w: 0, h: 0 },
-  1: { x: 12, y: 0, w: 76, h: 34 },
-  2: { x: 12, y: 0, w: 28, h: 140 },
-  3: { x: 12, y: 0, w: 76, h: 128 },
-  4: { x: 0, y: 0, w: 100, h: 140 },
-};
+/** 세로로 살짝 볼 때 끝까지 끌면 보이는 윗부분. progress(0~1)만큼만 열린다. */
+export const topArea = (progress: number): Area => ({ x: 12, y: 0, w: 76, h: 34 * progress });
+/** 가로로 돌린 카드를 progress(0~1)만큼 연 영역. 카드의 왼쪽부터 오른쪽으로 넓어진다(돌린 화면에서는 위에서 아래로). */
+export const sideArea = (progress: number): Area => ({ x: 0, y: 0, w: 100 * progress, h: 140 });
 
-/** 그 단계에서 (지금까지 연 영역을 모두 합쳐) 보이는 무늬 수. 화면 안내 문구와 테스트에 쓴다. */
-export function visiblePips(rank: string, stage: SqueezeStage): number {
-  const areas = ([1, 2, 3, 4] as const).filter((s) => s <= stage).map((s) => STAGE_AREA[s]);
-  return pipLayout(rank).filter((p) => areas.some((a) => p.x >= a.x && p.x <= a.x + a.w && p.y >= a.y && p.y <= a.y + a.h)).length;
-}
-
-export const STAGE_ACTION: Record<Exclude<SqueezeStage, 4>, string> = {
-  0: '세로로 살짝 올리기', 1: '가로로 보기', 2: '더 올리기', 3: '열기',
-};
-export const STAGE_HINT: Record<SqueezeStage, string> = {
-  0: '카드를 위로 끌거나 "세로로 살짝 올리기"를 눌러 윗줄 무늬를 봐요',
-  1: '윗줄 무늬가 보여요 · 옆으로 끌거나 "가로로 보기"로 한쪽 줄을 봐요',
-  2: '한쪽 줄 무늬가 보여요 · 위로 끌거나 "더 올리기"로 가운데를 봐요',
-  3: '가운데까지 보여요 · 끝까지 끌거나 "열기"로 카드를 뒤집어요',
-  4: '',
-};
+/** 그 영역에 보이는 무늬 수. 화면 안내 문구와 테스트에 쓴다. */
+export const pipsIn = (rank: string, area: Area) =>
+  pipLayout(rank).filter((p) => p.x >= area.x && p.x <= area.x + area.w && p.y >= area.y && p.y <= area.y + area.h).length;

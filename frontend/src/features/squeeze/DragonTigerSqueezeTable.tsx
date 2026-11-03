@@ -28,8 +28,8 @@ function DragonTigerSqueezeHelp() {
     <h3>조이기</h3>
     <ul>
       <li>내가 건 쪽의 카드를 직접 조여요. 드래곤·타이거 양쪽에 걸었으면 더 많이 건 쪽, 타이에만 걸었으면 타이거 카드예요. 다른 카드는 딜러가 먼저 뒤집어요.</li>
-      <li>① 세로로 살짝 올려 윗줄 무늬 수 → ② 가로로 봐서 한쪽 줄 무늬 수 → ③ 더 올려 가운데 무늬 수 → ④ 열기.</li>
-      <li>카드를 위(②는 옆)로 끌어도 되고, 단계 버튼을 눌러도 돼요. "바로 열기"는 언제든 남은 단계를 건너뛰어요.</li>
+      <li>① 세로: 카드를 아래로 끌어 윗줄 무늬 수를 살짝 봐요. 놓으면 다시 가리고 카드가 옆으로 돌아가요. ② 가로: 아래로 끌수록 한쪽 줄 → 가운데 → 전체가 열리고, 끝까지 끌면 뒤집혀요.</li>
+      <li>끌지 않고 "세로로 살짝 보기"·"더 열기" 버튼을 눌러도 돼요. "바로 열기"는 언제든 남은 과정을 건너뛰어요.</li>
       <li>결과와 칩 정산은 딜할 때 이미 서버에 저장돼요.</li>
     </ul>
     <h3>배당과 베팅</h3>
@@ -92,7 +92,7 @@ export function DragonTigerSqueezeTable() {
     const won = finished && result.winner === side;
     return <div className={`dt-hand dt-hand-${side.toLowerCase()}${won ? ' won' : ''}`}>
       <p className="dt-hand-title">{side === 'DRAGON' ? '🐉 DRAGON' : '🐯 TIGER'}</p>
-      {shown ? <Face card={card} /> : <div className={`card back${waiting ? ' sq-waiting' : ''}`} aria-label={waiting ? '조일 카드' : '뒤집힌 카드'} />}
+      {shown ? <Face card={card} /> : <div className="card back" aria-label={waiting ? '조일 카드' : '뒤집힌 카드'} />}
       <b className="dt-rank">{shown ? (side === 'DRAGON' ? result!.dragonRank : result!.tigerRank) : ' '}</b>
       {won && <span className="win-tag">승</span>}
     </div>;
