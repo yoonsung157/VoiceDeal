@@ -262,5 +262,5 @@ DB 덤프는 매일 03:00(KST) `/var/backups/voicedeal`에 7일치 보관하고,
 
 - Drive 연결은 서버 `/etc/voicedeal/rclone.conf`(root 전용, rclone 원격 이름 `gdrive`, 권한 `drive.file` — rclone이 만든 파일만 다룸)에 있습니다. 처음 연결하거나 다시 연결할 때는 PC에서 SSH 터널(`ssh -L 53682:127.0.0.1:53682 ...`)을 연 채 서버에서 `sudo rclone config create gdrive drive scope=drive.file config_is_local=true --config /etc/voicedeal/rclone.conf`를 실행하고, 나온 `http://127.0.0.1:53682/auth?...` 주소를 PC 브라우저에서 열어 Google 계정으로 허용합니다.
 - 암호화 비밀문구는 서버 `/etc/voicedeal/backup.pass`(root 전용, `setup`이 처음 한 번 만듦)입니다. **서버를 잃으면 이 문구 없이는 Drive 사본을 풀 수 없으므로** 사본을 비밀번호 관리자 등 서버 밖에 보관합니다. 비밀문구를 바꾸면 예전 백업을 풀 수 없습니다.
-- 연결이나 비밀문구가 없으면 서버 보관만 하고, Drive 올리기가 실패해도 서버 보관은 남습니다. 결과는 `/var/log/voicedeal-backup.log`에 남습니다.
+- 연결이나 비밀문구가 없으면 서버 보관만 하고, Drive 올리기가 실패해도 서버 보관은 남습니다. 결과는 `/var/log/voicedeal-backup.log`에 남고, 마지막 결과(시도·성공 시각, OK·FAILED·SKIPPED)는 `/var/lib/voicedeal/backup-status`에 남아 관리자 대시보드 맨 위에 보입니다. 마지막 성공이 26시간을 넘으면 결과와 관계없이 "하루 넘게 없음" 경고가 뜹니다(파일 위치는 `app.backup-status-file`로 바꿀 수 있음).
 - 복원: Drive에서 `voicedeal-<시각>.dump.enc`를 내려받아 `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:<비밀문구 파일> -in <파일>.dump.enc -out restore.dump`(Windows는 Git에 든 openssl)로 풀고, 빈 DB에 `pg_restore --no-owner --no-privileges -d <DB> restore.dump`로 넣습니다.
