@@ -13,7 +13,7 @@ export interface StatusCommand { requestId: string; status: MemberStatus; reason
 export interface StatusResult { requestId: string; userId: number; statusBefore: string; statusAfter: string; reason: string }
 export type Row = Record<string, unknown>;
 export interface Page<T> { items: T[]; total: number; page: number; pageSize: number }
-export interface Dashboard { date: string; timezone: string; members: Row; games: Row[]; openRooms: number; openInquiries: number; offsiteBackup?: BackupStatus; server?: ServerStatus }
+export interface Dashboard { date: string; timezone: string; members: Row; games: Row[]; openRooms: number; openInquiries: number; openErrorReports?: number; offsiteBackup?: BackupStatus; server?: ServerStatus }
 export interface BalanceCommand { requestId: string; expectedBalance: number; balance: number; reason: string }
 export interface BalanceResult { requestId: string; userId: number; balanceBefore: number; balanceAfter: number; delta: number; reason: string }
 export const isMember = (v: unknown): v is Member => isObject(v) && isNumber(v.id) && isNumber(v.chip_balance)

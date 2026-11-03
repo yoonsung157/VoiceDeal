@@ -679,6 +679,15 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .inquiry-list, .admin-inquiries { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .inquiry-list li, .admin-inquiries li { border: 1px solid var(--line); border-radius: 12px; background: var(--panel-deep); padding: 12px 14px; }
 .inquiry-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 4px; overflow-wrap: anywhere; }
+/* 모든 화면 아래의 오류 신고 버튼과 신고 창의 화면 오류 목록. */
+.app-footer { display: flex; justify-content: center; padding: 24px 0 8px; }
+.report-open { background: transparent; border: 1px solid var(--line-strong); color: var(--text-soft); border-radius: 8px; padding: 6px 12px; font-size: .85rem; }
+.report-open:hover { color: var(--cyan); border-color: var(--cyan); }
+.report-form { display: grid; gap: 12px; }
+.report-form .field { max-width: none; }
+.report-errors { font-size: .8rem; color: var(--text-soft); }
+.report-errors ol { margin: 6px 0 0; padding-left: 20px; max-height: 200px; overflow: auto; word-break: break-all; }
+.report-agent { word-break: break-all; }
 .badge.closed { border-color: var(--line-strong); background: transparent; color: var(--text-soft); white-space: nowrap; }
 .badge.pending { border-color: rgb(0 242 254 / .5); background: rgb(0 242 254 / .12); color: var(--cyan); white-space: nowrap; }
 .inquiry-body { margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-soft); }

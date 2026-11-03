@@ -6,6 +6,7 @@ import { SessionContext } from '../features/auth/session';
 import type { Session } from '../features/auth/session';
 import { useAuth } from '../features/auth/useAuth';
 import { WalletBadge } from '../features/auth/WalletBadge';
+import { ReportButton } from '../features/report/ReportDialog';
 import { InboxButton } from '../features/messages/InboxButton';
 import { BaccaratPage } from '../pages/BaccaratPage';
 import { BlackjackPage } from '../pages/BlackjackPage';
@@ -68,5 +69,7 @@ export function App() {
       </div>
     </header>
     <SessionContext.Provider value={session}>{page}</SessionContext.Provider>
+    {/* 모든 화면 맨 아래의 오류 신고. 누가 남겼는지 알아야 해서 로그인한 회원만 쓴다. */}
+    {me && <footer className="app-footer"><ReportButton /></footer>}
   </main>;
 }

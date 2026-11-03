@@ -1,4 +1,6 @@
 // 게임들이 함께 쓰는 백엔드 API 호출. 사용자는 로그인 세션 쿠키로 식별한다(Spring Security, README "로그인·회원").
+import { recordClientError } from '../errorLog';
+
 export interface Card { suit: string; rank: string }
 
 /** 서버가 code로 거절한 요청. 처리되지 않았음이 확실하다. */
@@ -38,16 +40,19 @@ export async function call<T>(path: string, init: RequestInit, check: (body: unk
       response = await send(path, init);
     }
   } catch (error) {
+    if (!(error instanceof DOMException && error.name === 'AbortError')) recordClientError(`API 연결 실패 ${path}`);
     throw new UncertainError(error instanceof Error ? error.message : '네트워크 오류');
   }
-  if (response.status >= 500) throw new UncertainError(`서버 오류 ${response.status}`);
+  if (response.status >= 500) { recordClientError(`API ${response.status} ${path}`); throw new UncertainError(`서버 오류 ${response.status}`); }
   const body: unknown = await response.json().catch(() => undefined);
   if (!response.ok) {
     const code = isObject(body) && typeof body.code === 'string' ? body.code : 'HTTP_' + response.status;
     const message = isObject(body) && typeof body.message === 'string' ? body.message : '요청을 처리하지 못했어요.';
+    // 로그인 전 401은 흔한 일이라 남기지 않는다.
+    if (response.status !== 401) recordClientError(`API ${response.status} ${code} ${path}`);
     throw new ApiError(response.status, code, message);
   }
-  if (!check(body)) throw new UncertainError('예상하지 않은 응답');
+  if (!check(body)) { recordClientError(`API 응답 모양 다름 ${path}`); throw new UncertainError('예상하지 않은 응답'); }
   // 게임·충전·세븐 포커 재조회 뒤에는 잔액이 바뀌었을 수 있어 상단 잔액이 다시 읽게 알린다.
   if (path !== BALANCE_PATH && typeof window !== 'undefined') window.dispatchEvent(new Event(CHIPS_CHANGED));
   return body;
