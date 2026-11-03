@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 오류 신고(회원 신고·자동 수집한 화면 오류 저장, 관리자 탭, 서버에서 읽는 스크립트, **V25 예약**) 뒤 전체 배포 · `C:/Users/yoons/vd-worktrees/error-report` · `codex/error-report` · `report/`(새 패키지), `V25__add_error_reports.sql`, `SecurityConfig`, `shared/errorLog.ts`, `features/report/`, `App.tsx`(신고 버튼 자리), `pages/AdminPage.tsx`, `scripts/deploy-lightsail.ps1`(읽기 명령)
 
 ## 사용자 지시 작업 — 최우선
 
