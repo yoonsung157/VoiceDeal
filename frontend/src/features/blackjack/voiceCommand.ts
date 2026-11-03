@@ -71,6 +71,6 @@ export function parseVoiceCommand(transcript: string): VoiceCommand {
   if (stake !== null && (stake < MIN_STAKE || stake > MAX_STAKE || stake % STAKE_UNIT !== 0)) {
     return { kind: 'reject', reason: `${stake.toLocaleString('ko-KR')}칩은 걸 수 없어요. 100~10,000칩, 100칩 단위로 말해 주세요.` };
   }
-  if (stake === null && !start) return { kind: 'reject', reason: '명령을 알아듣지 못했어요. 예: "히트", "스탠드", "천 칩 걸고 시작".' };
+  if (stake === null && !start) return { kind: 'reject', reason: '명령을 알아듣지 못했어요. 예: "히트", "스탠드", "천 걸고 시작".' };
   return { kind: 'bet', stake, start };
 }

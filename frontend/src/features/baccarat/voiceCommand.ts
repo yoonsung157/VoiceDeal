@@ -50,7 +50,7 @@ export function parseBetCommand(transcript: string): VoiceCommand {
   if (stake !== null && (stake < MIN_STAKE || stake % STAKE_UNIT !== 0)) {
     return { kind: 'reject', reason: `${stake.toLocaleString('ko-KR')}칩은 걸 수 없어요. 100칩 이상, 100칩 단위로 말해 주세요.` };
   }
-  if (!sides.size && stake === null && !start) return { kind: 'reject', reason: '베팅 명령을 알아듣지 못했어요. 예: "뱅커에 오백 칩".' };
+  if (!sides.size && stake === null && !start) return { kind: 'reject', reason: '베팅 명령을 알아듣지 못했어요. 예: "뱅커에 오백".' };
   return { kind: 'bet', target: [...sides][0] ?? null, stake, start };
 }
 
