@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { dashboard, history, member, members, sentMessages } from '../features/admin/api';
+import { dashboard, history, member, members, sentMessages, STATUS_LABELS } from '../features/admin/api';
 import { backupNotice } from '../features/admin/backup';
 import type { Dashboard, Member, Page, Row } from '../features/admin/api';
 import { BalanceEditor } from '../features/admin/BalanceEditor';
@@ -8,6 +8,7 @@ import { adminInquiries } from '../features/inquiry/api';
 import type { InquiryStatus } from '../features/inquiry/api';
 import { AnswerEditor, IgnoreButton } from '../features/inquiry/AnswerEditor';
 import { betOutcome, betPlace } from '../features/admin/betPlace';
+import { StatusEditor } from '../features/admin/StatusEditor';
 
 type Tab = 'dashboard' | 'users' | 'games' | 'transactions' | 'messages' | 'inquiries';
 const tabs: Record<Tab,string> = { dashboard: '대시보드', users: '회원 관리', games: '게임 기록', transactions: '칩 거래', messages: '메시지 보내기', inquiries: '문의함' };
@@ -90,13 +91,14 @@ export function AdminPage() {
         <label className="field">아이디·닉네임<input value={search} maxLength={50} onChange={(e) => setSearch(e.target.value)} /></label><button className="primary">검색</button>
       </form>
       {users && <><div className="admin-table-wrap"><table><thead><tr><th>번호</th><th>아이디 / 닉네임</th><th>상태 / 권한</th><th>잔액</th><th>가입일 (한국 시간)</th><th>상세</th></tr></thead>
-        <tbody>{users.items.map((user) => <tr key={user.id}><td>{user.id}</td><td>@{user.login_id}<br />{user.nickname}</td><td>{user.status}<br />{user.role}</td><td>{display(user.chip_balance)}칩</td><td>{time(user.created_at)}</td><td><button type="button" className="cancel" disabled={selecting} onClick={() => void selectMember(user.id)}>조회·잔액 수정</button></td></tr>)}</tbody></table></div>
+        <tbody>{users.items.map((user) => <tr key={user.id}><td>{user.id}</td><td>@{user.login_id}<br />{user.nickname}</td><td>{STATUS_LABELS[user.status] ?? user.status}<br />{user.role}</td><td>{display(user.chip_balance)}칩</td><td>{time(user.created_at)}</td><td><button type="button" className="cancel" disabled={selecting} onClick={() => void selectMember(user.id)}>조회·잔액 수정</button></td></tr>)}</tbody></table></div>
         {!users.items.length && <p>검색 결과가 없어요.</p>}{pagination(users)}</>}
-      {selected && <section className="admin-member"><h2>@{selected.login_id} · {selected.nickname}</h2><p>회원 번호 {selected.id} · {selected.status} · {selected.role}</p>
+      {selected && <section className="admin-member"><h2>@{selected.login_id} · {selected.nickname}</h2><p>회원 번호 {selected.id} · {STATUS_LABELS[selected.status] ?? selected.status} · {selected.role}</p>
         <div className="admin-tabs"><button className="cancel" onClick={() => showHistory('transactions',selected)}>칩 거래 보기</button><button className="cancel" onClick={() => showHistory('games',selected)}>게임 기록 보기</button>
           <button className="cancel" onClick={() => { const id=selected.id; switchTab('messages'); setMessageTarget(id); }}>메시지 보내기</button>
           <button className="cancel" disabled={selecting} onClick={() => void selectMember(selected.id)}>회원 다시 조회</button></div>
         <BalanceEditor key={selected.id} user={selected} onSaved={(fresh) => { setSelected(fresh); setUsers((old) => old && {...old,items:old.items.map((row) => row.id===fresh.id ? fresh:row)}); }} />
+        <StatusEditor key={`status-${selected.id}-${selected.status}`} user={selected} onSaved={(fresh) => { setSelected(fresh); setUsers((old) => old && {...old,items:old.items.map((row) => row.id===fresh.id ? fresh:row)}); }} />
       </section>}
     </>}
     {tab==='messages' && <>

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { balanceError, changeBalance, isBalanceResult, isMember } from './api';
+import { balanceError, changeBalance, isBalanceResult, isMember, statusReasonError } from './api';
 import { parseRoute } from '../../app/routes';
 afterEach(() => vi.unstubAllGlobals());
 it.each(['-1','1.5','1e3','','1000000000001','Infinity'])('거절할 잔액: %s', (value) => expect(balanceError(value,'게임 오류 보상')).toBeDefined());
@@ -19,4 +19,10 @@ it('동일 요청 확인은 UUID와 본문을 바꾸지 않고 재전송한다',
   await changeBalance(2,command); await changeBalance(2,command);
   expect(fetcher.mock.calls[0][1].body).toBe(fetcher.mock.calls[1][1].body);
   expect(fetcher.mock.calls[0][0]).toBe('/api/admin/users/2/balance');
+});
+
+it('정지·탈퇴 사유는 5~300자다', () => {
+  expect(statusReasonError('짧음')).toBeDefined();
+  expect(statusReasonError('가'.repeat(301))).toBeDefined();
+  expect(statusReasonError('도배 신고 확인')).toBeUndefined();
 });
