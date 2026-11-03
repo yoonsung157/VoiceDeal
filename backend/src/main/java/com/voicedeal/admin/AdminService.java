@@ -96,6 +96,7 @@ public class AdminService {
             """ : """
             FROM bets b JOIN session_players sp ON sp.id=b.session_player_id JOIN users u ON u.id=sp.user_id
             JOIN game_rounds r ON r.id=b.round_id JOIN game_sessions s ON s.id=r.session_id
+            LEFT JOIN roulette_results rr ON rr.round_id=b.round_id
             """;
         String stamp = chips ? "t.created_at" : "b.created_at";
         String where = " WHERE " + stamp + ">=:start AND " + stamp + "<:end"
@@ -111,7 +112,8 @@ public class AdminService {
             a.balance_before, coalesce(a.reason, am.title, si.name) AS reason, coalesce(a.admin_user_id, am.admin_user_id) AS admin_user_id, actor.login_id AS admin_login_id
             """ : """
             b.id, u.id AS user_id, u.login_id, b.round_id, s.game_type, b.target, b.stake_amount,
-            b.payout_amount, b.status, b.outcome, b.created_at::text AS created_at, u.chip_balance AS current_balance
+            b.payout_amount, b.status, b.outcome, b.created_at::text AS created_at, u.chip_balance AS current_balance,
+            (SELECT string_agg((x->>'spot') || ':' || (x->>'amount'), ',' ORDER BY n) FROM jsonb_array_elements(rr.bets) WITH ORDINALITY AS e(x, n)) AS roulette_spots
             """;
         params.put("limit", PAGE_SIZE); params.put("offset", (long)page * PAGE_SIZE);
         String order = chips ? "t.id" : "b.id";

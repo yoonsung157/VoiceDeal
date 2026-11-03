@@ -93,6 +93,14 @@ class AdminApiTest extends PostgresIntegrationTest {
         // 게임 기록 줄마다 그 회원의 지금 잔액이 함께 온다.
         jdbc.sql("UPDATE users SET chip_balance=12345 WHERE id=:id").param("id",target.id).update();
         admin.client.get("/api/admin/games?userId="+target.id).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].current_balance").value(12345));
+        // 룰렛은 한 줄에 여러 자리라 자리:금액 목록이 함께 온다.
+        long rSession=jdbc.sql("INSERT INTO game_sessions(game_type,status) VALUES('ROULETTE','OPEN') RETURNING id").query(Long.class).single();
+        long rPlayer=jdbc.sql("INSERT INTO session_players(session_id,user_id,seat_no) VALUES(:session,:user,1) RETURNING id").param("session",rSession).param("user",target.id).query(Long.class).single();
+        long rRound=jdbc.sql("INSERT INTO game_rounds(session_id,round_no,status,rules_snapshot,settled_at) VALUES(:session,1,'SETTLED','{}',now()) RETURNING id").param("session",rSession).query(Long.class).single();
+        jdbc.sql("INSERT INTO bets(round_id,session_player_id,target,stake_amount,status,outcome,payout_amount,settled_at) VALUES(:round,:player,'ROULETTE',1500,'SETTLED','WIN',2000,now())").param("round",rRound).param("player",rPlayer).update();
+        jdbc.sql("INSERT INTO roulette_results(round_id,winning_number,bets,total_payout) VALUES(:round,1,CAST(:bets AS jsonb),2000)").param("round",rRound)
+            .param("bets","[{\"spot\":\"RED\",\"amount\":1000},{\"spot\":\"17\",\"amount\":500}]").update();
+        admin.client.get("/api/admin/games?userId="+target.id+"&game=ROULETTE").andExpect(status().isOk()).andExpect(jsonPath("$.items[0].roulette_spots").value("RED:1000,17:500"));
         var seated=actor(false);
         seated.client.post("/api/seven-poker/rooms","{\"requestId\":\""+UUID.randomUUID()+"\",\"name\":\"관리 시험방\"}").andExpect(status().isOk());
         admin.client.post("/api/admin/users/"+seated.id+"/balance",command(UUID.randomUUID(),10000,20000,"시험 보상 지급")).andExpect(status().isConflict());
