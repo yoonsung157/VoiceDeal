@@ -156,8 +156,10 @@ button:not(:disabled) { cursor: pointer; }
 [data-dealer="DEALER_MINT"] { --dealer-filter: hue-rotate(135deg) saturate(.95); }
 [data-dealer="DEALER_PINK"] { --dealer-filter: hue-rotate(-50deg) saturate(1.3); }
 [data-dealer="DEALER_GOLD"] { --dealer-filter: sepia(.3) hue-rotate(15deg) saturate(1.7) brightness(1.08); }
-/* 펭귄은 그림이 따로라 필터를 쓰지 않는다(그림 선택은 shared/ui/dealerArt.ts). */
+/* 펭귄은 사용자가 준 사진(배경 포함)이라 필터 없이 둥근 금색 액자로 보인다(그림 선택은 shared/ui/dealerArt.ts). */
 [data-dealer="DEALER_PENGUIN"] { --dealer-filter: none; }
+/* 사진은 네모 칸이라 투명 너구리보다 조금 작게 보여 옆 칸(바카라 기록판)과 겹치지 않게 한다. scale은 딜러 흔들림 animation의 transform과 따로 적용된다. */
+.dealer-image.framed { scale: .84; border-radius: 18px; border: 2px solid var(--gold-dark); box-shadow: 0 0 0 3px rgb(245 197 66 / .25), 0 8px 18px rgb(0 0 0 / .45); background: var(--well); }
 .dealer.dealing .dealer-image { animation: deal-bob .9s ease-in-out infinite; }
 @keyframes deal-bob { 50% { transform: translateY(-4px) rotate(-1.5deg); } }
 .dealer-name { margin: 2px 0 0; font-size: .72rem; letter-spacing: .2em; color: var(--text-muted); font-weight: 800; }
