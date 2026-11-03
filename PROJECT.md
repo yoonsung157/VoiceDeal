@@ -29,6 +29,7 @@
 ### 목록
 
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 얼티밋 홀덤(**V19 예약**) 먼저, 이어서 멀티 텍사스 홀덤(**V20 예약**) — 한 세션에서 차례로(원격 조작 중이라 새 세션을 열 수 없음) · `C:/Users/yoons/vd-worktrees/ultimate-holdem` · `codex/ultimate-holdem` 다음 `codex/holdem` · `backend/.../ultimateholdem/`·`holdem/`, `V19__add_ultimate_holdem.sql`·`V20__add_holdem.sql`, `frontend/src/features/holdem/`, 라우트·로비 카드·관리자 게임 필터, `styles.css` 끝 홀덤 부분
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 펭귄 딜러 그림을 사용자가 준 사진으로 교체(마이그레이션 없음) · `C:/Users/yoons/vd-worktrees/penguin-photo` · `codex/penguin-photo` · `frontend/src/shared/assets/` 펭귄 그림, `shared/ui/dealerArt.ts`·`RaccoonDealer.tsx`, `pages/ShopPage.tsx`, `styles.css` 딜러 부분
 
 ## 사용자 지시 작업 — 최우선
 
@@ -43,6 +44,7 @@
 
 - 2026-11-03 멀티 텍사스 홀덤 추가("홀덤도 만들자", "멀티 텍사스 홀덤이랑 얼티밋홀덤 둘다 만들자") — 대기(얼티밋 다음, V20). 사용자 결정: 노리밋, 한 방 2~6명, 블라인드 50/100, 사람끼리(세븐 포커와 같은 방·실시간 구조).
 - 2026-11-03 얼티밋 텍사스 홀덤(딜러 상대 싱글) 추가 — 진행 중(V19, 먼저 만듦). 사용자 결정: 표준 규칙 + 트립스 사이드(앤티=블라인드, 프리플롭 4·3배·플롭 2배·리버 1배 플레이, 딜러 원페어 이상 자격), 동시 진행을 골랐지만 원격 조작 중이라 새 세션을 열 수 없어 한 세션에서 차례로 만든다.
+- 2026-11-03 펭귄 딜러 그림을 사용자가 준 사진(카지노 테이블의 인형 같은 펭귄 딜러)으로 그대로 쓰기 — 진행 중(`codex/penguin-photo`). 직접 그린 그림이 마음에 들지 않아 사진을 그대로 쓰기로 함(배경 포함, 정사각형으로 잘라 둥근 액자 모양).
 
 ## 다음에 할 일 — 항상 3개 유지
 
