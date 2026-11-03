@@ -16,7 +16,7 @@ const sections: { kind: ItemKind; title: string; note: string }[] = [
 function Preview({ item }: { item: ShopItem }) {
   return item.kind === 'CARD_BACK'
     ? <div className="shop-preview" data-card-back={item.id}><div className="card back" aria-hidden="true" /><div className="card back" aria-hidden="true" /></div>
-    : <div className="shop-preview" data-dealer={item.id}><img className="dealer-image" src={dealerArt(item.id).src} alt="" width="1254" height="1254" /></div>;
+    : <div className="shop-preview" data-dealer={item.id}><img className="dealer-image" src={dealerArt(item.id).src} alt="" width="640" height="640" /></div>;
 }
 
 /**

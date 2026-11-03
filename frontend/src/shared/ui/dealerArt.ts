@@ -1,4 +1,4 @@
-import raccoonImage from '../assets/raccoon-dealer-lavender.png';
+import raccoonImage from '../assets/raccoon-dealer-lavender.webp';
 import penguinImage from '../assets/penguin-dealer.webp';
 
 /**

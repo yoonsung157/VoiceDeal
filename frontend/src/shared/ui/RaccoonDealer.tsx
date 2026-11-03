@@ -6,7 +6,7 @@ import { dealerArt } from './dealerArt';
 export function RaccoonDealer({ dealing }: { dealing: boolean }) {
   const art = dealerArt(useContext(SessionContext)?.me.dealer);
   return <div className={`dealer${dealing ? ' dealing' : ''}`}>
-    <img className="dealer-image" src={art.src} alt={art.alt} width="1254" height="1254" />
+    <img className="dealer-image" src={art.src} alt={art.alt} width="640" height="640" />
     <p className="dealer-name">DEALER</p>
   </div>;
 }
