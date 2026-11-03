@@ -68,7 +68,16 @@ public class AdminService {
         return new Page(rows, count, page, PAGE_SIZE);
     }
     public Map<String, Object> member(long id) {
-        return jdbc.sql("SELECT id, login_id, nickname, chip_balance, status, role, created_at::text AS created_at FROM users WHERE id=:id")
+        // 마지막 상태 변경(정지·해제·탈퇴 처리)의 사유와 관리자도 함께 보여 준다.
+        return jdbc.sql("""
+            SELECT u.id, u.login_id, u.nickname, u.chip_balance, u.status, u.role, u.created_at::text AS created_at,
+                u.suspended_at::text AS suspended_at, u.withdrawn_at::text AS withdrawn_at,
+                a.reason AS status_reason, a.created_at::text AS status_changed_at, admin.login_id AS status_admin_login_id
+            FROM users u
+            LEFT JOIN LATERAL (SELECT * FROM admin_status_audits WHERE target_user_id=u.id ORDER BY id DESC LIMIT 1) a ON true
+            LEFT JOIN users admin ON admin.id=a.admin_user_id
+            WHERE u.id=:id
+            """)
             .param("id", id).query().listOfRows().stream().findFirst().orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "회원을 찾을 수 없습니다."));
     }
 
@@ -141,7 +150,7 @@ public class AdminService {
         var replay = requests.replay(adminId, requestId, "ADMIN_BALANCE", hash, BalanceChange.class);
         if (replay.isPresent()) return replay.get();
         var target = users.findAccount(targetId).orElseThrow();
-        if (!target.isActive()) throw ApiException.conflict("ACCOUNT_INACTIVE", "탈퇴한 회원의 잔액은 수정할 수 없습니다.");
+        if (!target.isActive()) throw ApiException.conflict("ACCOUNT_INACTIVE", "정지했거나 탈퇴한 회원의 잔액은 수정할 수 없습니다.");
         if (target.chipBalance() != expectedBalance) throw ApiException.conflict("STALE_BALANCE", "잔액이 변경됐습니다. 새로 조회한 뒤 다시 확인해 주세요.");
         if (balance == target.chipBalance()) throw ApiException.badRequest("UNCHANGED_BALANCE", "현재와 다른 잔액을 입력해 주세요.");
         if (sessions.hasUnsettledBet(targetId) || sessions.seatedAtPokerTable(targetId))

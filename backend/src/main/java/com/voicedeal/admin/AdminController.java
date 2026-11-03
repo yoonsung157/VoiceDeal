@@ -19,8 +19,12 @@ import com.voicedeal.common.AuthenticatedUser;
 public class AdminController {
     private final AdminService service;
     private final AdminBackupStatus backup;
-    public AdminController(AdminService service, AdminBackupStatus backup) { this.service = service; this.backup = backup; }
+    private final MemberStatusService memberStatus;
+    public AdminController(AdminService service, AdminBackupStatus backup, MemberStatusService memberStatus) {
+        this.service = service; this.backup = backup; this.memberStatus = memberStatus;
+    }
     public record ChangeRequest(UUID requestId, BigDecimal expectedBalance, BigDecimal balance, String reason) {}
+    public record StatusRequest(UUID requestId, String status, String reason) {}
     @GetMapping("/dashboard")
     public Map<String, Object> dashboard() {
         // 서버 밖 백업 결과는 DB가 아니라 서버 파일에서 읽는다(AdminBackupStatus).
@@ -35,6 +39,11 @@ public class AdminController {
     @PostMapping("/users/{id}/balance")
     public AdminService.BalanceChange balance(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable long id, @RequestBody ChangeRequest body) {
         return service.changeBalance(admin.id(), id, body.requestId(), integer(body.expectedBalance()), integer(body.balance()), body.reason());
+    }
+    /** 정지(SUSPENDED)·정지 해제(ACTIVE)·탈퇴 처리(WITHDRAWN). */
+    @PostMapping("/users/{id}/status")
+    public MemberStatusService.StatusChange status(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable long id, @RequestBody StatusRequest body) {
+        return memberStatus.change(admin.id(), id, body.requestId(), body.status(), body.reason());
     }
     private static Long integer(BigDecimal value) {
         try { return value == null ? null : value.longValueExact(); }

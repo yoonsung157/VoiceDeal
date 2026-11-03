@@ -57,6 +57,11 @@ public class AccountService {
 		UserAccount account = users.findByLoginId(loginId).orElse(null);
 		String password = rawPassword == null ? "" : rawPassword;
 		boolean matches = passwordMatches(password, account == null ? timingEqualizerHash : account.passwordHash());
+		// 비밀번호가 맞을 때만 정지 사실을 알린다(틀리면 다른 실패와 구별되지 않게 한다).
+		if (account != null && matches && "SUSPENDED".equals(account.status())) {
+			limiter.recordSuccess(loginId);
+			throw new ApiException(HttpStatus.LOCKED, "ACCOUNT_SUSPENDED", "관리자가 정지한 계정이에요. 문의는 운영자에게 해 주세요.");
+		}
 		if (account == null || !matches || !account.isActive()) {
 			limiter.recordFailure(loginId);
 			throw new ApiException(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED", "아이디 또는 비밀번호가 올바르지 않습니다.");
