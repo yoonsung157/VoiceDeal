@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- **운영 배포 중**(2026-11-04 KST, 스퀴즈 조이기 흐름 수정, 마이그레이션 없음) · `C:/Users/yoons/vd-worktrees/squeeze-flow` · `codex/squeeze-flow` — 끝날 때까지 배포하지 말 것
 
 ## 사용자 지시 작업 — 최우선
 
