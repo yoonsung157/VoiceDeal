@@ -26,6 +26,6 @@ export function parseSpinCommand(transcript: string): VoiceCommand {
     return { kind: 'reject', reason: `${stake.toLocaleString('ko-KR')}칩은 걸 수 없어요. 100~10,000칩, 100칩 단위로 말해 주세요.` };
   }
   const spin = SPIN.test(text);
-  if (stake === null && !spin) return { kind: 'reject', reason: '슬롯 명령을 알아듣지 못했어요. 예: "천 칩 스핀".' };
+  if (stake === null && !spin) return { kind: 'reject', reason: '슬롯 명령을 알아듣지 못했어요. 예: "천 스핀".' };
   return { kind: 'spin', stake, spin };
 }
