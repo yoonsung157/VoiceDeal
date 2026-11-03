@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 다음 할 일 3번 오래된 게임 채팅 정리(사용자 결정: 하루만 남김) · `C:/Users/yoons/vd-worktrees/chat-cleanup` · `codex/chat-cleanup` · 백엔드 `chat/`, 필요하면 **V37** 예약
 
 ## 사용자 지시 작업 — 최우선
 
