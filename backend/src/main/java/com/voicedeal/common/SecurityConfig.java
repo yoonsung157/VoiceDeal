@@ -81,7 +81,9 @@ public class SecurityConfig {
 		http
 			.authorizeHttpRequests(auth -> {
 				// 배포 스크립트가 서버 안에서 /actuator/health를 확인한다(Caddy는 /api만 외부에 연다).
+				// 로비 랭킹(닉네임·잔액 상위 3명)은 로그인 전에도 보인다.
 				auth.requestMatchers("/api/health", "/actuator/health", "/actuator/health/**", "/error").permitAll()
+					.requestMatchers(HttpMethod.GET, "/api/ranking").permitAll()
 					.requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login").permitAll();
 				if (dev) {
 					auth.requestMatchers(HttpMethod.POST, "/api/dev/users").permitAll();
