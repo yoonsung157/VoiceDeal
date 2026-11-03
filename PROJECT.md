@@ -621,6 +621,8 @@ VoiceDeal/
 
 ### 2026-11-03
 
+- 사용자 지시로 상점을 만들었다(`codex/shop`, V16). 사용자가 카드 뒷면 무늬와 딜러 캐릭터를 칩으로 사서 영구 소장, 딜러는 우선 기존 너구리 그림 색만 바꾼 3종(1번안)으로 정했다. 뒷면 5종(기본 포함)·딜러 4종(기본 포함), 상점에서 확인 후 구매·착용, 착용은 내 화면의 모든 해당 게임에 적용. 보완은 "나중에 할 일"(사용자 요청으로 새로 만든 칸)에 적었다. 자세한 내용은 코드 작성 과정.
+
 - 사용자 지시("ㄱㄱ")로 비디오 포커(V13)·드래곤 타이거(V14)·문의하기(V15)를 운영에 배포했다. 서버에서 `voicedeal-backup`(`/var/backups/voicedeal/voicedeal-20261103T000404Z.dump`) 후 `deploy-lightsail.ps1 deploy`(`origin/main` 8efe5c8, 프론트 422개·백엔드 테스트 통과, 서버 health UP), 공개 `/api/health` UP, 운영 번들에 `#/dragon-tiger`·`#/video-poker`·문의 화면 포함, 비로그인 `/api/dragon-tiger/state`·`/api/video-poker/state` 401(경로 있음)을 확인했다. 운영에서 직접 판을 해 보지는 않았다.
 - 사용자 지시로 마이페이지 문의하기와 관리자 문의함을 만들었다(`codex/inquiry`, V15). 사용자가 답변 전달을 마이페이지 표시 + 상단 메시지함 알림(2번안)으로 정했다. 답변 대기 문의는 회원당 3개, 관리자는 답변을 고칠 수 있고 고치면 알림이 한 번 더 간다. 비디오 포커·드래곤 타이거 세션이 V13·V14를 먼저 잡아 V15로 바꿨고, 그 둘이 `main`에 합쳐진 뒤 합친다(순서가 바뀌면 운영 Flyway 검증이 멈춤). 자세한 내용은 코드 작성 과정.
 - 사용자 지시("드래곤타이거 만들자")로 여덟 번째 게임 드래곤 타이거를 만들었다(`codex/dragon-tiger`). 사용자가 기본 3자리 + 같은 무늬 타이, 타이면 절반 반환, 한 판 여러 자리, 바카라식 빅로드를 골랐고("드래곤 타이거 규칙"), 같은 시간에 만들던 비디오 포커(V13)와 동시에 진행해 V14로 나중에 합치기로 했다. 비디오 포커가 먼저 `main`에 합쳐져 V14 제약에 `VIDEO_POKER`를 넣고 경로·로비·관리자·마이그레이션 테스트 충돌을 양쪽 모두 남기게 정리했다. 비디오 포커가 합쳐지기 전에는 커밋하지 않은 빈 V13을 두고 시험했다. 백엔드 `test-env` 후 `mvnw verify` 378개(합친 뒤), 프론트 Vitest 419개 통과·빌드 성공, 브라우저(별도 스키마 `vd_dt_check`의 dev 백엔드 8084, Vite 5181)에서 가입 → 드래곤 1,000·타이 100 → 0.6초 드래곤·1.55초 타이거 공개·2.75초 결과, 상단 잔액은 공개 뒤 10,000 → 8,900, 직접 입력 "타이거 오백 걸고 시작" → 확인 → 8판 빅로드, 375px에서 기록판 카드 아래·가로 스크롤 없음을 확인했다. 시험 스키마는 지웠다. 타이 절반 반환 화면은 브라우저에서 나오지 않아 백엔드 테스트로만 확인했다. 운영 배포는 하지 않았다(V13·V14 포함이라 서버 백업 먼저).
@@ -860,6 +862,14 @@ YYYY-MM-DD — 작업명
 - 테스트 결과:
 - 남은 문제:
 ```
+
+### 2026-11-03 — 상점(카드 뒷면 무늬·딜러 캐릭터)
+
+- 구현 목적: 칩으로 꾸미기 상품을 사서 영구 소장하고 착용해 게임 화면을 바꾼다(사용자 지시: 뒷면 무늬와 딜러 캐릭터, 칩, 영구 소장, 딜러는 색 바꾼 너구리 1번안).
+- 수정 파일: backend/src/main/resources/db/migration/V16__add_shop.sql, backend/.../shop/ShopService.java·ShopController.java, backend/.../user/UserAccount.java·UserRepository.java·MeResponse.java, backend/.../admin/AdminService.java(칩 거래 사유), backend/src/test/.../shop/ShopApiTest.java·db/CoreSchemaMigrationTest.java, frontend/src/pages/ShopPage.tsx, frontend/src/features/shop/(api.ts·api.test.ts), frontend/src/features/auth/api.ts, frontend/src/app/App.tsx·routes.ts, frontend/src/pages/HomePage.tsx·AdminPage.tsx, frontend/src/app/styles.css(카드 뒷면·딜러·상점·상단 링크 줄바꿈), README.md.
+- 구현 방법 및 선택 이유: 상품 목록은 `shop_items`에 두고 가격 0인 기본 상품은 모두가 가진 것으로 봐 `user_items`에 넣지 않는다. 구매는 메시지 칩 받기와 같은 잔액 행 잠금·요청 ID 재전송 처리·게임 중 차단 규칙을 따르고 `SHOP_PURCHASE`(음수) 거래와 `user_items`를 같은 트랜잭션에 넣는다. 착용 상태는 `users.card_back`·`dealer`에 두고 `/api/me`로 보내, 프론트는 `main`의 data 속성에 맞춘 CSS 변수로 적용한다. 그래서 다섯 게임의 카드 뒷면·딜러 코드를 고치지 않았고, 상점 미리보기도 같은 속성을 자기 칸에 달아 게임과 똑같이 보인다(변수는 가장 가까운 조상 값을 쓰므로 착용과 섞이지 않는다). 딜러는 그림이 하나라 `filter`(hue-rotate 등)로 색만 바꿨다. 처음에 기본 딜러를 연보라로 잘못 보고 색을 맞춰 민트가 보라·핑크가 초록으로 나와, 갈색(약 25°) 기준으로 다시 맞추고 기본 이름을 "기본 너구리"(`DEALER_CLASSIC`)로 바꿨다.
+- 테스트 결과: 백엔드 31개 클래스 385개 통과(`ShopApiTest` 3개: 익명 차단·기본 보유·착용, 요청 ID 재전송·한 번만 차감·원장·착용, 잔액 부족·포커 착석 차단). 프론트 타입 검사, Vitest 425개 통과. 앱 브라우저 패널(별도 스키마 `vd_shop_check`)에서 상점 목록·미리보기, 구매 확인·잔액 반영(상단 지갑 포함), 착용, 블랙잭 딜러 민트·숨은 카드 네온 뒷면 적용, 375px 화면 가로 넘침 없음을 확인.
+- 남은 문제: 운영 배포. 실제 휴대폰 기기 미확인. 보완(진짜 다른 딜러 그림, 상품 추가)은 "나중에 할 일"의 상점 보완.
 
 ### 2026-11-03 — 마이페이지 문의하기·관리자 문의함
 
