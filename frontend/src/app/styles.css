@@ -102,6 +102,8 @@ button:not(:disabled) { cursor: pointer; }
   --card-back-shadow: inset 0 0 0 3px #8a6212, inset 0 0 0 4px rgb(255 241 184 / .85); }
 .card.back { border: 1px solid var(--card-back-border); background: var(--card-back-bg); box-shadow: var(--card-back-shadow); }
 .card.back.empty { background: none; border: 1px dashed var(--line); box-shadow: none; }
+/* 바카라에서 받지 않은 세 번째 칸. 공개가 끝난 뒤에만 흐려진다. */
+.card.back.unused { opacity: .35; }
 @keyframes flip { from { transform: rotateY(90deg); } to { transform: rotateY(0); } }
 /* 딜러 홀 카드: 앞면·뒷면을 겹쳐 두고 안쪽을 180°에서 0°로 돌려 뒷면이 뒤집히며 앞면이 나온다. */
 .card.card-flip { position: relative; perspective: 600px; }

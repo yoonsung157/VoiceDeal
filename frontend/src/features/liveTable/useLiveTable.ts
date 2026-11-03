@@ -26,6 +26,7 @@ export function useLiveTable<R>(game: LiveGame, isResult: (r: unknown) => r is R
   const [now, setNow] = useState(() => Date.now());
   const offset = useRef(0);
   const lastRefresh = useRef(0);
+  const shownRound = useRef<number | null | undefined>(undefined);
   const generation = useRef(0);
   const check = useRef(isResult);
   check.current = isResult;
@@ -37,6 +38,9 @@ export function useLiveTable<R>(game: LiveGame, isResult: (r: unknown) => r is R
       const next = await getTable(game, (r: unknown): r is R => check.current(r));
       if (gen !== generation.current) return;
       offset.current = Date.parse(next.serverNow) - Date.now();
+      // 새 판이 열리면 지난 판의 안내("~칩을 걸었어요" 등)를 지운다.
+      if (shownRound.current !== undefined && shownRound.current !== next.roundId) setMessage('');
+      shownRound.current = next.roundId;
       setView(next);
       setOffline(false);
     } catch (error) {

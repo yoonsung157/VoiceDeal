@@ -87,8 +87,12 @@ function ResultRoad({ history }: { history: Side[] }) {
   </div>;
 }
 
-function Hand({ title, side, cards, score, shown, winner }: {
-  title: string; side: 'player' | 'banker'; cards: Card[]; score: number | null; shown: Set<string>; winner: boolean;
+/**
+ * 한쪽 카드 3칸. 세 번째 카드를 받는지 미리 드러나지 않게 3칸 모두 뒤집어 두고(2026-11-03 사용자 결정), 받은 카드만 차례로 연다.
+ * 공개가 다 끝난 뒤에야 받지 않은 세 번째 칸을 흐리게 바꾼다.
+ */
+function Hand({ title, side, cards, score, shown, winner, finished }: {
+  title: string; side: 'player' | 'banker'; cards: Card[]; score: number | null; shown: Set<string>; winner: boolean; finished: boolean;
 }) {
   return <div className={`hand hand-${side}${winner ? ' winner' : ''}`}>
     <p className="hand-title">{title}{score !== null && <b> · {score}</b>}{winner && <span className="win-tag">WIN</span>}</p>
@@ -99,7 +103,7 @@ function Hand({ title, side, cards, score, shown, winner }: {
           const face = cardFace(card);
           return <div key={i} className={`card face${face.red ? ' red' : ''}`} aria-label={face.label}><span>{face.rank}</span><span>{face.suit}</span></div>;
         }
-        return <div key={i} className={`card back${i === 2 && !card ? ' empty' : ''}`} aria-hidden="true" />;
+        return <div key={i} className={`card back${finished && !card ? ' unused' : ''}`} aria-hidden="true" />;
       })}
     </div>
   </div>;
@@ -133,9 +137,9 @@ export function BaccaratTable() {
       <RaccoonDealer dealing={phase === 'revealing' || phase === 'closing'} />
       <div className="spots" role="radiogroup" aria-label="베팅 대상">
         <Hand title="PLAYER" side="player" cards={result?.playerCards ?? []} shown={shown}
-          score={result && shownScore(result.playerCards, 'player', shown)} winner={wins('PLAYER')} />
+          score={result && shownScore(result.playerCards, 'player', shown)} winner={wins('PLAYER')} finished={Boolean(finished)} />
         <Hand title="BANKER" side="banker" cards={result?.bankerCards ?? []} shown={shown}
-          score={result && shownScore(result.bankerCards, 'banker', shown)} winner={wins('BANKER')} />
+          score={result && shownScore(result.bankerCards, 'banker', shown)} winner={wins('BANKER')} finished={Boolean(finished)} />
         {SIDES.map(({ side, payout }) => <BetZone key={side} side={side} payout={payout}
           selected={myBet ? placedSide === side : bet.target === side} stake={zoneStake(side)} winner={wins(side)}
           disabled={!game.editable} total={spotTotalText(view, side)} onPick={() => game.pick(side)}
