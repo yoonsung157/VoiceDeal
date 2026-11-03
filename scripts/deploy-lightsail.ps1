@@ -1,6 +1,9 @@
 param(
-    [ValidateSet('package', 'setup', 'deploy', 'rollback', 'status', 'unlock')]
+    [ValidateSet('package', 'setup', 'deploy', 'rollback', 'status', 'unlock', 'error-reports')]
     [string]$Action = 'deploy',
+    # error-reports: how many recent reports to print, and whether to include resolved ones.
+    [int]$Limit = 20,
+    [switch]$All,
     [string]$HostName,
     [string]$KeyPath,
     [string]$Domain,
@@ -187,6 +190,16 @@ switch ($Action) {
     'unlock' {
         Assert-Remote
         Invoke-Remote "cat $lockDir/owner 2>/dev/null || echo 'No deploy lock.'; sudo rm -rf $lockDir"
+    }
+    'error-reports' {
+        # Read-only: prints recent member error reports from the production DB as one JSON object per line.
+        Assert-Remote
+        $where = if ($All) { '' } else { 'WHERE r.resolved_at IS NULL' }
+        $sql = "SELECT row_to_json(t) FROM (SELECT r.id, r.created_at, u.login_id, r.route, r.message, r.app_version, r.user_agent, " +
+            "r.client_errors, r.resolved_at FROM error_reports r JOIN users u ON u.id = r.user_id $where ORDER BY r.id DESC LIMIT $([Math]::Max(1, [Math]::Min($Limit, 200)))) t;"
+        # Base64 keeps the SQL quotes intact through PowerShell, ssh and the remote shell.
+        $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($sql))
+        Invoke-Remote "echo $encoded | base64 -d | sudo -u postgres psql -d voicedeal -X -q -At -v ON_ERROR_STOP=1"
     }
     'status' {
         Assert-Remote
