@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 · `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal` PC · 다음 할 일 3번 백업 실패 관리자 알림 · `C:/Users/yoons/vd-worktrees/backup-alert` · `codex/backup-alert` · `infra/lightsail/backup.sh`·`setup.sh`, `admin/`(대시보드 API), `pages/AdminPage.tsx`, `styles.css` 관리자 부분
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 점검 버그 6개 수정(포커 다이 후 나가기로 방 멈춤, 비디오 포커·룰렛·얼티밋 홀덤 음성 해석, 없는 화면 파일 캐시, 배포 때 DB 테스트 건너뜀) · `C:/Users/yoons/vd-worktrees/audit-fixes` · `codex/audit-fixes` · `sevenpoker/`·`holdem/` 서비스 나가기, `features/videoPoker`·`roulette`·`ultimateHoldem` `voiceCommand.ts`, `infra/lightsail/Caddyfile`, `scripts/deploy-lightsail.ps1`
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 운영 배포 중(멀티 텍사스 홀덤 V20, 서버 백업 완료) · 기본 클론 `main`
 
