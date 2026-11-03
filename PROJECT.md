@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 딜러 원숭이를 내 캐릭터에서 딜러 캐릭터로 옮김 · `C:/Users/yoons/vd-worktrees/monkey-to-dealer` · `codex/monkey-to-dealer` · `shop_items`·`dealerArt`·`avatarArt` · **V35 예약**
 - 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 게임 화면 채팅(왼쪽 고정 반투명 아이콘 → 화면 절반 채팅창) · `C:/Users/yoons/vd-worktrees/game-chat` · `codex/game-chat` · 새 `chat` 백엔드·`features/chat`·App.tsx·styles.css·**V34 예약**
 
 ## 사용자 지시 작업 — 최우선
@@ -41,7 +42,7 @@
 
 ### 대기·진행 중
 
-- 없음
+- 2026-11-03 "아니 딜러캐릭터에 넣어야지 내 캐릭터말고": 방금 배포한 딜러 원숭이(80,000)를 상점 "내 캐릭터"(AVATAR)에서 "딜러 캐릭터"(DEALER, 펭귄 다음)로 옮긴다. 운영에서 산 사람 0명 확인. 진행 중(`codex/monkey-to-dealer`, V35).
 
 ## 다음에 할 일 — 항상 3개 유지
 
