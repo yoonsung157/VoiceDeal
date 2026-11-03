@@ -1,6 +1,7 @@
 package com.voicedeal.admin;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.math.BigDecimal;
@@ -17,10 +18,16 @@ import com.voicedeal.common.AuthenticatedUser;
 @RequestMapping("/api/admin")
 public class AdminController {
     private final AdminService service;
-    public AdminController(AdminService service) { this.service = service; }
+    private final AdminBackupStatus backup;
+    public AdminController(AdminService service, AdminBackupStatus backup) { this.service = service; this.backup = backup; }
     public record ChangeRequest(UUID requestId, BigDecimal expectedBalance, BigDecimal balance, String reason) {}
     @GetMapping("/dashboard")
-    public Map<String, Object> dashboard() { return service.dashboard(); }
+    public Map<String, Object> dashboard() {
+        // 서버 밖 백업 결과는 DB가 아니라 서버 파일에서 읽는다(AdminBackupStatus).
+        Map<String, Object> body = new HashMap<>(service.dashboard());
+        body.put("offsiteBackup", backup.read());
+        return body;
+    }
     @GetMapping("/users")
     public AdminService.Page users(@RequestParam(defaultValue="") String search, @RequestParam(defaultValue="0") int page) { return service.members(search,page); }
     @GetMapping("/users/{id}")

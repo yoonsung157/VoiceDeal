@@ -40,7 +40,8 @@ class AdminApiTest extends PostgresIntegrationTest {
     @Test void roleRevocationAndInactiveAdminTakeEffectWithoutRelogin() throws Exception {
         var admin=actor(true);
         admin.client.get("/api/me").andExpect(jsonPath("$.role").value("ADMIN"));
-        admin.client.get("/api/admin/dashboard").andExpect(status().isOk());
+        admin.client.get("/api/admin/dashboard").andExpect(status().isOk())
+            .andExpect(jsonPath("$.offsiteBackup.state").value("NONE")).andExpect(jsonPath("$.members").exists());
         jdbc.sql("UPDATE users SET role='USER' WHERE id=:id").param("id",admin.id).update();
         admin.client.get("/api/admin/dashboard").andExpect(status().isForbidden());
         jdbc.sql("UPDATE users SET role='ADMIN', status='WITHDRAWN', withdrawn_at=now() WHERE id=:id").param("id",admin.id).update();

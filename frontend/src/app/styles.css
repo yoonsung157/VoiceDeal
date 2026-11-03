@@ -547,6 +547,15 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .admin-stats, .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px,100%),1fr)); gap: 12px; }
 .admin-stats section, .admin-grid section { margin: 0; max-width: none; padding: 20px; background: var(--panel-deep); }
 .admin-stats strong { font-size: 1.5rem; color: var(--purple-light); }
+/* 서버 밖 백업 상태: 정상은 초록 테두리, 실패·오래됨·꺼짐은 빨간 경고, 정보 없음(로컬)은 흐리게. */
+.admin-backup { max-width: none; margin: 0 0 12px; padding: 14px 20px; background: var(--panel-deep); border-left: 4px solid var(--line-strong); }
+.admin-backup h2 { margin: 0 0 4px; font-size: 1rem; }
+.admin-backup p { margin: 0; line-height: 1.6; }
+.admin-backup-ok { border-left-color: var(--green-light); }
+.admin-backup-ok h2 { color: var(--green-light); }
+.admin-backup-warn { border-left-color: var(--rose); background: rgb(244 63 94 / .08); }
+.admin-backup-warn h2 { color: var(--rose); }
+.admin-backup-muted { opacity: .75; }
 .admin-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 24px 0; }
 .admin-filters .field { flex: 1 1 150px; min-width: 0; }
 .admin-page input:not([type=checkbox]), .admin-page select, .admin-page textarea { width: 100%; box-sizing: border-box; background: var(--panel-deep); color: var(--text-soft); border: 1px solid var(--line-strong); padding: 12px; border-radius: 8px; font: inherit; }
