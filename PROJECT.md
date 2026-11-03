@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 같은 IP 하루 가입 1개 제한 · `C:/Users/yoons/vd-worktrees/signup-ip-limit` · `codex/signup-ip-limit` · `user/AccountService`·`AuthController`, **V36** 예약
 
 ## 사용자 지시 작업 — 최우선
 
@@ -41,7 +41,7 @@
 
 ### 대기·진행 중
 
-- 없음
+- 2026-11-03 "동일 ip에서 1일내로 계정 여러개 만드는거 막자" — 진행 중(`codex/signup-ip-limit`)
 
 ## 다음에 할 일 — 항상 3개 유지
 
