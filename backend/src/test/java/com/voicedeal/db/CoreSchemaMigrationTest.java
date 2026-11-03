@@ -34,7 +34,7 @@ class CoreSchemaMigrationTest {
 	private final String password = System.getenv("TEST_DB_PASSWORD");
 	private final String schema = "vd_test_" + UUID.randomUUID().toString().replace("-", "");
 	private Connection connection;
-	private static final int LATEST_VERSION = 33;
+	private static final int LATEST_VERSION = 35;
 	/** 버전 없이 돌며 고칠 때마다 다시 도는 반복 마이그레이션(R__) 수. 지금은 상점 가격표 하나. */
 	private static final int REPEATABLE = 1;
 
@@ -44,7 +44,10 @@ class CoreSchemaMigrationTest {
 
 	@BeforeAll
 	void migrate() {
-		assertThat(flyway().migrate().migrationsExecuted).isEqualTo(LATEST_VERSION + REPEATABLE);
+		// 다른 세션이 예약한 번호가 아직 안 들어와 번호가 빌 수 있어(V34 예약 중 V35 먼저) 개수 대신 마지막 버전을 본다.
+		var result = flyway().migrate();
+		assertThat(result.targetSchemaVersion).isEqualTo(String.valueOf(LATEST_VERSION));
+		assertThat(result.migrations).filteredOn(m -> m.version == null || m.version.isEmpty()).hasSize(REPEATABLE);
 	}
 
 	@AfterAll

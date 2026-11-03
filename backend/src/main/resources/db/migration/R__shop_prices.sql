@@ -4,7 +4,7 @@
 -- 2026-11-03 사용자 결정: 카드 뒷면 20,000(골드 클래식 30,000), 너구리 색 20,000, 펭귄 50,000.
 -- 같은 날 캐릭터(V24): 누더기 너구리 기본, 후드 너구리 80,000, 왕 너구리 200,000.
 -- 같은 날 원숭이 캐릭터(V30): "너구리랑 같은데 누더기 원숭이 5만" → 누더기 원숭이 50,000, 모자 원숭이 80,000, 왕 원숭이 200,000.
--- 같은 날 딜러 원숭이(V33): "가격은 8만원" → 80,000.
+-- 같은 날 딜러 원숭이(V33): "가격은 8만원" → 80,000. V35에서 딜러 캐릭터 '원숭이'(DEALER_MONKEY)로 옮겼다.
 -- 상점 표(V16) 전 버전까지만 올리는 시험(target)에서도 반복 마이그레이션은 돌므로, 표가 없으면 건너뛴다.
 DO $$
 BEGIN
@@ -20,13 +20,13 @@ BEGIN
             WHEN 'DEALER_PINK'    THEN 20000
             WHEN 'DEALER_GOLD'    THEN 20000
             WHEN 'DEALER_PENGUIN' THEN 50000
+            WHEN 'DEALER_MONKEY'  THEN 80000
             WHEN 'AVATAR_BEGGAR'  THEN 0
             WHEN 'AVATAR_HOODIE'  THEN 80000
             WHEN 'AVATAR_KING'    THEN 200000
             WHEN 'AVATAR_MONKEY_BEGGAR' THEN 50000
             WHEN 'AVATAR_MONKEY_HOODIE' THEN 80000
             WHEN 'AVATAR_MONKEY_KING'   THEN 200000
-            WHEN 'AVATAR_MONKEY_DEALER' THEN 80000
             ELSE price END;
     END IF;
 END $$;
