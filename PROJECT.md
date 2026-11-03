@@ -29,6 +29,7 @@
 ### 목록
 
 - 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 다음 할 일 3번 쌓이는 기록 정리(처리한 신고 사진 30일·요청 응답 7일·베팅 없는 공유 판 하루) · `C:/Users/yoons/vd-worktrees/record-cleanup` · `codex/record-cleanup` · 백엔드 `report/`·`common/` 요청 기록·`livetable/`·`crash/`, 필요하면 **V37** 예약
+- 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 열네 번째 게임 너구리 경주(3마리 공유 판, 1등 한 마리 2.9배) · `C:/Users/yoons/vd-worktrees/raccoon-race` · `codex/raccoon-race` · 새 `raccoonrace` 패키지·화면, 로비·관리자 게임 목록, **V38** 예약(V37은 기록 정리 세션 몫)
 
 ## 사용자 지시 작업 — 최우선
 
@@ -41,7 +42,7 @@
 
 ### 대기·진행 중
 
-- 없음
+- 2026-11-03 "너구리 경주 게임도 만들자 너구리중 누가 먼저 도착하는지" — 진행 중(`codex/raccoon-race`). 사용자 결정: 3마리, 모두가 보는 공유 판, 1등 한 마리만 걸기
 
 ## 다음에 할 일 — 항상 3개 유지
 
