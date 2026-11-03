@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 음성 상시 듣기 버튼(13게임) · `C:/Users/yoons/vd-worktrees/voice-always` · `codex/voice-always` · `features/voice`·게임별 `*Voice.tsx`·styles.css · DB 변경 없음
 
 ## 사용자 지시 작업 — 최우선
 
@@ -41,7 +41,7 @@
 
 ### 대기·진행 중
 
-- 없음
+- 2026-11-03 "근데 이거 눌러서 말하기 말고 상시 말하기 버튼도 만들자": 누르고 말하기 옆에 상시 듣기 켜기/끄기 버튼. 사용자 결정: 들은 명령은 누르고 말하기처럼 바로 적용(부르는 말 없음), 화면을 떠나거나 5분 동안 말이 없으면 꺼짐, 음성 있는 13게임 모두. 진행 중(`codex/voice-always`).
 
 ## 다음에 할 일 — 항상 3개 유지
 
