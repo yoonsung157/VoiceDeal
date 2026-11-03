@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 점검 버그 6개 수정(포커 다이 후 나가기로 방 멈춤, 비디오 포커·룰렛·얼티밋 홀덤 음성 해석, 없는 화면 파일 캐시, 배포 때 DB 테스트 건너뜀) · `C:/Users/yoons/vd-worktrees/audit-fixes` · `codex/audit-fixes` · `sevenpoker/`·`holdem/` 서비스 나가기, `features/videoPoker`·`roulette`·`ultimateHoldem` `voiceCommand.ts`, `infra/lightsail/Caddyfile`, `scripts/deploy-lightsail.ps1`
 
 ## 사용자 지시 작업 — 최우선
 
