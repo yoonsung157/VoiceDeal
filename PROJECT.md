@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · **운영 서버 `setup` 다시 실행 중**(Caddy 화면 파일 캐시 수정 반영, 배포 아님) · 기본 클론 `main` · 서버 `/etc/caddy/Caddyfile` — 끝날 때까지 배포·setup 하지 말 것
 
 ## 사용자 지시 작업 — 최우선
 
