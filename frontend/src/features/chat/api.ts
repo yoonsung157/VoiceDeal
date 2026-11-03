@@ -21,7 +21,7 @@ export const deleteChat = (id: number) => call(`/api/chat/${id}`, { method: 'DEL
 
 /** 채팅이 있는 게임 화면. 방이 있는 게임은 방 안에서만 방별 채널을 쓴다(방 목록 화면은 게임 채널). */
 const GAME_ROUTES: Route[] = ['baccarat', 'blackjack', 'seven-poker', 'slot', 'roulette', 'sic-bo', 'video-poker', 'dragon-tiger',
-  'raccoon-hunt', 'ultimate-holdem', 'holdem', 'hilo', 'crash', 'raccoon-race'];
+  'raccoon-hunt', 'ultimate-holdem', 'holdem', 'hilo', 'crash', 'raccoon-race', 'baccarat-squeeze', 'dragon-tiger-squeeze'];
 const ROOM_ROUTES = ['seven-poker', 'holdem', 'hilo'] as const;
 
 /** 지금 화면의 채팅 채널. 게임 화면이 아니면 null. */

@@ -1528,3 +1528,33 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 @keyframes name-rainbow { to { background-position: 0 0, 300% 0; } }
 @media (prefers-reduced-motion: reduce) { .name-tag[data-name-frame="FRAME_RAINBOW"] { animation: none; } }
 .shop-preview .name-tag { font-size: 1.15rem; font-weight: 700; }
+
+/* 바카라(스퀴즈)·드래곤타이거(스퀴즈): 내가 직접 조이는 카드(2026-11-04). 뒷면은 착용한 카드 뒷면 무늬를 쓰고, 앞면은 단계마다 보이는 영역만 겹친다. */
+.squeeze .card.back.sq-waiting { outline: 2px dashed var(--gold); outline-offset: 3px; animation: sq-wait 1.2s ease-in-out infinite; }
+@keyframes sq-wait { 50% { outline-color: transparent; } }
+.sq-area { display: grid; justify-items: center; gap: 10px; margin: 16px auto; padding: 16px; max-width: 420px; border-radius: 18px;
+  border: 1.5px solid rgb(245 197 66 / .45); background: var(--panel-deep); }
+.sq-label { margin: 0; font-weight: 800; letter-spacing: .05em; color: var(--gold); }
+.sq-card { width: 180px; height: 252px; border-radius: 14px; box-sizing: border-box; border: 1px solid var(--card-back-border);
+  background: var(--card-back-bg); box-shadow: var(--card-back-shadow); touch-action: none; user-select: none; cursor: grab;
+  transition: transform .45s ease; }
+.sq-card:active { cursor: grabbing; }
+.sq-card svg { display: block; width: 100%; height: 100%; }
+.sq-card.sq-sideways { transform: rotate(90deg); }
+.sq-card.sq-stage-4 { cursor: default; }
+.sq-face { fill: #ffffff; }
+.sq-pip, .sq-index, .sq-index-suit, .sq-picture text { fill: #0f162e; text-anchor: middle; dominant-baseline: central; font-family: inherit; }
+.sq-card.red .sq-pip, .sq-card.red .sq-index, .sq-card.red .sq-index-suit, .sq-card.red .sq-picture text { fill: var(--rose); }
+.sq-pip { font-size: 20px; }
+.sq-pip.sq-ace { font-size: 46px; }
+.sq-index { font-size: 13px; font-weight: 900; }
+.sq-index-suit { font-size: 11px; }
+.sq-picture rect { fill: none; stroke: var(--gold-dark); stroke-width: 2; }
+.sq-picture rect + rect { stroke: var(--gold); stroke-width: 1; }
+.sq-picture text { font-size: 30px; font-weight: 900; }
+.sq-hint { margin: 0; min-height: 2.6em; text-align: center; color: var(--text-soft); font-size: .9rem; }
+.sq-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+@media (max-width: 480px) { .sq-card { width: 150px; height: 210px; } .sq-area { padding: 12px; } }
+@media (prefers-reduced-motion: reduce) { .sq-card { transition: none; } .squeeze .card.back.sq-waiting { animation: none; } }
+@media (max-width: 720px) { .game-baccaratsqueeze { border-top-color: var(--gold); } .game-dtsqueeze { border-top-color: var(--gold); } }
+.game-baccaratsqueeze .game-en, .game-dtsqueeze .game-en { color: var(--gold); }
