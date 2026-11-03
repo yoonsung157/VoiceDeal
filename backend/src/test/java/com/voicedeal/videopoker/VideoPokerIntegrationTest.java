@@ -37,6 +37,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.voicedeal.card.Card;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.DevHeaderAuthenticationFilter;
+import com.voicedeal.shop.ShopService;
 import com.voicedeal.user.UserService;
 import com.voicedeal.videopoker.VideoPokerService.DealRequest;
 import com.voicedeal.videopoker.VideoPokerService.DrawRequest;
@@ -114,6 +115,9 @@ class VideoPokerIntegrationTest {
 
 	@Autowired
 	ScriptedDecks decks;
+
+	@Autowired
+	ShopService shop;
 
 	@BeforeEach
 	void clearScript() {
@@ -254,6 +258,18 @@ class VideoPokerIntegrationTest {
 		assertThat(state.round().payout()).isEqualTo(400);
 		assertThat(state.balance()).isEqualTo(10_200);
 		assertThat(balance(userId)).isEqualTo(10_200);
+	}
+
+	@Test
+	void idleRoundDoesNotBlockShop() {
+		long userId = newUser();
+		decks.next.add(VideoPokerRulesTest.cards("2S 7H 9D JC KS"));
+		RoundView dealt = videoPoker.deal(userId, deal(0, 200));
+		// 방치된 판은 상점 구매 앞에서 5장을 그대로 남긴 채 정산된다(노 페어라 받는 칩 없음).
+		jdbc.sql("UPDATE video_poker_rounds SET last_action_at = now() - interval '4 hours' WHERE round_id = ?")
+				.param(dealt.roundId()).update();
+		assertThat(shop.buy(userId, "BACK_NEON", UUID.randomUUID()).balanceAfter()).isEqualTo(10_000 - 200 - 3_000);
+		assertThat(videoPoker.state(userId).round().phase()).isEqualTo(Phase.SETTLED);
 	}
 
 	@Test

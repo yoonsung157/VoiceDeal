@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.voicedeal.blackjack.BlackjackService;
+import com.voicedeal.chip.IdleRounds;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.IdempotentRequests;
 import com.voicedeal.common.RequestHash;
@@ -27,10 +27,10 @@ public class ShopService {
     private final UserRepository users;
     private final IdempotentRequests requests;
     private final GameSessionRepository sessions;
-    private final BlackjackService blackjack;
+    private final IdleRounds idleRounds;
 
-    public ShopService(JdbcClient jdbc, UserRepository users, IdempotentRequests requests, GameSessionRepository sessions, BlackjackService blackjack) {
-        this.jdbc = jdbc; this.users = users; this.requests = requests; this.sessions = sessions; this.blackjack = blackjack;
+    public ShopService(JdbcClient jdbc, UserRepository users, IdempotentRequests requests, GameSessionRepository sessions, IdleRounds idleRounds) {
+        this.jdbc = jdbc; this.users = users; this.requests = requests; this.sessions = sessions; this.idleRounds = idleRounds;
     }
 
     public record Item(String id, String kind, String name, long price, boolean owned) {}
@@ -67,7 +67,7 @@ public class ShopService {
         boolean owned = price == 0 || jdbc.sql("SELECT count(*) FROM user_items WHERE user_id=:user AND item_id=:item")
             .param("user", userId).param("item", itemId).query(Long.class).single() > 0;
         if (owned) throw ApiException.conflict("ALREADY_OWNED", "이미 가진 상품이에요.");
-        balance = blackjack.closeIdleRound(userId, balance);
+        balance = idleRounds.closeAll(userId, balance);
         if (sessions.hasUnsettledBet(userId) || sessions.findOpenSeat(userId, "SEVEN_POKER").isPresent())
             throw ApiException.conflict("GAME_IN_PROGRESS", "진행 중인 게임을 끝내고 포커 자리에서 나온 뒤 사 주세요.");
         if (balance < price) throw ApiException.conflict("INSUFFICIENT_BALANCE", "잔액이 부족합니다.");

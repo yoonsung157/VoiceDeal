@@ -7,13 +7,11 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.voicedeal.blackjack.BlackjackService;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.IdempotentRequests;
 import com.voicedeal.common.RequestHash;
 import com.voicedeal.game.GameSessionRepository;
 import com.voicedeal.user.UserRepository;
-import com.voicedeal.videopoker.VideoPokerService;
 
 @Service
 @Profile("!skeleton")
@@ -30,24 +28,22 @@ public class ChipService {
 	private final IdempotentRequests requests;
 	private final ChipTransactionRepository transactions;
 	private final GameSessionRepository sessions;
-	private final BlackjackService blackjack;
-	private final VideoPokerService videoPoker;
+	private final IdleRounds idleRounds;
 
 	public ChipService(UserRepository users, IdempotentRequests requests, ChipTransactionRepository transactions,
-			GameSessionRepository sessions, BlackjackService blackjack, VideoPokerService videoPoker) {
+			GameSessionRepository sessions, IdleRounds idleRounds) {
 		this.users = users;
 		this.requests = requests;
 		this.transactions = transactions;
 		this.sessions = sessions;
-		this.blackjack = blackjack;
-		this.videoPoker = videoPoker;
+		this.idleRounds = idleRounds;
 	}
 
 	public long balance(long userId) {
 		return users.findBalance(userId).orElseThrow(ChipService::userNotFound);
 	}
 
-	/** 잔액 100칩 미만이고 미정산 게임이 없을 때만 10,000칩을 더한다. 횟수 제한은 없다. 방치된 블랙잭·비디오 포커 판은 먼저 끝낸다. */
+	/** 잔액 100칩 미만이고 미정산 게임이 없을 때만 10,000칩을 더한다. 횟수 제한은 없다. 방치된 판은 먼저 끝낸다. */
 	@Transactional
 	public TopUpResponse topUp(long userId, UUID requestId) {
 		Objects.requireNonNull(requestId);
@@ -57,8 +53,7 @@ public class ChipService {
 		if (replayed.isPresent()) {
 			return replayed.get();
 		}
-		balance = blackjack.closeIdleRound(userId, balance);
-		balance = videoPoker.closeIdleRound(userId, balance);
+		balance = idleRounds.closeAll(userId, balance);
 		if (balance >= TOP_UP_BELOW || sessions.hasUnsettledBet(userId)) {
 			throw ApiException.conflict("TOP_UP_NOT_ALLOWED", "잔액이 100칩 미만이고 진행 중인 게임이 없을 때만 충전할 수 있습니다.");
 		}
