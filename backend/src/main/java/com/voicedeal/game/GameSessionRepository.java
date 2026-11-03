@@ -132,6 +132,14 @@ public class GameSessionRepository {
 		if (findOpenSeat(userId, "SEVEN_POKER").isPresent()) {
 			throw ApiException.conflict("SEATED_IN_SEVEN_POKER", "세븐 포커 방에 앉아 있는 동안에는 다른 게임을 시작할 수 없습니다.");
 		}
+		if (findOpenSeat(userId, "HOLDEM").isPresent()) {
+			throw ApiException.conflict("SEATED_IN_HOLDEM", "홀덤 방에 앉아 있는 동안에는 다른 게임을 시작할 수 없습니다.");
+		}
+	}
+
+	/** 세븐 포커나 홀덤 방에 앉아 있는지. 포커 칩은 잔액에서 바로 나가므로 잔액을 바꾸는 다른 기능이 이 값을 확인한다. */
+	public boolean seatedAtPokerTable(long userId) {
+		return findOpenSeat(userId, "SEVEN_POKER").isPresent() || findOpenSeat(userId, "HOLDEM").isPresent();
 	}
 
 	/** 접수됐지만 정산되지 않은 베팅이 있으면 무료 충전을 막는다. */

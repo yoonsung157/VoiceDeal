@@ -68,7 +68,7 @@ public class ShopService {
             .param("user", userId).param("item", itemId).query(Long.class).single() > 0;
         if (owned) throw ApiException.conflict("ALREADY_OWNED", "이미 가진 상품이에요.");
         balance = blackjack.closeIdleRound(userId, balance);
-        if (sessions.hasUnsettledBet(userId) || sessions.findOpenSeat(userId, "SEVEN_POKER").isPresent())
+        if (sessions.hasUnsettledBet(userId) || sessions.seatedAtPokerTable(userId))
             throw ApiException.conflict("GAME_IN_PROGRESS", "진행 중인 게임을 끝내고 포커 자리에서 나온 뒤 사 주세요.");
         if (balance < price) throw ApiException.conflict("INSUFFICIENT_BALANCE", "잔액이 부족합니다.");
         long after = balance - price;

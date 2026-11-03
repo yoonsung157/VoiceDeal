@@ -155,7 +155,7 @@ public class MessageService {
         if (Boolean.TRUE.equals(row.get("claimed"))) throw ApiException.conflict("ALREADY_CLAIMED", "이미 받은 칩입니다.");
         balance = blackjack.closeIdleRound(userId, balance);
         balance = videoPoker.closeIdleRound(userId, balance);
-        if (sessions.hasUnsettledBet(userId) || sessions.findOpenSeat(userId, "SEVEN_POKER").isPresent())
+        if (sessions.hasUnsettledBet(userId) || sessions.seatedAtPokerTable(userId))
             throw ApiException.conflict("GAME_IN_PROGRESS", "진행 중인 게임을 끝내고 포커 자리에서 나온 뒤 받아 주세요.");
         long after = balance + chips;
         if (after > AdminService.MAX_BALANCE) throw ApiException.conflict("BALANCE_LIMIT", "잔액 한도를 넘어 받을 수 없습니다.");

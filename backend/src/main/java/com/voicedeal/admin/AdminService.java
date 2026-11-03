@@ -78,7 +78,7 @@ public class AdminService {
         validatePage(page);
         if (userId != null && userId <= 0) throw ApiException.badRequest("INVALID_USER", "회원 번호를 확인해 주세요.");
         String gameType = game == null ? "" : game;
-        if (!List.of("", "BACCARAT", "BLACKJACK", "SEVEN_POKER", "SLOT", "ROULETTE", "SIC_BO", "VIDEO_POKER", "DRAGON_TIGER", "RACCOON_HUNT", "ULTIMATE_HOLDEM").contains(gameType)) throw ApiException.badRequest("INVALID_GAME", "게임 종류를 확인해 주세요.");
+        if (!List.of("", "BACCARAT", "BLACKJACK", "SEVEN_POKER", "SLOT", "ROULETTE", "SIC_BO", "VIDEO_POKER", "DRAGON_TIGER", "RACCOON_HUNT", "ULTIMATE_HOLDEM", "HOLDEM").contains(gameType)) throw ApiException.badRequest("INVALID_GAME", "게임 종류를 확인해 주세요.");
         LocalDate first = from == null ? LocalDate.of(2000,1,1) : from;
         LocalDate last = to == null ? LocalDate.now(SEOUL) : to;
         if (first.isAfter(last) || first.getYear() < 2000 || last.getYear() > 2100) throw ApiException.badRequest("INVALID_PERIOD", "조회 기간을 확인해 주세요.");
@@ -142,7 +142,7 @@ public class AdminService {
         if (!target.isActive()) throw ApiException.conflict("ACCOUNT_INACTIVE", "탈퇴한 회원의 잔액은 수정할 수 없습니다.");
         if (target.chipBalance() != expectedBalance) throw ApiException.conflict("STALE_BALANCE", "잔액이 변경됐습니다. 새로 조회한 뒤 다시 확인해 주세요.");
         if (balance == target.chipBalance()) throw ApiException.badRequest("UNCHANGED_BALANCE", "현재와 다른 잔액을 입력해 주세요.");
-        if (sessions.hasUnsettledBet(targetId) || sessions.findOpenSeat(targetId, "SEVEN_POKER").isPresent())
+        if (sessions.hasUnsettledBet(targetId) || sessions.seatedAtPokerTable(targetId))
             throw ApiException.conflict("GAME_IN_PROGRESS", "진행 중인 게임을 끝내고 포커 자리에서 나온 뒤 수정해 주세요.");
         long action = requests.begin(adminId, requestId, "ADMIN_BALANCE", hash);
         long delta = Math.subtractExact(balance, target.chipBalance());

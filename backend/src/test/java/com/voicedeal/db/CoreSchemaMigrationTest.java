@@ -34,7 +34,7 @@ class CoreSchemaMigrationTest {
 	private final String password = System.getenv("TEST_DB_PASSWORD");
 	private final String schema = "vd_test_" + UUID.randomUUID().toString().replace("-", "");
 	private Connection connection;
-	private static final int LATEST_VERSION = 19;
+	private static final int LATEST_VERSION = 20;
 
 	private Flyway flyway() {
 		return Flyway.configure().dataSource(url, user, password).schemas(schema).createSchemas(true).load();
@@ -482,6 +482,34 @@ class CoreSchemaMigrationTest {
 		assertRejected(insert + "'PREFLOP', '[]')", "ultimate_holdem_rounds_state_object");
 		execute(insert + "'PREFLOP', '{\"ante\":100}')");
 		assertRejected(insert + "'SETTLED', '{}')", "ultimate_holdem_rounds_pkey");
+	}
+
+	@Test
+	void holdemBetStartsAtZeroAndPotsCanBeSplit() throws SQLException {
+		long userId = insertUser(10_000);
+		long other = insertUser(10_000);
+		long sessionId = queryId("INSERT INTO game_sessions (game_type, status) VALUES ('HOLDEM', 'OPEN') RETURNING id");
+		long playerId = insertPlayer(sessionId, userId, 1);
+		long otherId = insertPlayer(sessionId, other, 2);
+		long roundId = insertRound(sessionId);
+		insertBet(roundId, playerId, "HOLDEM", 0);
+		insertBet(roundId, otherId, "HOLDEM", 50);
+		assertRejected(() -> insertBet(insertRound2(sessionId), playerId, "HOLDEM", -50), "bets_stake_amount");
+
+		String round = "INSERT INTO holdem_rounds (round_id, phase, state, deadline_at) VALUES (" + roundId + ", ";
+		assertRejected(round + "'CHOICE', '{}', now())", "holdem_rounds_phase");
+		assertRejected(round + "'SETTLED', '{}', now())", "holdem_rounds_deadline");
+		execute(round + "'BETTING', '{}', now())");
+
+		execute("INSERT INTO holdem_pots (round_id, pot_no, amount, fee) VALUES (" + roundId + ", 1, 200, 10)");
+		assertRejected("INSERT INTO holdem_pots (round_id, pot_no, amount, fee) VALUES (" + roundId + ", 2, 100, 200)",
+				"holdem_pots_fee_range");
+		execute("INSERT INTO holdem_pot_winners (round_id, pot_no, session_player_id, share) VALUES (" + roundId + ", 1, "
+				+ playerId + ", 95)");
+		execute("INSERT INTO holdem_pot_winners (round_id, pot_no, session_player_id, share) VALUES (" + roundId + ", 1, "
+				+ otherId + ", 95)");
+		assertRejected("INSERT INTO holdem_pot_winners (round_id, pot_no, session_player_id, share) VALUES (" + roundId
+				+ ", 1, " + otherId + ", 1)", "holdem_pot_winners_pkey");
 	}
 
 	// Fixtures
