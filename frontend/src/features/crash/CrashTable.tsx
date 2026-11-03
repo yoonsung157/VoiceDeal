@@ -13,14 +13,14 @@ import { useCrash } from './useCrash';
 const AUTO_PRESETS = [1.5, 2, 3, 5, 10];
 const STAGE_TEXT: Record<Stage, string> = { walk: '너구리가 걷는 중', run: '너구리가 뛰는 중!', rocket: '로켓 발사!' };
 
-/** 곡선 그래프 좌표(viewBox 400×200). 가로는 지금까지 지난 시간(최소 8초), 세로는 배수의 로그(최소 2배까지 보이게). */
+/** 곡선 그래프 좌표(viewBox 400×200). 가로는 지금까지 지난 시간(최소 8초), 세로는 배수(최소 2배까지 보이게)라 점점 가파르게 휜다. */
 function curve(multiplier: number, growth: number): { path: string; x: number; y: number } {
   const elapsed = msToReach(multiplier, growth);
   const span = Math.max(8000, elapsed);
-  const top = Math.log(Math.max(2, multiplier * 1.15));
+  const top = Math.max(2, multiplier * 1.15);
   const point = (ms: number) => {
     const m = Math.exp(growth * ms / 1000);
-    return [ms / span * 380 + 10, 190 - Math.log(m) / top * 170] as const;
+    return [ms / span * 380 + 10, 190 - (m - 1) / (top - 1) * 170] as const;
   };
   const steps = 40;
   const points = Array.from({ length: steps + 1 }, (_, i) => point(elapsed * i / steps));
@@ -90,7 +90,7 @@ function Players({ view }: { view: CrashView | null }) {
       {view.players.map((p, i) => <li key={i} className={`${p.me ? 'me ' : ''}${p.cashout !== null ? 'cashed' : p.outcome === 'LOSE' ? 'lost' : ''}`}>
         <span className="crash-player-name">{p.nickname}{p.me ? ' (나)' : ''}</span>
         <span>{formatChips(p.stake)}칩</span>
-        <span className="crash-player-result">{p.cashout !== null ? `${formatMultiplier(p.cashout)} · +${formatChips(payoutAt(p.stake, p.cashout))}` : p.outcome === 'LOSE' ? '터짐' : '—'}</span>
+        <span className="crash-player-result">{p.cashout !== null ? `${formatMultiplier(p.cashout)} · ${formatChips(payoutAt(p.stake, p.cashout))}칩` : p.outcome === 'LOSE' ? '터짐' : '—'}</span>
       </li>)}
     </ul>
   </div>;
