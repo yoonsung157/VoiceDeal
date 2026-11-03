@@ -29,6 +29,7 @@
 ### 목록
 
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 멀티 텍사스 홀덤(**V20 예약**, 얼티밋 홀덤 V19는 `main`에 합침) · `C:/Users/yoons/vd-worktrees/holdem` · `codex/holdem` · `backend/.../holdem/`, `V20__add_holdem.sql`, `frontend/src/features/holdem/`, 라우트·로비 카드·관리자 게임 필터, `styles.css` 끝 홀덤 부분
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 펭귄 딜러 사진의 배경·테이블 떼어 투명하게(너구리 딜러처럼, 마이그레이션 없음) · `C:/Users/yoons/vd-worktrees/penguin-cutout` · `codex/penguin-cutout` · `frontend/src/shared/assets/penguin-dealer.webp`, `shared/ui/dealerArt.ts`·`RaccoonDealer.tsx`, `pages/ShopPage.tsx`, `styles.css` 딜러 부분
 
 ## 사용자 지시 작업 — 최우선
 
@@ -42,6 +43,7 @@
 ### 대기·진행 중
 
 - 2026-11-03 멀티 텍사스 홀덤 추가("홀덤도 만들자", "멀티 텍사스 홀덤이랑 얼티밋홀덤 둘다 만들자") — 진행 중(V20, 얼티밋 다음). 사용자 결정: 노리밋, 한 방 2~6명, 블라인드 50/100, 사람끼리(세븐 포커와 같은 방·실시간 구조).
+- 2026-11-03 펭귄 딜러 사진에서 테이블과 배경을 없애 너구리 딜러처럼 투명 그림으로 쓰기 — 진행 중(`codex/penguin-cutout`). 로컬 OpenCV GrabCut으로 떼어 냄(새 도구 내려받기 없음).
 
 ## 다음에 할 일 — 항상 3개 유지
 
