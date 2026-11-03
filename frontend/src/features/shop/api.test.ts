@@ -11,7 +11,7 @@ it('상점 응답과 착용 상품이 든 로그인 정보를 받아들인다', 
   expect(isShop({ ...shop, items: [{ id: 'X', kind: 'HAT', name: '?', price: 1, owned: false }] })).toBe(false);
   expect(isShop({ ...shop, items: [{ id: 'AVATAR_KING', kind: 'AVATAR', name: '왕 너구리', price: 200000, owned: false }] })).toBe(true);
   expect(isShop({ ...shop, avatar: undefined })).toBe(false);
-  expect(isShop({ ...shop, items: [{ id: 'FRAME_GOLD', kind: 'NAME_FRAME', name: '금빛', price: 30000, owned: false }] })).toBe(true);
+  expect(isShop({ ...shop, items: [{ id: 'FRAME_GOLD', kind: 'NAME_FRAME', name: '금빛', price: 50000, owned: false }] })).toBe(true);
   expect(isShop({ ...shop, nameFrame: undefined })).toBe(false);
   expect(isMe({ id: 1, loginId: 'a', nickname: 'b', balance: 1, nameFrame: 'FRAME_GOLD' })).toBe(true);
   expect(isMe({ id: 1, loginId: 'a', nickname: 'b', balance: 1, nameFrame: 1 })).toBe(false);

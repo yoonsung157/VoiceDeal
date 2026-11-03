@@ -80,11 +80,11 @@ class ShopApiTest extends PostgresIntegrationTest {
         var user = actor();
         user.client.get("/api/shop").andExpect(jsonPath("$.nameFrame").value("FRAME_NONE"))
             .andExpect(jsonPath("$.items[?(@.id=='FRAME_NONE')].owned").value(true))
-            .andExpect(jsonPath("$.items[?(@.id=='FRAME_SILVER')].price").value(20000))
-            .andExpect(jsonPath("$.items[?(@.id=='FRAME_GOLD')].price").value(30000))
-            .andExpect(jsonPath("$.items[?(@.id=='FRAME_NEON')].price").value(50000))
-            .andExpect(jsonPath("$.items[?(@.id=='FRAME_RAINBOW')].price").value(100000));
-        jdbc.sql("UPDATE users SET chip_balance=60000 WHERE id=:id").param("id",user.id).update();
+            .andExpect(jsonPath("$.items[?(@.id=='FRAME_SILVER')].price").value(30000))
+            .andExpect(jsonPath("$.items[?(@.id=='FRAME_GOLD')].price").value(50000))
+            .andExpect(jsonPath("$.items[?(@.id=='FRAME_NEON')].price").value(80000))
+            .andExpect(jsonPath("$.items[?(@.id=='FRAME_RAINBOW')].price").value(150000));
+        jdbc.sql("UPDATE users SET chip_balance=90000 WHERE id=:id").param("id",user.id).update();
         user.client.post("/api/shop/FRAME_NEON/buy", buy(UUID.randomUUID())).andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(10000));
         user.client.post("/api/shop/equip", equip("FRAME_GOLD")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_OWNED"));
         user.client.post("/api/shop/equip", equip("FRAME_NEON")).andExpect(status().isOk()).andExpect(jsonPath("$.nameFrame").value("FRAME_NEON"))
