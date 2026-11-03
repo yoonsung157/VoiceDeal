@@ -1,0 +1,101 @@
+import { useEffect, useRef, useState } from 'react';
+import { PushToTalk } from './PushToTalk';
+import { BrowserSpeechInput, RecorderMockInput, recognitionConstructor } from './inputs';
+import { VoiceSession } from './session';
+import type { VoiceState } from './session';
+
+type Source = 'mock' | 'browser' | 'text';
+type Feedback = { transcript: string; source: Source; message: string; applied: boolean };
+/** 들은 문장을 게임에 적용한 결과. follow가 있으면 다음 렌더에서 onFollow로 넘긴다(바꾼 금액이 반영된 뒤 시작). */
+export type VoiceResult<F = never> = { message: string; applied: boolean; follow?: F | null };
+
+/** 개발 서버에서만 가짜 응답·직접 입력으로 마이크 없이 흐름을 시험할 수 있다. 운영은 항상 실제 브라우저 인식이다. */
+const DEV = import.meta.env.DEV;
+
+/**
+ * 모든 게임이 같이 쓰는 음성 칸: 누르고 말하기·상시 듣기·결과 표시·개발용 가짜 응답과 직접 입력.
+ * 게임은 누른 순간의 표식(capture)과 들은 문장을 적용하는 함수(apply)만 넘긴다.
+ * 표식은 말하는 동안 판이나 금액이 바뀌었는지 게임이 판단하는 데 쓴다.
+ */
+export function GameVoice<T, F = never>({ id, title, talkLabel, mockLabel, help, ready, capture, apply, mockPhrase, onFollow }: {
+  id: string; title: string; talkLabel: string; mockLabel: string; help: string; ready: boolean;
+  capture: () => T; apply: (transcript: string, ticket: T) => VoiceResult<F>;
+  mockPhrase?: () => string | undefined; onFollow?: (follow: F) => void;
+}) {
+  const [mode, setMode] = useState<'mock' | 'browser'>('browser');
+  const [state, setState] = useState<VoiceState>({ phase: 'idle' });
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [follow, setFollow] = useState<{ value: F } | null>(null);
+  const [typed, setTyped] = useState('');
+  // 누른 순간의 표식. 표식 자체가 null일 수 있어 상자에 담는다. 세션 콜백은 처음 렌더의 것이므로 처리 함수도 ref로 최신 것을 쓴다.
+  const ticket = useRef<{ value: T } | null>(null);
+  const handle = useRef<(transcript: string, source: Source) => void>(() => {});
+  handle.current = (transcript, source) => {
+    const sent = ticket.current;
+    ticket.current = null;
+    if (!sent) return;
+    const result = apply(transcript, sent.value);
+    setFeedback({ transcript, source, message: result.message, applied: result.applied });
+    setFollow(result.follow != null ? { value: result.follow } : null);
+  };
+  const [session] = useState(() => new VoiceSession((next) => {
+    setState(next);
+    if (next.phase === 'success' && next.result) handle.current(next.result.transcript, next.result.source);
+    else if (next.phase === 'error' || next.phase === 'canceled') ticket.current = null;
+  }));
+  // 시작처럼 금액을 바꾼 뒤에 할 일은 바뀐 금액이 반영된 다음 렌더에서 보낸다.
+  useEffect(() => {
+    if (!follow) return;
+    setFollow(null);
+    onFollow?.(follow.value);
+  }, [follow]);
+
+  const supported = Boolean(recognitionConstructor());
+  const busy = ['permission', 'recording', 'processing'].includes(state.phase);
+  const blocked = !ready || state.phase === 'processing' || (mode === 'browser' && !supported);
+  // 누르고 말하기·상시 듣기·직접 입력이 같이 쓰는 준비: 그 순간의 표식을 잡는다.
+  const prepare = () => {
+    ticket.current = { value: capture() };
+    setFollow(null);
+  };
+  const heard = (transcript: string) => { prepare(); handle.current(transcript, 'browser'); };
+  const begin = () => {
+    prepare();
+    const phrase = mockPhrase?.();
+    void session.begin(() => mode === 'mock' ? new RecorderMockInput(phrase) : new BrowserSpeechInput());
+  };
+
+  return <div className="table-voice" aria-labelledby={id}>
+    <div className="voice-heading">
+      <p className="label" id={id}>{title}</p>
+      {DEV && <select className="voice-mode" value={mode} disabled={busy} aria-label="음성 입력 방식"
+        onChange={(event) => { session.cancel(); setMode(event.target.value as 'mock' | 'browser'); }}>
+        <option value="mock">{mockLabel}</option>
+        <option value="browser" disabled={!supported}>실제 브라우저 인식{!supported ? ' (미지원)' : ''}</option>
+      </select>}
+    </div>
+    {mode === 'browser' && !supported && <p className="voice-help" role="status">이 브라우저는 음성 인식을 지원하지 않아요. PC·안드로이드 Chrome에서 써 주세요. 버튼으로는 계속할 수 있어요.</p>}
+    <PushToTalk session={session} busy={busy} recording={state.phase === 'recording'} disabled={blocked} onBegin={begin} label={talkLabel} onHeard={heard} canListen={mode === 'browser' && supported} />
+    <p className="voice-help">{help} · 음성은 브라우저의 인식 서비스(Chrome은 Google)로 보내져 글자로 바뀌어요</p>
+    {busy && <p className="voice-help" role="status">{state.phase === 'recording' ? '듣고 있어요 · 놓으면 종료' : state.phase === 'processing' ? '음성 처리 중' : '마이크 시작을 기다리는 중'}</p>}
+    {(state.phase === 'error' || state.phase === 'canceled') && <p className="voice-help" role="status">{state.message}</p>}
+
+    {feedback && <div className={`voice-candidate${feedback.applied ? '' : ' rejected'}`} role="status" aria-live="polite">
+      <span className="badge">{feedback.source === 'mock' ? '가짜 응답' : feedback.source === 'text' ? '직접 입력' : '실제 인식'}</span>
+      <p className="transcript">“{feedback.transcript}”</p>
+      <p>{feedback.message}</p>
+    </div>}
+
+    {DEV && <form className="voice-typed" onSubmit={(event) => {
+      event.preventDefault();
+      if (!typed.trim() || !ready) return;
+      prepare();
+      handle.current(typed.trim(), 'text');
+      setTyped('');
+    }}>
+      <input value={typed} maxLength={50} placeholder="개발용: 인식 문장 직접 입력" aria-label="개발용 인식 문장 직접 입력"
+        disabled={!ready} onChange={(event) => setTyped(event.target.value)} />
+      <button type="submit" className="cancel" disabled={!ready || !typed.trim()}>해석</button>
+    </form>}
+  </div>;
+}
