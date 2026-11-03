@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 관리자 게임 기록 결과를 승·패·무에 따라 색으로(프론트만) · `C:/Users/yoons/vd-worktrees/history-colors` · `codex/history-colors` · `features/admin/betPlace.ts`, `pages/AdminPage.tsx` 게임 기록 줄, `styles.css` 관리자 표
+- 없음
 
 ## 사용자 지시 작업 — 최우선
 
