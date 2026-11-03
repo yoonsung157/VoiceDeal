@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · **운영 배포 중**(홀덤 빠른 레이즈, 마이그레이션 없음) · 기본 클론 `main` 그대로 — 끝날 때까지 배포·setup·이 폴더에서 합치기 하지 말 것
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 모든 혼자 하는 게임 최대 베팅 없애기·바카라처럼 큰 칩(**V28 예약**) · `C:/Users/yoons/vd-worktrees/no-max` · `codex/no-max` · 블랙잭·드래곤 타이거·룰렛·다이사이·슬롯·비디오 포커·너구리 찾기·얼티밋 홀덤의 규칙(백엔드)·한도·칩(프론트)·음성 해석·도움말, `V28__no_max_bets.sql`
 
 ## 사용자 지시 작업 — 최우선
