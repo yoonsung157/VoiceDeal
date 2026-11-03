@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 무료 충전 버튼을 상단 잔액 옆으로 옮김(게임 화면 "+충전" 버튼은 지움 — **하이로우 세션은 충전 버튼을 넣지 말고 `onToppedUp`으로 잔액만 맞출 것**) · `C:/Users/yoons/vd-worktrees/topbar-charge` · `codex/topbar-charge` · `features/auth/WalletBadge.tsx`, `shared/api/client.ts`, 아홉 게임 `use*.ts`·`*Table.tsx`의 충전 부분, `styles.css` 상단 바·`.charge`
 - 2026-11-03 · `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal` PC · 운영 배포 중(로비 랭킹 위치 조정·관리자 서버 상태, 마이그레이션 없음) · `C:/Users/yoons/vd-worktrees/deploy-ranking2`(main 그대로) · **배포 중**
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 열두 번째 게임 하이로우(세븐 포커식, **V23 예약**) · `C:/Users/yoons/vd-worktrees/hilo` · `codex/hilo` · `backend/.../hilo/`, `V23__add_hilo.sql`, `frontend/src/features/hilo/`, 라우트·로비 멀티플레이 줄·관리자 게임 필터, `GameSessionRepository` 포커 착석 검사, `styles.css` 끝 하이로우 부분
 
