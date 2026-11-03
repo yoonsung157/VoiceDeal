@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 음성 예시 문장에서 "칩" 빼기(문구만) · `C:/Users/yoons/vd-worktrees/voice-nochip` · `codex/voice-nochip` · 바카라·블랙잭·슬롯·비디오 포커 `*Voice.tsx`·`*Help.tsx`, `pages/HomePage.tsx`
+- 없음
 
 ## 사용자 지시 작업 — 최우선
 
