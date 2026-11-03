@@ -13,7 +13,6 @@ import { useRoulette } from './useRoulette';
 import type { RoulettePhase } from './useRoulette';
 import { RouletteWheelView } from './RouletteWheelView';
 
-const TOP_UP_BELOW = 100;
 // 좁은 화면에서 휠을 판 위에 띄운 채 결과를 보여 주는 시간
 const LIFT_HOLD_MS = 1400;
 const STATUS: Partial<Record<RoulettePhase, string>> = {
@@ -54,9 +53,6 @@ export function RouletteTable() {
         <p className="eyebrow">EUROPEAN · SINGLE ZERO · 37 POCKETS</p>
         <div className="title-row"><h2 id="roulette-title">룰렛 (Roulette)</h2><RouletteHelp /></div>
       </div>
-      <button type="button" className="charge" onClick={() => void game.charge()}
-        disabled={!game.editable || !table || table.balance >= TOP_UP_BELOW}
-        aria-label="무료 충전" title="잔액이 100칩 미만일 때 충전할 수 있어요">+충전</button>
     </div>
 
     <div className="roulette-layout">

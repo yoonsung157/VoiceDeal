@@ -13,7 +13,6 @@ import type { TablePhase } from './useBlackjack';
 import { BlackjackHelp } from './BlackjackHelp';
 
 const CHIPS = [100, 1000, 5000];
-const TOP_UP_BELOW = 100;
 const PLAY_ACTIONS: { action: Action; label: string }[] = [
   { action: 'HIT', label: '히트' }, { action: 'STAND', label: '스탠드' },
   { action: 'DOUBLE', label: '더블' }, { action: 'SPLIT', label: '스플릿' },
@@ -126,9 +125,6 @@ export function BlackjackTable() {
         <p className="eyebrow">LIVE PLAY · 6-DECK · DEALER HITS SOFT 17</p>
         <div className="title-row"><h2 id="blackjack-title">블랙잭 (Blackjack)</h2><BlackjackHelp /></div>
       </div>
-      <button type="button" className="charge" onClick={() => void game.charge()}
-        disabled={!game.canBet || !table || table.balance >= TOP_UP_BELOW}
-        aria-label="무료 충전" title="잔액이 100칩 미만이고 진행 중인 판이 없을 때 충전할 수 있어요">+충전</button>
     </div>
 
     <div className="bj-layout">

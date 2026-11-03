@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, chargedText, holdChips, topUp } from '../../shared/api/client';
+import { ApiError, holdChips, onToppedUp } from '../../shared/api/client';
 import { useSession } from '../auth/session';
 import { dealRound, drawCards, getState } from './api';
 import type { RoundView } from './api';
@@ -191,23 +191,14 @@ export function useVideoPoker() {
     deal();
   };
 
-  const charge = async () => {
-    if (!canBet) return;
-    try {
-      const charged = await topUp(crypto.randomUUID());
-      setTable((t) => t && { ...t, balance: charged.balanceAfter });
-      setMessage(chargedText(charged));
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) { signedOut(); return; }
-      setMessage(errorText(error));
-    }
-  };
+  // 상단 잔액의 충전 버튼으로 충전하면 이 화면의 잔액도 맞춘다.
+  useEffect(() => onToppedUp((balance) => setTable((t) => t && { ...t, balance })), []);
 
   return {
     table, round, stake, held, phase, message, busy, inRound, canBet, canHold, blocked, flipping, revealing,
     add: (amount: number) => canBet && table && changeStake((s) => addStake(s, amount, table.balance)),
     reset: () => canBet && changeStake(() => 0),
-    deal, draw: () => draw(), toggle, retry, charge, voiceTicket, applyVoice, confirmVoiceStart,
+    deal, draw: () => draw(), toggle, retry, voiceTicket, applyVoice, confirmVoiceStart,
     reload: () => { void load(); },
   };
 }

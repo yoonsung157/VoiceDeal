@@ -44,8 +44,6 @@ button:not(:disabled) { cursor: pointer; }
 .table-hud h2 { margin: 4px 0 0; font-size: 1.4rem; }
 .coin { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, var(--cyan), var(--cyan-2)); color: var(--on-cyan); font-weight: 900; font-size: .75rem; }
 /* 잔액은 상단 바에만 두고, 게임 제목 줄 오른쪽에는 무료 충전 버튼만 둔다. */
-.table-hud > .charge { flex: none; align-self: flex-start; margin-top: 4px; }
-.table-hud:has(> .charge) { flex-wrap: nowrap; }
 .charge { padding: 4px 10px; border: none; border-radius: 6px; background: linear-gradient(135deg, var(--cyan), var(--cyan-2)); color: var(--on-cyan); font-weight: 900; font-size: .8rem; }
 .hands { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 20px; }
 .hand { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; text-align: center; }
@@ -329,7 +327,13 @@ a.brand { text-decoration: none; }
 .topbar-link { color: var(--text-secondary); text-decoration: none; font-weight: 700; white-space: nowrap; }
 .topbar-link:hover { color: var(--cyan); }
 .topbar-link.who { color: var(--text-soft); }
-.wallet-badge { min-height: 40px; padding: 6px 14px; }
+.wallet-badge { position: relative; min-height: 40px; padding: 6px 8px 6px 14px; gap: 10px; }
+/* 상단 잔액 옆 무료 충전. 결과 안내는 잔액 아래에 잠깐 떠 있다가 사라진다. */
+.wallet-badge .charge { flex: none; white-space: nowrap; }
+.charge:disabled { opacity: .4; cursor: not-allowed; }
+.wallet-notice { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: max-content; max-width: min(320px, calc(100vw - 32px)); margin: 0; padding: 8px 12px; border-radius: 10px;
+  background: var(--panel); border: 1px solid rgb(0 242 254 / .5); color: var(--text); font-size: .85rem; line-height: 1.4; box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
+.wallet-notice.warn { border-color: var(--rose); }
 @media (max-width: 560px) {
   .topbar { padding: 10px 24px; flex-wrap: nowrap; }
   .topbar .brand { letter-spacing: .08em; font-size: .9rem; }
@@ -392,12 +396,13 @@ a.game-card:hover, a.game-card:focus-visible { border-color: var(--cyan); box-sh
 .rank-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .rank-chips { flex: none; color: var(--cyan); font-variant-numeric: tabular-nums; }
 @media (max-width: 720px) { .ranking { grid-template-columns: 1fr; gap: 8px; } .ranking li { padding: 10px 14px; } }
-/* PC(1100px 이상)에서는 로비를 두 칸으로 나눠 칩 랭킹을 오른쪽에 정사각형 칸으로 고정한다(스크롤해도 머리글 아래에 남음).
-   랭킹 칸은 다른 로비 칸을 모두 지나도록 여러 줄에 걸쳐 두고, 1~3위를 세로로 쌓는다. */
-@media (min-width: 1100px) {
+/* PC(1140px 이상)에서는 칩 랭킹을 화면 오른쪽 끝에 정사각형 칸으로 고정한다(스크롤해도 같은 자리, 머리글보다 아래).
+   로비는 두 칸 격자로 오른쪽 260px를 비워 두어, 1140px 이상이면 게임 카드가 랭킹 칸 밑으로 들어가지 않는다.
+   1~3위는 세로로 쌓는다. */
+@media (min-width: 1140px) {
   .lobby-layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; column-gap: 24px; align-items: start; }
   .lobby-layout > * { grid-column: 1; min-width: 0; }
-  .lobby-layout > .ranking-panel { grid-column: 2; grid-row: 1 / span 8; position: sticky; top: 96px; box-sizing: border-box;
+  .lobby-layout > .ranking-panel { position: fixed; right: 24px; top: 160px; z-index: 5; width: 260px; box-sizing: border-box;
     aspect-ratio: 1 / 1; margin: 0; padding: 20px; display: flex; flex-direction: column;
     border: 1.5px solid rgb(245 197 66 / .45); border-radius: 18px; background: var(--panel); box-shadow: 0 0 24px rgb(245 197 66 / .12); }
   .ranking-panel h2 { margin: 2px 0 12px; font-size: 1.15rem; }
@@ -587,6 +592,11 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .admin-backup-warn { border-left-color: var(--rose); background: rgb(244 63 94 / .08); }
 .admin-backup-warn h2 { color: var(--rose); }
 .admin-backup-muted { opacity: .75; }
+.admin-server { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px 20px; margin: 6px 0 0; }
+.admin-server div { min-width: 0; }
+.admin-server dt { font-size: .8rem; opacity: .75; }
+.admin-server dd { margin: 0; font-variant-numeric: tabular-nums; }
+.admin-server-warn dt, .admin-server-warn dd { color: var(--rose); font-weight: 700; }
 .admin-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 24px 0; }
 .admin-filters .field { flex: 1 1 150px; min-width: 0; }
 .admin-page input:not([type=checkbox]), .admin-page select, .admin-page textarea { width: 100%; box-sizing: border-box; background: var(--panel-deep); color: var(--text-soft); border: 1px solid var(--line-strong); padding: 12px; border-radius: 8px; font: inherit; }
@@ -645,7 +655,10 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
   .inbox-detail { position: absolute; inset: 0; min-height: 220px; max-height: none; width: auto; z-index: 1; }
   .inbox-button { width: 36px; height: 36px; }
   .topbar .status { display: none; }
-  .wallet-badge { min-height: 36px; padding: 4px 10px; gap: 6px; }
+  .wallet-badge { min-height: 36px; padding: 4px 6px 4px 10px; gap: 6px; }
+  /* 좁은 화면은 "+"만 보여 닉네임·상점 자리를 남긴다(이름은 aria-label "무료 충전"). */
+  .wallet-badge .charge { padding: 4px 9px; }
+  .wallet-badge .charge-word { display: none; }
   .wallet-badge .coin { display: none; }
   .wallet-badge .amount { white-space: nowrap; font-size: .9rem; }
 }

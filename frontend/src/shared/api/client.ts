@@ -83,6 +83,17 @@ export const getBalance = (signal?: AbortSignal) => call(BALANCE_PATH, { signal 
 /** remainingToday: 이번 충전 뒤 오늘(한국 시간) 남은 무료 충전 횟수. 하루 4번까지다. */
 export const topUp = (requestId: string) => call('/api/chips/top-up', json('POST', { requestId }),
   (b): b is { balanceAfter: number; remainingToday?: number } => isObject(b) && isNumber(b.balanceAfter));
+/** 상단 잔액의 충전 버튼으로 충전했을 때 게임 화면이 자기 잔액을 맞추도록 알리는 window 이벤트(detail: 충전 뒤 잔액). */
+export const TOPPED_UP = 'voicedeal:topped-up';
+export const announceToppedUp = (balance: number) => {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent<number>(TOPPED_UP, { detail: balance }));
+};
+/** 충전 소식을 듣는다. 돌려준 함수를 부르면 그만 듣는다(useEffect 정리 함수로 쓴다). */
+export function onToppedUp(listener: (balance: number) => void): () => void {
+  const handle = (event: Event) => { const balance = (event as CustomEvent<number>).detail; if (typeof balance === 'number') listener(balance); };
+  window.addEventListener(TOPPED_UP, handle);
+  return () => window.removeEventListener(TOPPED_UP, handle);
+}
 /** 충전 성공 안내. 남은 횟수를 함께 알려 준다. */
 export const chargedText = (result: { remainingToday?: number }) => typeof result.remainingToday === 'number'
   ? `10,000칩을 충전했어요. 오늘 무료 충전 ${result.remainingToday}번 남았어요.` : '10,000칩을 충전했어요.';

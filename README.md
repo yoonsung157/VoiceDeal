@@ -270,3 +270,9 @@ DB 덤프는 매일 03:00(KST) `/var/backups/voicedeal`에 7일치 보관하고,
 - 암호화 비밀문구는 서버 `/etc/voicedeal/backup.pass`(root 전용, `setup`이 처음 한 번 만듦)입니다. **서버를 잃으면 이 문구 없이는 Drive 사본을 풀 수 없으므로** 사본을 비밀번호 관리자 등 서버 밖에 보관합니다. 비밀문구를 바꾸면 예전 백업을 풀 수 없습니다.
 - 연결이나 비밀문구가 없으면 서버 보관만 하고, Drive 올리기가 실패해도 서버 보관은 남습니다. 결과는 `/var/log/voicedeal-backup.log`에 남고, 마지막 결과(시도·성공 시각, OK·FAILED·SKIPPED)는 `/var/lib/voicedeal/backup-status`에 남아 관리자 대시보드 맨 위에 보입니다. 마지막 성공이 26시간을 넘으면 결과와 관계없이 "하루 넘게 없음" 경고가 뜹니다(파일 위치는 `app.backup-status-file`로 바꿀 수 있음).
 - 복원: Drive에서 `voicedeal-<시각>.dump.enc`를 내려받아 `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:<비밀문구 파일> -in <파일>.dump.enc -out restore.dump`(Windows는 Git에 든 openssl)로 풀고, 빈 DB에 `pg_restore --no-owner --no-privileges -d <DB> restore.dump`로 넣습니다.
+
+#### 서버 상태(관리자 대시보드)
+
+- 관리자 대시보드의 백업 칸 아래에 서버 상태가 나옵니다(`GET /api/admin/dashboard`의 `server`): 디스크 여유(서버 루트 `/`, `df`의 avail), 메모리 여유(`/proc/meminfo`의 MemAvailable, `free`의 available과 같은 값), 앱 힙(마지막 GC 직후 사용량 / `-Xmx`), 최근 24시간 ERROR 로그 수.
+- 기준: 디스크 여유 15% 미만, 메모리 여유 10% 미만, GC 직후 힙 90% 초과, 오류 로그 5건 이상이면 그 항목이 빨갛게 바뀌고 칸 제목에 "서버 확인 필요"가 뜹니다. 속성 `app.server-status.disk-free-percent`·`memory-free-percent`·`heap-used-percent`·`errors-24h`(디스크 경로는 `disk-path`)로 바꿉니다. 화면 경고를 시험하려면 로컬에서 `--app.server-status.disk-free-percent=100`으로 띄우면 됩니다.
+- 오류 수는 앱이 자기 로그를 직접 셉니다(앱 계정은 journald를 읽을 수 없음). 앱을 다시 시작하면 0부터 다시 세며, 시작한 지 24시간이 안 되면 화면에 "오류 로그(앱 시작 후)"로 나옵니다. 내용은 서버에서 `sudo journalctl -u voicedeal -p err --since "24 hours ago"`로 봅니다.

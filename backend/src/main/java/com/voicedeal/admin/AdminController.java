@@ -20,16 +20,18 @@ public class AdminController {
     private final AdminService service;
     private final AdminBackupStatus backup;
     private final MemberStatusService memberStatus;
-    public AdminController(AdminService service, AdminBackupStatus backup, MemberStatusService memberStatus) {
-        this.service = service; this.backup = backup; this.memberStatus = memberStatus;
+    private final AdminServerStatus server;
+    public AdminController(AdminService service, AdminBackupStatus backup, MemberStatusService memberStatus, AdminServerStatus server) {
+        this.service = service; this.backup = backup; this.memberStatus = memberStatus; this.server = server;
     }
     public record ChangeRequest(UUID requestId, BigDecimal expectedBalance, BigDecimal balance, String reason) {}
     public record StatusRequest(UUID requestId, String status, String reason) {}
     @GetMapping("/dashboard")
     public Map<String, Object> dashboard() {
-        // 서버 밖 백업 결과는 DB가 아니라 서버 파일에서 읽는다(AdminBackupStatus).
+        // 서버 밖 백업 결과와 서버 상태는 DB가 아니라 서버 파일·JVM에서 읽는다(AdminBackupStatus, AdminServerStatus).
         Map<String, Object> body = new HashMap<>(service.dashboard());
         body.put("offsiteBackup", backup.read());
+        body.put("server", server.read());
         return body;
     }
     @GetMapping("/users")

@@ -12,7 +12,6 @@ import type { Spot, Winner } from './spots';
 import { useDragonTiger } from './useDragonTiger';
 import type { DragonTigerPhase } from './useDragonTiger';
 
-const TOP_UP_BELOW = 100;
 const STATUS: Partial<Record<DragonTigerPhase, string>> = {
   loading: '드래곤 타이거 정보를 불러오는 중', dealing: '카드를 나누는 중', retrying: '응답이 늦어 같은 요청으로 다시 확인하는 중',
   revealing: '카드를 공개하는 중', offline: '서버에 연결할 수 없어요',
@@ -101,9 +100,6 @@ export function DragonTigerTable() {
         <p className="eyebrow">8-DECK · ONE CARD EACH · A LOW K HIGH</p>
         <div className="title-row"><h2 id="dt-title">드래곤 타이거 (Dragon Tiger)</h2><DragonTigerHelp /></div>
       </div>
-      <button type="button" className="charge" onClick={() => void game.charge()}
-        disabled={!game.editable || !table || table.balance >= TOP_UP_BELOW}
-        aria-label="무료 충전" title="잔액이 100칩 미만일 때 충전할 수 있어요">+충전</button>
     </div>
 
     <div className="dt-felt">

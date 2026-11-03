@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, chargedText, holdChips, topUp } from '../../shared/api/client';
+import { ApiError, holdChips, onToppedUp } from '../../shared/api/client';
 import { browserStorage } from '../../shared/storage';
 import { useSession } from '../auth/session';
 import { getState, lookupSpin, spin } from './api';
@@ -156,17 +156,8 @@ export function useRoulette() {
 
   const retry = () => { if (pending.current && phase === 'uncertain') void run(pending.current); };
 
-  const charge = async () => {
-    if (BUSY.includes(phase)) return;
-    try {
-      const charged = await topUp(crypto.randomUUID());
-      setTable((t) => t && { ...t, balance: charged.balanceAfter });
-      setMessage(chargedText(charged));
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) { signedOut(); return; }
-      setMessage(errorText(error));
-    }
-  };
+  // 상단 잔액의 충전 버튼으로 충전하면 이 화면의 잔액도 맞춘다.
+  useEffect(() => onToppedUp((balance) => setTable((t) => t && { ...t, balance })), []);
 
   /** 자리에 칩 하나를 올린다. 한 판 합계를 넘으면 올리지 않는다. */
   const place = (spot: Spot, amount: number): boolean => {
@@ -221,7 +212,7 @@ export function useRoulette() {
 
   return {
     table, layout, phase, result, history, message, editable, total: total(layout), canUndo: placed.length > 0,
-    place, undo, clear, start, retry, charge, voiceTicket, applyVoice, confirmVoiceSpin,
+    place, undo, clear, start, retry, voiceTicket, applyVoice, confirmVoiceSpin,
     blocked: table ? blockReason(layout, table.balance) : '서버 상태를 불러오는 중이에요.',
   };
 }
