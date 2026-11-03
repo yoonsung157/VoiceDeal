@@ -245,10 +245,17 @@ VOICEDEAL_DOMAIN=
 ./scripts/deploy-lightsail.ps1 deploy
 ```
 
-- `setup`: 스왑 1GB, Java 21, PostgreSQL 18(PGDG), Caddy 설치, DB 계정·DB 생성, Caddy·systemd·백업 cron 설치. DB 비밀번호는 서버에서 무작위로 만들어 `/etc/voicedeal/voicedeal.env`(root 전용)에만 저장합니다. 다시 실행해도 기존 DB와 비밀번호를 덮어쓰지 않습니다.
+- `setup`: 스왑 1GB, rclone, Java 21, PostgreSQL 18(PGDG), Caddy 설치, DB 계정·DB 생성, Caddy·systemd·백업 cron 설치. DB 비밀번호는 서버에서 무작위로 만들어 `/etc/voicedeal/voicedeal.env`(root 전용)에만 저장합니다. 다시 실행해도 기존 DB와 비밀번호를 덮어쓰지 않습니다.
 - `deploy`: 프론트 빌드·테스트, 백엔드 `package`(테스트 포함) → jar와 `web/` 업로드 → 이전 버전 보관 후 교체·재시작 → 서버 내부 health UP 확인 → `https://도메인/api/health` 확인. 서버에서 health UP이 되지 않으면 자동으로 이전 버전으로 되돌립니다.
 - `status`: 서비스 상태·health·디스크·메모리 확인. `rollback`: 직전 버전으로 되돌리기. `package`: 업로드 없이 `backend/target/release`만 만듭니다.
 - 안전장치(여러 세션이 동시에 작업하므로): `deploy`는 빌드 전에 `git fetch`로 확인해 ① 커밋 안 된 변경(추적 파일 전체, `frontend`·`backend`·`infra`·`scripts` 아래 새 파일)이 있거나 ② 현재 커밋이 `origin/main`과 다르면 멈춥니다. `deploy`·`rollback`은 서버의 `/run/lock/voicedeal-deploy` 잠금을 잡고 끝나면(실패해도) 풉니다. 다른 배포가 진행 중이면 누가·언제 잡았는지 보여 주고 멈춥니다. 중단된 배포로 잠금이 남으면 `./scripts/deploy-lightsail.ps1 unlock`으로 풉니다(서버를 재부팅해도 풀립니다).
 - git worktree에서 실행하면 `.env.deploy`와 `.tools/jdk21`은 원래 클론에서 찾습니다. 새 worktree에는 `node_modules`가 없으므로 먼저 `npm --prefix frontend ci`를 실행합니다.
 
-DB 덤프는 매일 03:00(KST) `/var/backups/voicedeal`에 7일치 보관합니다. 같은 디스크에 있으므로 서버 자체 장애에는 대비하지 못합니다. 새 DB 마이그레이션이 든 배포 전에는 서버에서 `sudo /usr/local/bin/voicedeal-backup`으로 한 번 더 백업합니다(완료 줄에 파일 경로가 나옵니다).
+DB 덤프는 매일 03:00(KST) `/var/backups/voicedeal`에 7일치 보관하고, AES-256으로 암호화한 사본을 Google Drive `voicedeal-backups` 폴더에 30일치 올립니다(`backup.sh`, 서버의 rclone). 서버가 통째로 사라져도 Drive 사본으로 복원할 수 있습니다. 새 DB 마이그레이션이 든 배포 전에는 서버에서 `sudo /usr/local/bin/voicedeal-backup`으로 한 번 더 백업합니다(완료 줄에 파일 경로가 나옵니다).
+
+#### 서버 밖 백업(Google Drive)
+
+- Drive 연결은 서버 `/etc/voicedeal/rclone.conf`(root 전용, rclone 원격 이름 `gdrive`, 권한 `drive.file` — rclone이 만든 파일만 다룸)에 있습니다. 처음 연결하거나 다시 연결할 때는 PC에서 SSH 터널(`ssh -L 53682:127.0.0.1:53682 ...`)을 연 채 서버에서 `sudo rclone config create gdrive drive scope=drive.file config_is_local=true --config /etc/voicedeal/rclone.conf`를 실행하고, 나온 `http://127.0.0.1:53682/auth?...` 주소를 PC 브라우저에서 열어 Google 계정으로 허용합니다.
+- 암호화 비밀문구는 서버 `/etc/voicedeal/backup.pass`(root 전용, `setup`이 처음 한 번 만듦)입니다. **서버를 잃으면 이 문구 없이는 Drive 사본을 풀 수 없으므로** 사본을 비밀번호 관리자 등 서버 밖에 보관합니다. 비밀문구를 바꾸면 예전 백업을 풀 수 없습니다.
+- 연결이나 비밀문구가 없으면 서버 보관만 하고, Drive 올리기가 실패해도 서버 보관은 남습니다. 결과는 `/var/log/voicedeal-backup.log`에 남습니다.
+- 복원: Drive에서 `voicedeal-<시각>.dump.enc`를 내려받아 `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:<비밀문구 파일> -in <파일>.dump.enc -out restore.dump`(Windows는 Git에 든 openssl)로 풀고, 빈 DB에 `pg_restore --no-owner --no-privileges -d <DB> restore.dump`로 넣습니다.
