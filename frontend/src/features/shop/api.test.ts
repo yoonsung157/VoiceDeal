@@ -5,10 +5,12 @@ import { isMe } from '../auth/api';
 import { parseRoute } from '../../app/routes';
 afterEach(() => vi.unstubAllGlobals());
 
-const shop: Shop = { items: [{ id: 'BACK_NEON', kind: 'CARD_BACK', name: '네온 그리드', price: 3000, owned: true }], cardBack: 'BACK_NEON', dealer: 'DEALER_CLASSIC', balance: 7000 };
+const shop: Shop = { items: [{ id: 'BACK_NEON', kind: 'CARD_BACK', name: '네온 그리드', price: 3000, owned: true }], cardBack: 'BACK_NEON', dealer: 'DEALER_CLASSIC', avatar: 'AVATAR_BEGGAR', balance: 7000 };
 it('상점 응답과 착용 상품이 든 로그인 정보를 받아들인다', () => {
   expect(isShop(shop)).toBe(true);
   expect(isShop({ ...shop, items: [{ id: 'X', kind: 'HAT', name: '?', price: 1, owned: false }] })).toBe(false);
+  expect(isShop({ ...shop, items: [{ id: 'AVATAR_KING', kind: 'AVATAR', name: '왕 너구리', price: 200000, owned: false }] })).toBe(true);
+  expect(isShop({ ...shop, avatar: undefined })).toBe(false);
   expect(isMe({ id: 1, loginId: 'a', nickname: 'b', balance: 1, cardBack: 'BACK_NEON', dealer: 'DEALER_MINT' })).toBe(true);
   expect(isMe({ id: 1, loginId: 'a', nickname: 'b', balance: 1 })).toBe(true);
   expect(isMe({ id: 1, loginId: 'a', nickname: 'b', balance: 1, cardBack: 3 })).toBe(false);

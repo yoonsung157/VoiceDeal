@@ -1,14 +1,14 @@
 import { call, isNumber, isObject, json } from '../../shared/api/client';
 
-export type ItemKind = 'CARD_BACK' | 'DEALER';
+export type ItemKind = 'CARD_BACK' | 'DEALER' | 'AVATAR';
 export interface ShopItem { id: string; kind: ItemKind; name: string; price: number; owned: boolean }
-export interface Shop { items: ShopItem[]; cardBack: string; dealer: string; balance: number }
+export interface Shop { items: ShopItem[]; cardBack: string; dealer: string; avatar: string; balance: number }
 export interface BuyResult { requestId: string; itemId: string; price: number; balanceAfter: number }
 
 export const isShopItem = (v: unknown): v is ShopItem => isObject(v) && typeof v.id === 'string'
-  && (v.kind === 'CARD_BACK' || v.kind === 'DEALER') && typeof v.name === 'string' && isNumber(v.price) && typeof v.owned === 'boolean';
+  && (v.kind === 'CARD_BACK' || v.kind === 'DEALER' || v.kind === 'AVATAR') && typeof v.name === 'string' && isNumber(v.price) && typeof v.owned === 'boolean';
 export const isShop = (v: unknown): v is Shop => isObject(v) && Array.isArray(v.items) && v.items.every(isShopItem)
-  && typeof v.cardBack === 'string' && typeof v.dealer === 'string' && isNumber(v.balance);
+  && typeof v.cardBack === 'string' && typeof v.dealer === 'string' && typeof v.avatar === 'string' && isNumber(v.balance);
 const isBuyResult = (v: unknown): v is BuyResult => isObject(v) && typeof v.requestId === 'string' && typeof v.itemId === 'string'
   && isNumber(v.price) && isNumber(v.balanceAfter);
 

@@ -537,6 +537,8 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .poker-seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 16px; }
 .poker-seat { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px; text-align: center; min-width: 0; }
 .poker-seat .hand-title { color: var(--cyan); margin: 0 0 8px; overflow-wrap: anywhere; }
+.poker-seat .seat-avatar { display: block; width: 72px; height: 72px; margin: 0 auto 4px; object-fit: contain; filter: drop-shadow(0 4px 8px rgb(0 0 0 / .35)); }
+.poker-seat.folded .seat-avatar { filter: grayscale(.8); opacity: .6; }
 .poker-seat.mine { border-color: var(--line-strong); background: linear-gradient(180deg, rgb(0 242 254 / .06), transparent), var(--panel); }
 .poker-seat.acting { border-color: var(--cyan); box-shadow: var(--glow); }
 .poker-seat.winner { border-color: var(--green); box-shadow: 0 0 16px rgb(16 185 129 / .4); }
@@ -697,6 +699,7 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .shop-grid li.equipped { border-color: var(--cyan); box-shadow: var(--glow); }
 .shop-preview { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 130px; border-radius: 10px; background: var(--well); }
 .shop-preview .dealer-image { width: 120px; }
+.shop-preview .avatar-image { width: 120px; height: 120px; object-fit: contain; }
 .shop-name { display: flex; justify-content: space-between; gap: 8px; margin: 0; }
 .shop-name span { color: var(--text-secondary); white-space: nowrap; }
 .shop-grid .badge { justify-self: start; margin: 0; }

@@ -11,6 +11,7 @@ import { HoldemHelp } from './HoldemHelp';
 import { HoldemVoice } from './HoldemVoice';
 import { LOBBY_HREF, useHoldemRoom } from './useHoldem';
 import type { RoomPhase } from './useHoldem';
+import { SeatAvatar } from '../../shared/ui/SeatAvatar';
 
 const STATUS: Partial<Record<RoomPhase, string>> = {
   loading: '방 정보를 불러오는 중', sending: '처리 중', retrying: '응답이 늦어 같은 요청으로 다시 확인하는 중',
@@ -50,6 +51,7 @@ function PlayerSeat({ room, player, hand }: { room: RoomView; player: Player; ha
   const won = hand.pots.some((pot) => pot.winnerSeatNos.includes(player.seatNo));
   const cards: (Card | null)[] = player.holeCards.length === 2 ? player.holeCards : player.folded ? [] : [null, null];
   return <div className={`poker-seat he-seat${mine ? ' mine' : ''}${acting ? ' acting' : ''}${player.folded ? ' folded' : ''}${won ? ' winner' : ''}`}>
+    <SeatAvatar avatar={seat?.avatar} />
     <p className="hand-title">
       {seatName(room.seats, player.seatNo)}{mine && ' (나)'}
       {positionTags(hand, player.seatNo).map((tag) => <span key={tag} className={`he-pos he-pos-${tag.toLowerCase()}`}>{tag}</span>)}
@@ -167,6 +169,7 @@ export function HoldemRoom({ roomId }: { roomId: number }) {
     <div className="poker-seats he-seats">
       {hand ? rotateToMe(hand.players, room.mySeatNo).map((player) => <PlayerSeat key={player.seatNo} room={room} player={player} hand={hand} />)
         : rotateToMe(room.seats, room.mySeatNo).map((seat) => <div key={seat.seatNo} className={`poker-seat he-seat${seat.seatNo === room.mySeatNo ? ' mine' : ''}`}>
+          <SeatAvatar avatar={seat.avatar} />
           <p className="hand-title">{seat.nickname}{seat.seatNo === room.mySeatNo && ' (나)'}{seat.host && <span className="seat-tag">방장</span>}</p>
           <p className="muted">첫 판을 기다리는 중</p>
         </div>)}
