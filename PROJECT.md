@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 딜러 원숭이(V33) **운영 배포 중**
 - 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 게임 화면 채팅(왼쪽 고정 반투명 아이콘 → 화면 절반 채팅창) · `C:/Users/yoons/vd-worktrees/game-chat` · `codex/game-chat` · 새 `chat` 백엔드·`features/chat`·App.tsx·styles.css·**V34 예약**
 
 ## 사용자 지시 작업 — 최우선
