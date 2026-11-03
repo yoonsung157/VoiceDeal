@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · **운영 배포 중**(모든 게임 실제 음성 인식, 마이그레이션 없음) · 기본 클론 `main` — 끝날 때까지 배포·setup·이 폴더에서 합치기 하지 말 것
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 바카라·드래곤 타이거를 모두가 보는 공유 테이블로(서버가 판을 계속 진행, **V26 예약**) · `C:/Users/yoons/vd-worktrees/live-tables` · `codex/live-tables` · `baccarat/`, `dragontiger/`, 새 `livetable/`(가칭), `V26__live_tables.sql`, `features/baccarat/`, `features/dragonTiger/`, `CoreSchemaMigrationTest`
 
 ## 사용자 지시 작업 — 최우선
