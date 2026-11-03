@@ -28,7 +28,9 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 · `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal` PC · 운영 배포 중(로비 랭킹 옆 고정·무료 충전 하루 4번, 마이그레이션 없음) · `C:/Users/yoons/vd-worktrees/deploy-ranking`(main 그대로) · **배포 중**
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 다음 할 일 3번 운영 서버 상태(디스크·메모리·오류 수)를 관리자 대시보드에 · `C:/Users/yoons/vd-worktrees/server-status` · `codex/server-status` · `admin/` 백엔드(새 `AdminServerStatus`·`AdminController` 대시보드), `features/admin`·`AdminPage.tsx` 대시보드, `styles.css` 관리자 부분
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 열두 번째 게임 하이로우(세븐 포커식, **V23 예약**) · `C:/Users/yoons/vd-worktrees/hilo` · `codex/hilo` · `backend/.../hilo/`, `V23__add_hilo.sql`, `frontend/src/features/hilo/`, 라우트·로비 멀티플레이 줄·관리자 게임 필터, `GameSessionRepository` 포커 착석 검사, `styles.css` 끝 하이로우 부분
 
 ## 사용자 지시 작업 — 최우선
 
@@ -41,7 +43,7 @@
 
 ### 대기·진행 중
 
-- 없음
+- 2026-11-03 하이로우 게임 추가("하이로우 게임도 만들자", "포커랑 비슷한 하이로우") — 진행 중. 사용자 결정: 세븐 포커와 같은 진행(2~4명, 앤티 100, 초이스·4~7구·히든, 같은 베팅 행동, 수수료 5%) + 히든 베팅 뒤 하이·로우·스윙 동시 선언, 로우는 숫자만(A=1, 무늬·스트레이트·플러시 무시, 다른 숫자 5장 필요, 자격 제한 없음), 스윙은 하이·로우 모두 혼자 이겨야 하고 한쪽 선언자가 없으면 다른 쪽이 팟 전부.
 
 ## 다음에 할 일 — 항상 3개 유지
 
