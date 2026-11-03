@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 음성 해석 안내 문구의 예시에서도 "칩" 빼기 뒤 바로 다시 배포 · `C:/Users/yoons/vd-worktrees/voice-nochip2` · `codex/voice-nochip2` · 바카라·블랙잭·슬롯·비디오 포커 `voiceCommand.ts`
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · **운영 배포 중**(음성 안내 문구 칩 빼기, 마이그레이션 없음) · 기본 클론 `main` — 끝날 때까지 배포·setup·이 폴더에서 합치기 하지 말 것
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 휴대폰 홀덤 행동 버튼 화면 아래 고정(프론트만) · `C:/Users/yoons/vd-worktrees/holdem-sticky` · `codex/holdem-sticky` · `features/holdem/HoldemRoom.tsx` ActionBar, `styles.css` 홀덤 부분
 
 ## 사용자 지시 작업 — 최우선
