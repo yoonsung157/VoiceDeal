@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 오류 신고에 사진 첨부(**V31 예약**) · `C:/Users/yoons/vd-worktrees/report-images` · `codex/report-images` · `report/`, `V31__error_report_images.sql`, `features/report/`, `pages/AdminPage.tsx` 오류 신고 탭, `scripts/deploy-lightsail.ps1`(신고 사진 받기)
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 상점 캐릭터에 원숭이 3종 추가(**V30 예약**) · `C:/Users/yoons/vd-worktrees/monkey` · `codex/monkey` · `V30__add_monkey_avatars.sql`, `R__shop_prices.sql`, `shared/assets/avatar-monkey-*.webp`, `shared/ui/avatarArt.ts`, `CoreSchemaMigrationTest`
 
 ## 사용자 지시 작업 — 최우선
