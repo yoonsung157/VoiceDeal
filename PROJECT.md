@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · **운영 배포 중**(게임 채팅 V34) · 기본 클론 main — 끝날 때까지 기본 클론에 합치지 말 것
 - 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 딜러 원숭이를 내 캐릭터에서 딜러 캐릭터로 옮김 · `C:/Users/yoons/vd-worktrees/monkey-to-dealer` · `codex/monkey-to-dealer` · `shop_items`·`dealerArt`·`avatarArt` · **V35 예약**
 
 ## 사용자 지시 작업 — 최우선
