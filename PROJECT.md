@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 다음 할 일 3번 쌓이는 기록 정리(처리한 신고 사진 30일·요청 응답 7일·베팅 없는 공유 판 하루) · `C:/Users/yoons/vd-worktrees/record-cleanup` · `codex/record-cleanup` · 백엔드 `report/`·`common/` 요청 기록·`livetable/`·`crash/`, 필요하면 **V37** 예약
 
 ## 사용자 지시 작업 — 최우선
 
