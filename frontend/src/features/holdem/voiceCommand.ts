@@ -1,14 +1,15 @@
 import { amountTokens, parseKoreanNumber } from '../../shared/koreanNumber';
 import type { Action, RoomView } from './api';
 import { ACTION_LABELS, clampRaise, myPlayer, raisePresets } from './flow';
+import type { PotPreset } from './flow';
 
 /**
- * 인식 문장에서 얻은 명령. 레이즈는 "레이즈 오백"(이번 라운드 총액 500), "하프"(½ 팟), "팟"(팟만큼)으로 말한다.
+ * 인식 문장에서 얻은 명령. 레이즈는 "레이즈 오백"(이번 라운드 총액 500)이나 팟 비율("삼분의 일", "하프", "삼분의 이", "팟", "더블 팟")로 말한다.
  * 버튼과 같은 요청을 바로 보낸다(세븐 포커 음성과 같은 방식).
  */
 export type VoiceCommand =
   | { kind: 'action'; action: Exclude<Action, 'RAISE'> }
-  | { kind: 'raise'; to: number | null; preset: '½ 팟' | '팟' | null }
+  | { kind: 'raise'; to: number | null; preset: PotPreset | null }
   | { kind: 'reject'; reason: string };
 
 /** 말하기 시작한 순간의 판 번호·판 버전. 판이 없으면 null. */
@@ -24,18 +25,25 @@ const WORDS: [RegExp, VoiceCommand['kind'] | Exclude<Action, 'RAISE'>][] = [
   [/콜|call|받아|받을게|따라가/, 'CALL'],
 ];
 const RAISE = /레이즈|raise|올려|베팅|벳|bet/;
-const HALF = /하프|반팟|절반/;
+// 팟 비율 이름. 앞에서부터 처음 맞는 것을 쓴다. "팟"은 금액 뒤에 보므로 "더블 팟"을 여기 둔다. 숫자가 든 말("3분의1")은 금액보다 먼저 본다.
+const FRACTIONS: [RegExp, PotPreset][] = [
+  [/더블팟|2배팟|두배팟|이배팟|투팟|팟두배|팟2배|doublepot/, '2배 팟'],
+  [/삼분의이|3분의2/, '⅔ 팟'],
+  [/삼분의일|3분의1/, '⅓ 팟'],
+  [/하프|반팟|절반|이분의일|2분의1|half/, '½ 팟'],
+];
 const POT = /팟|풀|pot/;
 
 export function parseHoldemCommand(transcript: string): VoiceCommand {
   const text = transcript.toLowerCase().replace(/[\s.,!?·~]/g, '');
   if (NEGATION.test(text)) return { kind: 'reject', reason: '부정 표현이 있어 실행하지 않았어요. 원하는 행동만 다시 말해 주세요.' };
   const found = WORDS.filter(([pattern]) => pattern.test(text)).map(([, action]) => action as Exclude<Action, 'RAISE'>);
-  const raise = RAISE.test(text) || HALF.test(text) || POT.test(text);
+  const fraction = FRACTIONS.find(([pattern]) => pattern.test(text))?.[1] ?? null;
+  const raise = RAISE.test(text) || fraction !== null || POT.test(text);
   if (found.length + (raise ? 1 : 0) > 1) return { kind: 'reject', reason: '행동이 여러 개예요. 하나만 말해 주세요.' };
   if (found.length === 1) return { kind: 'action', action: found[0] };
   if (raise) {
-    if (HALF.test(text)) return { kind: 'raise', to: null, preset: '½ 팟' };
+    if (fraction) return { kind: 'raise', to: null, preset: fraction };
     const amounts = amountTokens(text);
     if (amounts.length > 1) return { kind: 'reject', reason: '금액이 여러 개예요. 하나만 말해 주세요.' };
     if (amounts.length === 1) {
@@ -46,7 +54,7 @@ export function parseHoldemCommand(transcript: string): VoiceCommand {
     if (POT.test(text)) return { kind: 'raise', to: null, preset: '팟' };
     return { kind: 'raise', to: null, preset: null };
   }
-  return { kind: 'reject', reason: '명령을 알아듣지 못했어요. 예: "콜", "체크", "레이즈 오백", "하프", "올인", "폴드".' };
+  return { kind: 'reject', reason: '명령을 알아듣지 못했어요. 예: "콜", "체크", "레이즈 오백", "하프", "삼분의 일", "올인", "폴드".' };
 }
 
 export type VoiceDecision =

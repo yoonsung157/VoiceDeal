@@ -34,8 +34,12 @@ export function canStart(room: RoomView, userId: number): boolean {
 
 const floorUnit = (n: number) => Math.floor(n / UNIT) * UNIT;
 
+/** 팟 비율 레이즈 이름과 비율. 콜한 뒤의 팟에 이 비율만큼 더 얹는다(작게 ⅓, 보통 ½·⅔, 크게 팟·2배 — 2026-11-03 사용자 결정으로 셋만 더함). */
+export const POT_FRACTIONS = [['⅓ 팟', 1 / 3], ['½ 팟', 1 / 2], ['⅔ 팟', 2 / 3], ['팟', 1], ['2배 팟', 2]] as const;
+export type PotPreset = typeof POT_FRACTIONS[number][0];
+
 /**
- * 레이즈 빠른 선택(이번 라운드 총액). 최소, 팟의 절반, 팟만큼(콜한 뒤 팟 크기를 더 얹음). 범위를 벗어나면 빼고, 같은 값은 하나만 둔다.
+ * 레이즈 빠른 선택(이번 라운드 총액). 최소와 팟 비율들(콜한 뒤 팟 × 비율을 더 얹음, 50칩 단위 내림). 범위를 벗어나면 빼고, 같은 값은 앞의 것 하나만 둔다.
  * 남은 칩 전부는 올인 버튼으로 낸다.
  */
 export function raisePresets(hand: Hand, me: Player): { label: string; to: number }[] {
@@ -44,8 +48,7 @@ export function raisePresets(hand: Hand, me: Player): { label: string; to: numbe
   const potAfterCall = hand.pot + toCall;
   const candidates = [
     { label: '최소', to: hand.minRaiseTo },
-    { label: '½ 팟', to: floorUnit(hand.currentBet + potAfterCall / 2) },
-    { label: '팟', to: floorUnit(hand.currentBet + potAfterCall) },
+    ...POT_FRACTIONS.map(([label, ratio]) => ({ label, to: floorUnit(hand.currentBet + potAfterCall * ratio) })),
   ];
   const seen = new Set<number>();
   return candidates.filter(({ to }) => {

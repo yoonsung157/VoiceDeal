@@ -29,8 +29,11 @@ it('방 상태 형식을 검사한다', () => {
 });
 
 it('레이즈 빠른 선택은 범위 안의 50칩 단위만, 입력값은 50칩 단위로 올린다', () => {
-  // 콜 50 뒤 팟 200: ½ 팟 = 100 + 100 = 200(최소와 같아 하나만), 팟 = 100 + 200 = 300.
-  expect(raisePresets(hand, me)).toEqual([{ label: '최소', to: 200 }, { label: '팟', to: 300 }]);
+  // 콜 50 뒤 팟 200: ⅓ 팟 = 100 + 66 → 150(최소 미만이라 뺌), ½ 팟 = 200(최소와 같아 하나만), ⅔ 팟 = 233 → 200(같아 뺌), 팟 = 300, 2배 팟 = 500.
+  expect(raisePresets(hand, me)).toEqual([{ label: '최소', to: 200 }, { label: '팟', to: 300 }, { label: '2배 팟', to: 500 }]);
+  // 팟이 크면 비율마다 따로 나온다: 콜 50 뒤 팟 1,200 → ⅓ 500, ½ 700, ⅔ 900, 팟 1,300, 2배 2,500.
+  expect(raisePresets({ ...hand, pot: 1_150 }, me).map((p) => [p.label, p.to])).toEqual([
+    ['최소', 200], ['⅓ 팟', 500], ['½ 팟', 700], ['⅔ 팟', 900], ['팟', 1_300], ['2배 팟', 2_500]]);
   expect(clampRaise(hand, 120)).toBe(200);
   expect(clampRaise(hand, 260)).toBe(300);
   expect(clampRaise(hand, 10_000)).toBeNull();
@@ -56,6 +59,11 @@ describe('parseHoldemCommand', () => {
     ['삼백 올려', { kind: 'raise', to: 300, preset: null }],
     ['하프', { kind: 'raise', to: null, preset: '½ 팟' }],
     ['팟', { kind: 'raise', to: null, preset: '팟' }],
+    ['삼분의 일', { kind: 'raise', to: null, preset: '⅓ 팟' }],
+    ['3분의 1 레이즈', { kind: 'raise', to: null, preset: '⅓ 팟' }],
+    ['삼분의 이 올려', { kind: 'raise', to: null, preset: '⅔ 팟' }],
+    ['더블 팟', { kind: 'raise', to: null, preset: '2배 팟' }],
+    ['팟 두 배', { kind: 'raise', to: null, preset: '2배 팟' }],
     ['레이즈', { kind: 'raise', to: null, preset: null }],
   ])('%s', (text, expected) => expect(parseHoldemCommand(text)).toEqual(expected));
 
