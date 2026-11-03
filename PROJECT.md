@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 · `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal` PC · 로비 랭킹 칸 위치 조정(더 오른쪽·아래) · `C:/Users/yoons/vd-worktrees/ranking-move` · `codex/ranking-move` · `styles.css` 로비 칩 랭킹 부분
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 열두 번째 게임 하이로우(세븐 포커식, **V23 예약**) · `C:/Users/yoons/vd-worktrees/hilo` · `codex/hilo` · `backend/.../hilo/`, `V23__add_hilo.sql`, `frontend/src/features/hilo/`, 라우트·로비 멀티플레이 줄·관리자 게임 필터, `GameSessionRepository` 포커 착석 검사, `styles.css` 끝 하이로우 부분
 
 ## 사용자 지시 작업 — 최우선
