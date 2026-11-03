@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 상점에 닉네임 테두리 추가 · `C:/Users/yoons/vd-worktrees/name-frame` · `codex/name-frame` · `shop`·`user`·채팅·랭킹·멀티 자리·크래시 닉네임 표시, `ShopPage`, **V39** 예약(V38은 너구리 경주 세션 몫)
+- 없음
 
 ## 사용자 지시 작업 — 최우선
 
@@ -41,7 +41,7 @@
 
 ### 대기·진행 중
 
-- 2026-11-03 "상점에 닉네임 테두리 추가하자" — 진행 중(`codex/name-frame`)
+- 없음
 
 ## 다음에 할 일 — 항상 3개 유지
 
