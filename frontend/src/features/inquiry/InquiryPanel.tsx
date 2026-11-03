@@ -66,9 +66,10 @@ export function InquiryPanel() {
     {loadError && <p role="alert" className="message">{loadError}</p>}
     {list && !list.items.length && <p className="account-meta">남긴 문의가 없어요.</p>}
     {list && list.items.length > 0 && <ul className="inquiry-list">{list.items.map((item) => <li key={item.id}>
-      <p className="inquiry-head"><strong>{item.title}</strong><span className={item.answer ? 'badge' : 'badge pending'}>{item.answer ? '답변 완료' : '답변 대기'}</span></p>
+      <p className="inquiry-head"><strong>{item.title}</strong><span className={item.answer ? 'badge' : item.ignoredAt ? 'badge closed' : 'badge pending'}>{item.answer ? '답변 완료' : item.ignoredAt ? '닫힘' : '답변 대기'}</span></p>
       <p className="account-meta">{time(item.createdAt)}</p>
       <p className="inquiry-body">{item.body}</p>
+      {!item.answer && item.ignoredAt && <p className="account-meta">관리자가 답변 없이 닫은 문의예요. 답변 대기 개수에는 세지 않아요.</p>}
       {item.answer && <div className="inquiry-answer"><p className="account-meta">관리자 답변 · {time(item.answeredAt)}</p><p className="inquiry-body">{item.answer}</p></div>}
     </li>)}</ul>}
     {list && list.total > list.pageSize && <div className="admin-pagination">

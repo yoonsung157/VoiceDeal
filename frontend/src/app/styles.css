@@ -633,6 +633,7 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .inquiry-list, .admin-inquiries { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .inquiry-list li, .admin-inquiries li { border: 1px solid var(--line); border-radius: 12px; background: var(--panel-deep); padding: 12px 14px; }
 .inquiry-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 4px; overflow-wrap: anywhere; }
+.badge.closed { border-color: var(--line-strong); background: transparent; color: var(--text-soft); white-space: nowrap; }
 .badge.pending { border-color: rgb(0 242 254 / .5); background: rgb(0 242 254 / .12); color: var(--cyan); white-space: nowrap; }
 .inquiry-body { margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-soft); }
 .inquiry-answer { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--purple); background: rgb(168 85 247 / .08); border-radius: 0 8px 8px 0; }
