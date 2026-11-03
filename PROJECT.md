@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 음성 예시 문장에서 "칩" 빼기(문구만) · `C:/Users/yoons/vd-worktrees/voice-nochip` · `codex/voice-nochip` · 바카라·블랙잭·슬롯·비디오 포커 `*Voice.tsx`·`*Help.tsx`, `pages/HomePage.tsx`
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 바카라·드래곤 타이거를 모두가 보는 공유 테이블로(서버가 판을 계속 진행, **V26 예약**) · `C:/Users/yoons/vd-worktrees/live-tables` · `codex/live-tables` · `baccarat/`, `dragontiger/`, 새 `livetable/`(가칭), `V26__live_tables.sql`, `features/baccarat/`, `features/dragonTiger/`, `CoreSchemaMigrationTest`
 
 ## 사용자 지시 작업 — 최우선
