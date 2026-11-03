@@ -39,6 +39,8 @@ apt_get install -y postgresql-18 caddy
 id voicedeal &>/dev/null || useradd --system --home-dir /opt/voicedeal --shell /usr/sbin/nologin voicedeal
 install -d -o root -g root -m 755 /opt/voicedeal /srv/voicedeal/web
 install -d -o root -g root -m 700 /etc/voicedeal /var/backups/voicedeal
+# 백업 결과(backup-status)는 서비스 사용자가 읽어 관리자 대시보드에 보여 준다.
+install -d -o root -g root -m 755 /var/lib/voicedeal
 
 # DB 비밀번호는 서버에서 무작위로 만들고 이 파일에만 둔다. 이미 있으면 그대로 쓴다.
 env_file=/etc/voicedeal/voicedeal.env
