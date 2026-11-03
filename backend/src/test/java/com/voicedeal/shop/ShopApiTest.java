@@ -57,7 +57,11 @@ class ShopApiTest extends PostgresIntegrationTest {
         user.client.get("/api/shop").andExpect(jsonPath("$.avatar").value("AVATAR_BEGGAR"))
             .andExpect(jsonPath("$.items[?(@.id=='AVATAR_BEGGAR')].owned").value(true))
             .andExpect(jsonPath("$.items[?(@.id=='AVATAR_HOODIE')].price").value(80000))
-            .andExpect(jsonPath("$.items[?(@.id=='AVATAR_KING')].price").value(200000));
+            .andExpect(jsonPath("$.items[?(@.id=='AVATAR_KING')].price").value(200000))
+            .andExpect(jsonPath("$.items[?(@.id=='AVATAR_MONKEY_BEGGAR')].price").value(50000))
+            .andExpect(jsonPath("$.items[?(@.id=='AVATAR_MONKEY_HOODIE')].price").value(80000))
+            .andExpect(jsonPath("$.items[?(@.id=='AVATAR_MONKEY_KING')].price").value(200000))
+            .andExpect(jsonPath("$.items[?(@.id=='AVATAR_MONKEY_BEGGAR')].owned").value(false));
         user.client.post("/api/shop/AVATAR_HOODIE/buy", buy(UUID.randomUUID())).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INSUFFICIENT_BALANCE"));
         jdbc.sql("UPDATE users SET chip_balance=90000 WHERE id=:id").param("id",user.id).update();
         user.client.post("/api/shop/AVATAR_HOODIE/buy", buy(UUID.randomUUID())).andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(10000));

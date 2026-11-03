@@ -2,11 +2,17 @@
 import beggarImage from '../assets/avatar-beggar.webp';
 import hoodieImage from '../assets/avatar-hoodie.webp';
 import kingImage from '../assets/avatar-king.webp';
+import monkeyBeggarImage from '../assets/avatar-monkey-beggar.webp';
+import monkeyHoodieImage from '../assets/avatar-monkey-hoodie.webp';
+import monkeyKingImage from '../assets/avatar-monkey-king.webp';
 
 const ART: Record<string, { src: string; alt: string }> = {
   AVATAR_BEGGAR: { src: beggarImage, alt: '누더기 너구리' },
   AVATAR_HOODIE: { src: hoodieImage, alt: '후드 너구리' },
   AVATAR_KING: { src: kingImage, alt: '왕 너구리' },
+  AVATAR_MONKEY_BEGGAR: { src: monkeyBeggarImage, alt: '누더기 원숭이' },
+  AVATAR_MONKEY_HOODIE: { src: monkeyHoodieImage, alt: '모자 원숭이' },
+  AVATAR_MONKEY_KING: { src: monkeyKingImage, alt: '왕 원숭이' },
 };
 
 export const avatarArt = (avatar?: string | null) => (avatar && ART[avatar]) || ART.AVATAR_BEGGAR;
