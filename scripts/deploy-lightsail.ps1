@@ -1,9 +1,12 @@
 param(
-    [ValidateSet('package', 'setup', 'deploy', 'rollback', 'status', 'unlock', 'error-reports')]
+    [ValidateSet('package', 'setup', 'deploy', 'rollback', 'status', 'unlock', 'error-reports', 'error-report-images')]
     [string]$Action = 'deploy',
     # error-reports: how many recent reports to print, and whether to include resolved ones.
     [int]$Limit = 20,
     [switch]$All,
+    # error-report-images: which report, and the local folder to save its photos in.
+    [long]$ReportId,
+    [string]$OutDir = (Join-Path ([IO.Path]::GetTempPath()) 'voicedeal-report-images'),
     [string]$HostName,
     [string]$KeyPath,
     [string]$Domain,
@@ -196,10 +199,32 @@ switch ($Action) {
         Assert-Remote
         $where = if ($All) { '' } else { 'WHERE r.resolved_at IS NULL' }
         $sql = "SELECT row_to_json(t) FROM (SELECT r.id, r.created_at, u.login_id, r.route, r.message, r.app_version, r.user_agent, " +
-            "r.client_errors, r.resolved_at FROM error_reports r JOIN users u ON u.id = r.user_id $where ORDER BY r.id DESC LIMIT $([Math]::Max(1, [Math]::Min($Limit, 200)))) t;"
+            "r.client_errors, r.resolved_at, (SELECT count(*) FROM error_report_images i WHERE i.report_id = r.id) AS image_count " +
+            "FROM error_reports r JOIN users u ON u.id = r.user_id $where ORDER BY r.id DESC LIMIT $([Math]::Max(1, [Math]::Min($Limit, 200)))) t;"
         # Base64 keeps the SQL quotes intact through PowerShell, ssh and the remote shell.
         $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($sql))
         Invoke-Remote "echo $encoded | base64 -d | sudo -u postgres psql -d voicedeal -X -q -At -v ON_ERROR_STOP=1"
+    }
+    'error-report-images' {
+        # Read-only: saves the photos attached to one error report as <OutDir>/report-<id>-<n>.<ext>.
+        Assert-Remote
+        if ($ReportId -le 0) { throw 'Pass -ReportId <id> (see error-reports).' }
+        $sql = "SELECT position || '|' || mime_type || '|' || encode(data, 'base64') FROM error_report_images WHERE report_id = $ReportId ORDER BY position;"
+        $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($sql))
+        $options = Get-SshOptions
+        # psql wraps long base64 output at 76 characters; join the lines back per image.
+        $raw = (ssh @options "$User@$HostName" "echo $encoded | base64 -d | sudo -u postgres psql -d voicedeal -X -q -At -v ON_ERROR_STOP=1") -join "`n"
+        Assert-NativeSuccess 'Reading report images failed.'
+        New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+        $saved = @()
+        foreach ($record in ($raw -split "`n(?=\d+\|image/)")) {
+            if ($record -notmatch '^(\d+)\|(image/(jpeg|png|webp))\|([\s\S]+)$') { continue }
+            $ext = @{ 'jpeg' = 'jpg'; 'png' = 'png'; 'webp' = 'webp' }[$Matches[3]]
+            $file = Join-Path $OutDir "report-$ReportId-$($Matches[1]).$ext"
+            [IO.File]::WriteAllBytes($file, [Convert]::FromBase64String(($Matches[4] -replace '\s', '')))
+            $saved += $file
+        }
+        if ($saved.Count) { $saved } else { Write-Host "No photos on report $ReportId." }
     }
     'status' {
         Assert-Remote
