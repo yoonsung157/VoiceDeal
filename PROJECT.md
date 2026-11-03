@@ -30,6 +30,7 @@
 
 - 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 열네 번째 게임 너구리 경주(3마리 공유 판, 1등 한 마리 2.9배) · `C:/Users/yoons/vd-worktrees/raccoon-race` · `codex/raccoon-race` · 새 `raccoonrace` 패키지·화면, 로비·관리자 게임 목록, **V38** 예약(V37은 기록 정리 세션 몫)
 - 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 상점에 닉네임 테두리 추가 · `C:/Users/yoons/vd-worktrees/name-frame` · `codex/name-frame` · `shop`·`user`·채팅·랭킹·멀티 자리·크래시 닉네임 표시, `ShopPage`, **V39** 예약(V38은 너구리 경주 세션 몫)
+- 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 관리자 게임 기록에 그때 당시 잔액 표시 · `C:/Users/yoons/vd-worktrees/admin-game-balance` · `codex/admin-game-balance` · `admin/AdminService.java`(게임 기록 조회)·`AdminApiTest`·`pages/AdminPage.tsx`, 마이그레이션 없음
 
 ## 사용자 지시 작업 — 최우선
 
@@ -44,6 +45,7 @@
 
 - 2026-11-03 "너구리 경주 게임도 만들자 너구리중 누가 먼저 도착하는지" — 진행 중(`codex/raccoon-race`). 사용자 결정: 3마리, 모두가 보는 공유 판, 1등 한 마리만 걸기
 - 2026-11-03 "상점에 닉네임 테두리 추가하자" — 진행 중(`codex/name-frame`)
+- 2026-11-03 "게임기록에서 현재의 잔액말고 그때 당시의 잔액을 표시하는걸로 변경하자" — 진행 중(`codex/admin-game-balance`). 사용자 결정: 관리자 게임 기록 줄마다 그 베팅이 끝났을 때 잔액(그 베팅의 마지막 칩 거래 직후 잔액) 하나만 표시
 
 ## 다음에 할 일 — 항상 3개 유지
 
