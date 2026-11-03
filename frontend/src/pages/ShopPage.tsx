@@ -4,7 +4,7 @@ import { useSession } from '../features/auth/session';
 import { buyItem, equipItem, getShop, withEquipped } from '../features/shop/api';
 import type { ItemKind, Shop, ShopItem } from '../features/shop/api';
 import { ApiError } from '../shared/api/client';
-import dealerImage from '../shared/assets/raccoon-dealer-lavender.png';
+import { dealerArt } from '../shared/ui/dealerArt';
 
 const chips = (value: number) => value.toLocaleString('ko-KR');
 const sections: { kind: ItemKind; title: string; note: string }[] = [
@@ -16,7 +16,7 @@ const sections: { kind: ItemKind; title: string; note: string }[] = [
 function Preview({ item }: { item: ShopItem }) {
   return item.kind === 'CARD_BACK'
     ? <div className="shop-preview" data-card-back={item.id}><div className="card back" aria-hidden="true" /><div className="card back" aria-hidden="true" /></div>
-    : <div className="shop-preview" data-dealer={item.id}><img className="dealer-image" src={dealerImage} alt="" width="1254" height="1254" /></div>;
+    : <div className="shop-preview" data-dealer={item.id}><img className="dealer-image" src={dealerArt(item.id).src} alt="" width="1254" height="1254" /></div>;
 }
 
 /**

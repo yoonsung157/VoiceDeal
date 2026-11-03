@@ -42,8 +42,7 @@ class CoreSchemaMigrationTest {
 
 	@BeforeAll
 	void migrate() {
-		// 다른 세션이 예약한 번호가 아직 합쳐지지 않아 번호가 비어 있을 수 있으므로 실행 개수 대신 최종 버전을 본다.
-		assertThat(flyway().migrate().targetSchemaVersion).isEqualTo(Integer.toString(LATEST_VERSION));
+		assertThat(flyway().migrate().migrationsExecuted).isEqualTo(LATEST_VERSION);
 	}
 
 	@AfterAll
