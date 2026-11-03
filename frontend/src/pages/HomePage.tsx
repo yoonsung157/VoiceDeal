@@ -14,9 +14,10 @@ const GAMES = [
   { key: 'raccoonhunt', name: '너구리 찾기', en: 'RACCOON HUNT', desc: '땅굴로 이어진 동굴 3개. 너구리가 숨었다가 어느 동굴에서 나올지 맞혀요.', meta: '맞히면 2.9배 · 확률 1/3 · “가운데 동굴 천 걸고 시작”', href: ROUTE_HREF['raccoon-hunt'] },
 ];
 
-/** 로비에서 한 줄씩 보여 줄 분류. 한 줄이 화면보다 길면 옆으로 넘겨 본다. */
+/** 로비에서 한 줄씩 보여 줄 분류. 한 줄이 화면보다 길면 옆으로 넘겨 본다. 다른 사람과 함께하는 게임은 멀티플레이 줄에 모은다. */
 const GROUPS = [
-  { key: 'card', title: '카드 게임', en: 'CARD', games: ['baccarat', 'blackjack', 'poker', 'videopoker', 'dragontiger', 'ultimateholdem'] },
+  { key: 'multi', title: '멀티플레이', en: 'MULTIPLAYER', games: ['poker'] },
+  { key: 'card', title: '카드 게임', en: 'CARD', games: ['baccarat', 'blackjack', 'videopoker', 'dragontiger', 'ultimateholdem'] },
   { key: 'table', title: '머신·테이블 게임', en: 'MACHINE & TABLE', games: ['slot', 'roulette', 'sicbo', 'raccoonhunt'] },
 ];
 
