@@ -18,6 +18,7 @@ public class InquiryController {
     public InquiryController(InquiryService inquiries, CurrentUserProvider currentUser) { this.inquiries = inquiries; this.currentUser = currentUser; }
     public record AskRequest(UUID requestId, String title, String body) {}
     public record AnswerRequest(UUID requestId, String answer) {}
+    public record IgnoreRequest(UUID requestId, Boolean ignored) {}
 
     @PostMapping("/api/inquiries")
     public InquiryService.AskResult ask(HttpServletRequest http, @RequestBody AskRequest body) {
@@ -35,5 +36,9 @@ public class InquiryController {
     @PostMapping("/api/admin/inquiries/{id}/answer")
     public InquiryService.AnswerResult answer(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable long id, @RequestBody AnswerRequest body) {
         return inquiries.answer(admin.id(), id, body.requestId(), body.answer());
+    }
+    @PostMapping("/api/admin/inquiries/{id}/ignore")
+    public InquiryService.IgnoreResult ignore(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable long id, @RequestBody IgnoreRequest body) {
+        return inquiries.ignore(admin.id(), id, body.requestId(), body.ignored());
     }
 }

@@ -51,7 +51,7 @@ public class AdminService {
             """).param("start", start).param("end", end).query().listOfRows();
         long rooms = jdbc.sql("SELECT count(*) FROM seven_poker_rooms p JOIN game_sessions s ON s.id=p.session_id WHERE s.status='OPEN'")
             .query(Long.class).single();
-        long inquiries = jdbc.sql("SELECT count(*) FROM inquiries WHERE answer IS NULL").query(Long.class).single();
+        long inquiries = jdbc.sql("SELECT count(*) FROM inquiries WHERE answer IS NULL AND ignored_at IS NULL").query(Long.class).single();
         return Map.of("date", LocalDate.now(SEOUL).toString(), "timezone", "Asia/Seoul", "members", members, "games", games, "openRooms", rooms,
             "openInquiries", inquiries);
     }
@@ -111,7 +111,7 @@ public class AdminService {
             a.balance_before, coalesce(a.reason, am.title, si.name) AS reason, coalesce(a.admin_user_id, am.admin_user_id) AS admin_user_id, actor.login_id AS admin_login_id
             """ : """
             b.id, u.id AS user_id, u.login_id, b.round_id, s.game_type, b.target, b.stake_amount,
-            b.payout_amount, b.status, b.outcome, b.created_at::text AS created_at
+            b.payout_amount, b.status, b.outcome, b.created_at::text AS created_at, u.chip_balance AS current_balance
             """;
         params.put("limit", PAGE_SIZE); params.put("offset", (long)page * PAGE_SIZE);
         String order = chips ? "t.id" : "b.id";

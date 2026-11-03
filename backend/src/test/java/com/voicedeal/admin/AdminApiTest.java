@@ -90,6 +90,9 @@ class AdminApiTest extends PostgresIntegrationTest {
         long round=jdbc.sql("INSERT INTO game_rounds(session_id,round_no,status,rules_snapshot) VALUES(:session,1,'IN_PROGRESS','{}') RETURNING id").param("session",session).query(Long.class).single();
         jdbc.sql("INSERT INTO bets(round_id,session_player_id,target,stake_amount,status) VALUES(:round,:player,'PLAYER',100,'ACCEPTED')").param("round",round).param("player",player).update();
         admin.client.post("/api/admin/users/"+target.id+"/balance",command(UUID.randomUUID(),balance(target.id),20000,"시험 보상 지급")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("GAME_IN_PROGRESS"));
+        // 게임 기록 줄마다 그 회원의 지금 잔액이 함께 온다.
+        jdbc.sql("UPDATE users SET chip_balance=12345 WHERE id=:id").param("id",target.id).update();
+        admin.client.get("/api/admin/games?userId="+target.id).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].current_balance").value(12345));
         var seated=actor(false);
         seated.client.post("/api/seven-poker/rooms","{\"requestId\":\""+UUID.randomUUID()+"\",\"name\":\"관리 시험방\"}").andExpect(status().isOk());
         admin.client.post("/api/admin/users/"+seated.id+"/balance",command(UUID.randomUUID(),10000,20000,"시험 보상 지급")).andExpect(status().isConflict());

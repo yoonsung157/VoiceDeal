@@ -71,6 +71,37 @@ class InquiryApiTest extends PostgresIntegrationTest {
         admin.client.get("/api/admin/inquiries?status=WRONG").andExpect(status().isBadRequest());
     }
 
+    String ignore(UUID request, boolean ignored) { return "{\"requestId\":\""+request+"\",\"ignored\":"+ignored+"}"; }
+
+    @Test void ignoringClosesWithoutMessageFreesTheLimitAndCanBeUndoneOrAnswered() throws Exception {
+        var admin = actor(true); var user = actor(false);
+        for (String title : new String[] { "첫 문의", "둘째 문의", "셋째 문의" }) user.client.post("/api/inquiries", ask(UUID.randomUUID(), title)).andExpect(status().isOk());
+        long id = inquiryId(user);
+        user.client.post("/api/admin/inquiries/"+id+"/ignore", ignore(UUID.randomUUID(), true)).andExpect(status().isForbidden());
+
+        UUID key = UUID.randomUUID();
+        admin.client.post("/api/admin/inquiries/"+id+"/ignore", ignore(key, true)).andExpect(status().isOk()).andExpect(jsonPath("$.ignored").value(true));
+        admin.client.post("/api/admin/inquiries/"+id+"/ignore", ignore(key, true)).andExpect(status().isOk());
+        admin.client.post("/api/admin/inquiries/"+id+"/ignore", ignore(key, false)).andExpect(status().isConflict());
+        // 닫은 문의는 알림이 없고, 답변 대기에서 빠지며, 회원의 대기 개수에도 세지 않아 새 문의를 남길 수 있다.
+        assertThat(count("SELECT count(*) FROM user_messages WHERE user_id=:id", user.id)).isZero();
+        user.client.get("/api/inquiries").andExpect(jsonPath("$.open").value(2)).andExpect(jsonPath("$.items[0].ignoredAt").isString())
+            .andExpect(jsonPath("$.items[0].answer").doesNotExist());
+        admin.client.get("/api/admin/inquiries?status=OPEN").andExpect(jsonPath("$.items[?(@.id=="+id+")]").isEmpty());
+        admin.client.get("/api/admin/inquiries?status=IGNORED").andExpect(jsonPath("$.items[?(@.id=="+id+")].ignored_by_login_id").isNotEmpty());
+        user.client.post("/api/inquiries", ask(UUID.randomUUID(), "넷째 문의")).andExpect(status().isOk());
+
+        // 다시 열면 답변 대기로 돌아오고, 닫은 뒤에 답하면 닫힘 표시가 지워진다. 답한 문의는 닫을 수 없다.
+        admin.client.post("/api/admin/inquiries/"+id+"/ignore", ignore(UUID.randomUUID(), false)).andExpect(status().isOk());
+        admin.client.get("/api/admin/inquiries?status=OPEN").andExpect(jsonPath("$.items[?(@.id=="+id+")]").isNotEmpty());
+        admin.client.post("/api/admin/inquiries/"+id+"/ignore", ignore(UUID.randomUUID(), true)).andExpect(status().isOk());
+        admin.client.post("/api/admin/inquiries/"+id+"/answer", answer(UUID.randomUUID(), "그래도 답해요.")).andExpect(status().isOk());
+        assertThat(count("SELECT count(*) FROM inquiries WHERE id=:id AND ignored_at IS NULL AND answer IS NOT NULL", id)).isOne();
+        admin.client.post("/api/admin/inquiries/"+id+"/ignore", ignore(UUID.randomUUID(), true)).andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code").value("ALREADY_ANSWERED"));
+        admin.client.post("/api/admin/inquiries/999999999/ignore", ignore(UUID.randomUUID(), true)).andExpect(status().isNotFound());
+    }
+
     @Test void withdrawnMemberGetsAnswerWithoutMessage() throws Exception {
         var admin = actor(true); var user = actor(false);
         user.client.post("/api/inquiries", ask(UUID.randomUUID(), "탈퇴 전 문의")).andExpect(status().isOk());
