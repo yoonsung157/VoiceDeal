@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 운영 배포 중(펭귄 딜러 배경 떼기 + 얼티밋 홀덤 V19, 서버 백업 먼저) · 기본 클론 `main`
 - 2026-11-03 · `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal` PC · 다음 할 일 2번 운영 DB 백업을 Google Drive에 보관(서버 rclone, 암호화) · `C:/Users/yoons/vd-worktrees/offsite-backup` · `codex/offsite-backup` · `infra/lightsail/backup.sh`·`setup.sh`, README 운영 절, 운영 서버 백업 설정
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 점검 수정: 방치된 판 자동 정리 누락(충전·칩 받기·상점), 너구리 딜러 그림 webp 변환 · `C:/Users/yoons/vd-worktrees/idle-fix` · `codex/idle-fix` · `chip/ChipService.java`, `message/MessageService.java`, `shop/ShopService.java`, `shared/assets/raccoon-dealer-*`, `shared/ui/dealerArt.ts`
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 멀티 텍사스 홀덤(**V20 예약**, 얼티밋 홀덤 V19는 `main`에 합침) · `C:/Users/yoons/vd-worktrees/holdem` · `codex/holdem` · `backend/.../holdem/`, `V20__add_holdem.sql`, `frontend/src/features/holdem/`, 라우트·로비 카드·관리자 게임 필터, `styles.css` 끝 홀덤 부분
