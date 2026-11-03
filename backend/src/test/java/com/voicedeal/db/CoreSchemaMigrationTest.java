@@ -34,7 +34,7 @@ class CoreSchemaMigrationTest {
 	private final String password = System.getenv("TEST_DB_PASSWORD");
 	private final String schema = "vd_test_" + UUID.randomUUID().toString().replace("-", "");
 	private Connection connection;
-	private static final int LATEST_VERSION = 18;
+	private static final int LATEST_VERSION = 19;
 
 	private Flyway flyway() {
 		return Flyway.configure().dataSource(url, user, password).schemas(schema).createSchemas(true).load();
@@ -463,6 +463,25 @@ class CoreSchemaMigrationTest {
 		assertRejected(insert + "'DEALT', '[]')", "video_poker_rounds_state_object");
 		execute(insert + "'DEALT', '{\"stake\":10000}')");
 		assertRejected(insert + "'SETTLED', '{}')", "video_poker_rounds_pkey");
+	}
+
+	@Test
+	void ultimateHoldemBetsUseOneRowPerSpotAndStoreServerState() throws SQLException {
+		long userId = insertUser(10_000);
+		long sessionId = queryId("INSERT INTO game_sessions (game_type, status) VALUES ('ULTIMATE_HOLDEM', 'OPEN') RETURNING id");
+		long playerId = insertPlayer(sessionId, userId, 1);
+		long roundId = insertRound(sessionId);
+		for (String target : new String[] { "UTH_ANTE", "UTH_BLIND", "UTH_PLAY", "UTH_TRIPS" }) {
+			insertBet(roundId, playerId, target, 100);
+		}
+		assertRejected(() -> insertBet(roundId, playerId, "UTH_RAISE", 100), "bets_target");
+		assertRejected(() -> insertBet(roundId, playerId, "UTH_ANTE", 100), "bets_round_player_target");
+
+		String insert = "INSERT INTO ultimate_holdem_rounds (round_id, phase, state) VALUES (" + roundId + ", ";
+		assertRejected(insert + "'TURN', '{}')", "ultimate_holdem_rounds_phase");
+		assertRejected(insert + "'PREFLOP', '[]')", "ultimate_holdem_rounds_state_object");
+		execute(insert + "'PREFLOP', '{\"ante\":100}')");
+		assertRejected(insert + "'SETTLED', '{}')", "ultimate_holdem_rounds_pkey");
 	}
 
 	// Fixtures
