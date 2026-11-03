@@ -7,7 +7,7 @@ const GAMES = [
   { key: 'blackjack', name: '블랙잭', en: 'BLACKJACK', desc: '딜러보다 21에 가깝게. 히트·스탠드·더블·스플릿·보험을 말하거나 눌러서 진행해요.', meta: '6덱 · 블랙잭 3:2 · 딜러 소프트 17 히트', href: ROUTE_HREF.blackjack },
   { key: 'poker', name: '세븐 포커', en: 'SEVEN POKER', desc: '2~4명이 한 방에서 함께해요. 초이스로 패를 고르고 삥·따당·하프로 승부해요.', meta: '멀티플레이 · 앤티 100 · 팟 수수료 5%', href: ROUTE_HREF['seven-poker'] },
   { key: 'videopoker', name: '비디오 포커', en: 'VIDEO POKER', desc: '5장을 받고 남길 카드를 골라 한 번 바꿔요. 잭 이상 원페어부터 족보대로 받아요.', meta: 'Jacks or Better 8/5 · 로열 ×250 · “1번 3번 남기고 바꿔”', href: ROUTE_HREF['video-poker'] },
-  { key: 'slot', name: '슬롯', en: 'SLOT', desc: '3릴 5줄 슬롯. 같은 그림 3개를 한 줄에 맞추고, 너구리는 모든 그림을 대신해요.', meta: '환수율 약 96% · 너구리 3개 ×200 · “천 칩 스핀”', href: ROUTE_HREF.slot },
+  { key: 'slot', name: '슬롯', en: 'SLOT', desc: '3릴 5줄 슬롯. 같은 그림 3개를 한 줄에 맞추고, 너구리는 모든 그림을 대신해요.', meta: '환수율 약 96% · 너구리 3개 ×200 · “천 스핀”', href: ROUTE_HREF.slot },
   { key: 'roulette', name: '룰렛', en: 'ROULETTE', desc: '유럽식 0 하나 휠. 숫자·색·홀짝·다즌·열에 나눠 걸고 휠이 멈출 칸을 맞혀요.', meta: '숫자 ×36 · 빨강·검정 ×2 · “빨강에 천, 17번에 오백”', href: ROUTE_HREF.roulette },
   { key: 'dragontiger', name: '드래곤 타이거', en: 'DRAGON TIGER', desc: '드래곤과 타이거에 카드를 한 장씩. 더 높은 쪽을 맞히고, 타이·같은 무늬 타이에도 걸 수 있어요.', meta: '드래곤·타이거 1:1 · 타이 8:1 · “드래곤 천 걸고 시작”', href: ROUTE_HREF['dragon-tiger'] },
   { key: 'sicbo', name: '다이사이', en: 'SIC BO', desc: '주사위 3개의 눈과 합계를 맞혀요. 대·소·합계·트리플 등 여러 자리에 함께 걸 수 있어요.', meta: '대/소 1:1 · 특정 트리플 180:1 · “대 천 걸고 굴려”', href: ROUTE_HREF['sic-bo'] },
@@ -47,7 +47,7 @@ function dragScroll(row: HTMLDivElement | null) {
 }
 
 const STEPS = [
-  { title: '누르고 말하기', text: '버튼을 누른 채로 “뱅커에 오백 칩”처럼 말하고 손을 떼요.' },
+  { title: '누르고 말하기', text: '버튼을 누른 채로 “뱅커에 오백”처럼 말하고 손을 떼요.' },
   { title: '선택 확인', text: '알아들은 대상과 금액이 베팅 선택에 바로 표시돼요. 칩은 아직 그대로예요.' },
   { title: '확인 후 시작', text: '“걸고 시작”이라고 말해도 확인 버튼을 눌러야 게임이 시작돼요.' },
 ];

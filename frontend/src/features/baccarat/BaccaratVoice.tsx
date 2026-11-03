@@ -49,13 +49,13 @@ export function BaccaratVoice({ game }: { game: Game }) {
       <p className="label" id="table-voice-title">VOICE BET</p>
       {DEV && <select className="voice-mode" value={mode} disabled={busy} aria-label="음성 입력 방식"
         onChange={(event) => { session.cancel(); setMode(event.target.value as 'mock' | 'browser'); }}>
-        <option value="mock">가짜 응답 (“뱅커에 500칩”)</option>
+        <option value="mock">가짜 응답 (“뱅커에 500”)</option>
         <option value="browser" disabled={!supported}>실제 브라우저 인식{!supported ? ' (미지원)' : ''}</option>
       </select>}
     </div>
     {mode === 'browser' && !supported && <p className="voice-help" role="status">이 브라우저는 음성 인식을 지원하지 않아요. PC·안드로이드 Chrome에서 써 주세요. 버튼으로는 계속할 수 있어요.</p>}
     <PushToTalk session={session} busy={busy} recording={state.phase === 'recording'} disabled={blocked} onBegin={begin} label="누르고 베팅 말하기" />
-    <p className="voice-help">예: “뱅커에 오백 칩”, “플레이어 천”, “취소” · 베팅 시간에 말하면 바로 걸려요 · 음성은 브라우저의 인식 서비스(Chrome은 Google)로 보내져 글자로 바뀌어요</p>
+    <p className="voice-help">예: “뱅커에 오백”, “플레이어 천”, “취소” · 베팅 시간에 말하면 바로 걸려요 · 음성은 브라우저의 인식 서비스(Chrome은 Google)로 보내져 글자로 바뀌어요</p>
     {busy && <p className="voice-help" role="status">{state.phase === 'recording' ? '듣고 있어요 · 놓으면 종료' : state.phase === 'processing' ? '음성 처리 중' : '마이크 시작을 기다리는 중'}</p>}
     {(state.phase === 'error' || state.phase === 'canceled') && <p className="voice-help" role="status">{state.message}</p>}
 

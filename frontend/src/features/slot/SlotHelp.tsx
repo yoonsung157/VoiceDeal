@@ -29,7 +29,7 @@ export function SlotHelp() {
 
     <h3>음성으로 하기</h3>
     <ul>
-      <li>VOICE SPIN 버튼을 누른 채 말하고 손을 떼요: “천 칩 스핀”, “오백 칩으로 돌려”, “스핀”.</li>
+      <li>VOICE SPIN 버튼을 누른 채 말하고 손을 떼요: “천 스핀”, “오백으로 돌려”, “스핀”.</li>
       <li>알아들은 금액이 바로 표시되고, 스핀은 확인 버튼을 눌러야 진행돼요.</li>
     </ul>
   </HelpDialog>;

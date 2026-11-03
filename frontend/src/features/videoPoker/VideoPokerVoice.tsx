@@ -12,7 +12,7 @@ type Game = ReturnType<typeof useVideoPoker>;
 type Feedback = { transcript: string; source: 'mock' | 'browser' | 'text'; message: string; applied: boolean };
 
 /** 가짜 응답은 지금 할 수 있는 대표 명령을 돌려줘 실제 마이크 없이도 흐름을 시험할 수 있게 한다. */
-const mockTranscript = (game: Game) => game.inRound ? '1번 2번 남기고 바꿔' : '천 칩 걸고 시작';
+const mockTranscript = (game: Game) => game.inRound ? '1번 2번 남기고 바꿔' : '천 걸고 시작';
 
 /** 개발 서버에서만 가짜 응답·직접 입력으로 마이크 없이 흐름을 시험할 수 있다. 운영은 항상 실제 브라우저 인식이다. */
 const DEV = import.meta.env.DEV;
@@ -64,7 +64,7 @@ export function VideoPokerVoice({ game }: { game: Game }) {
     </div>
     {mode === 'browser' && !supported && <p className="voice-help" role="status">이 브라우저는 음성 인식을 지원하지 않아요. PC·안드로이드 Chrome에서 써 주세요. 버튼으로는 계속할 수 있어요.</p>}
     <PushToTalk session={session} busy={busy} recording={state.phase === 'recording'} disabled={blocked} onBegin={begin} label="누르고 명령 말하기" />
-    <p className="voice-help">예: “천 칩 걸고 시작”, “1번 3번 남겨”, “바꿔”, “1번 2번 남기고 바꿔”, “3번 바꿔”, “다 바꿔”, “다 남겨” · 바꾸기는 바로 실행되고 시작만 확인 후 진행돼요 · 음성은 브라우저의 인식 서비스(Chrome은 Google)로 보내져 글자로 바뀌어요</p>
+    <p className="voice-help">예: “천 걸고 시작”, “1번 3번 남겨”, “바꿔”, “1번 2번 남기고 바꿔”, “3번 바꿔”, “다 바꿔”, “다 남겨” · 바꾸기는 바로 실행되고 시작만 확인 후 진행돼요 · 음성은 브라우저의 인식 서비스(Chrome은 Google)로 보내져 글자로 바뀌어요</p>
     {busy && <p className="voice-help" role="status">{state.phase === 'recording' ? '듣고 있어요 · 놓으면 종료' : state.phase === 'processing' ? '음성 처리 중' : '마이크 시작을 기다리는 중'}</p>}
     {(state.phase === 'error' || state.phase === 'canceled') && <p className="voice-help" role="status">{state.message}</p>}
 
