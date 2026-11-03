@@ -29,6 +29,7 @@
 ### 목록
 
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 펭귄 딜러 추가(**V17 예약**) · `C:/Users/yoons/vd-worktrees/penguin-dealer` · `codex/penguin-dealer` · `V17__add_penguin_dealer.sql`, `shared/assets/` 펭귄 SVG, `shared/ui/RaccoonDealer.tsx`, `pages/ShopPage.tsx`, `styles.css` 딜러 부분
+- 2026-11-03 · `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal` PC · 아홉 번째 게임 너구리 찾기(**V18 예약**) · `C:/Users/yoons/vd-worktrees/raccoon-hunt` · `codex/raccoon-hunt` · 새 `backend/.../raccoonhunt/`, `V18__add_raccoon_hunt.sql`, 새 `frontend/src/features/raccoonHunt/`, `routes.ts`·`App.tsx`·`HomePage.tsx`·`AdminPage.tsx`·`AdminService.java`, `styles.css` 너구리 찾기 절
 
 ## 사용자 지시 작업 — 최우선
 
@@ -42,6 +43,7 @@
 ### 대기·진행 중
 
 - 2026-11-03 딜러 캐릭터에 펭귄 추가 — 진행 중(`codex/penguin-dealer`). 사용자 결정: 그림은 직접 그린 SVG(그림체가 너구리와 다를 수 있음을 알림), 가격은 제안한 10,000칩.
+- 2026-11-03 너구리 찾기 게임 — 진행 중(`codex/raccoon-hunt`). 동굴 3개가 땅굴로 이어져 있고, 너구리가 동굴에 들어간 뒤 무작위 한 동굴에서 나오며 어디서 나올지 맞힌다. 사용자 결정: 맞히면 원금 포함 2.9배(환수율 96.7%), 한 판에 한 동굴만, 땅굴 속 이동을 보여 주는 연출(약 3초).
 
 ## 다음에 할 일 — 항상 3개 유지
 
