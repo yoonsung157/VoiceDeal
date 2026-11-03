@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 다음 할 일 3번 음성 칸 공통 컴포넌트로 합치기 후 배포 · `C:/Users/yoons/vd-worktrees/voice-common` · `codex/voice-common` · 프론트 `features/*/…Voice.tsx`·`features/voice/`, 마이그레이션 없음
 
 ## 사용자 지시 작업 — 최우선
 
