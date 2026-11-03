@@ -380,6 +380,23 @@ class BaccaratRoundIntegrationTest {
 	}
 
 	@Test
+	void topUpIsLimitedToFourPerSeoulDay() {
+		long userId = newUser();
+		for (int left = ChipService.TOP_UP_DAILY_LIMIT - 1; left >= 0; left--) {
+			setBalance(userId, 0);
+			assertThat(chips.topUp(userId, UUID.randomUUID()).remainingToday()).isEqualTo(left);
+		}
+		setBalance(userId, 0);
+		assertThatThrownBy(() -> chips.topUp(userId, UUID.randomUUID()))
+				.isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("TOP_UP_DAILY_LIMIT"));
+
+		// 어제(한국 시간) 충전한 것은 세지 않는다.
+		jdbc.sql("UPDATE chip_transactions SET created_at = created_at - interval '1 day' WHERE user_id = ? AND type = 'TOP_UP'")
+				.param(userId).update();
+		assertThat(chips.topUp(userId, UUID.randomUUID()).remainingToday()).isEqualTo(ChipService.TOP_UP_DAILY_LIMIT - 1);
+	}
+
+	@Test
 	void httpValidationAndIdentification() throws Exception {
 		long userId = newUser();
 
