@@ -28,7 +28,6 @@
 
 ### 목록
 
-- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · **운영 서버 `setup` 다시 실행 중**(Caddy 화면 파일 캐시 수정 반영, 배포 아님) · 기본 클론 `main` · 서버 `/etc/caddy/Caddyfile` — 끝날 때까지 배포·setup 하지 말 것
 
 ## 사용자 지시 작업 — 최우선
 
@@ -670,6 +669,7 @@ VoiceDeal/
 
 ### 2026-11-03
 
+- 사용자 지시("Run setup")로 운영 서버에서 `deploy-lightsail.ps1 setup`을 다시 실행해 점검 수정 ⑤(Caddy 화면 파일 캐시)를 반영했다. 패키지 변경 없음(0 upgraded), `caddy validate` 통과 후 다시 읽기. 확인: 없는 `/assets/` 파일은 404(캐시 머리글 없음), `/`는 `Cache-Control: no-cache`, 실제 화면 파일은 1년 immutable, `/my` 같은 화면 경로는 그대로 index.html, 공개 health UP.
 - 사용자 지시("진행해")로 다음 할 일 3번(백업 실패 관리자 알림)을 만들었다(`codex/backup-alert`). `backup.sh`가 서버 밖 보관 결과를 `/var/lib/voicedeal/backup-status`(시도·마지막 성공 시각, OK·FAILED·SKIPPED)에 남기고, 관리자 대시보드 API가 이를 읽어 `offsiteBackup`으로 준다(26시간 넘게 성공이 없으면 STALE). 대시보드 맨 위에 정상(초록)·실패/오래됨/꺼짐(빨간 경고)·정보 없음(흐림)으로 보인다. 백엔드 `mvnw verify` 436개, 프론트 Vitest 482개 통과, 빌드 성공. 로컬(8086·`vd_rh_check2`, Vite 5178, 상태 파일을 가짜 FAILED·OK로 바꿔 가며)에서 실패 경고(빨간 테두리, 마지막 성공·시도 시각·파일)와 정상 표시를 확인했다. 이어서 사용자 지시("배포해")로 운영 서버 `/usr/local/bin/voicedeal-backup`을 새 스크립트로 바꾸고 `/var/lib/voicedeal`을 만든 뒤 한 번 실행해 Drive 업로드와 상태 파일(`result=OK`, 서비스 사용자 읽기 가능)을 확인했다. 앱은 다른 PC 세션의 배포(로비 줄 순서·점검 수정과 함께)에 실려, 운영 번들(`index-BCX3VBUm.js`)과 jar에 백업 상태 기능이 들어갔고 health 200, 배포 뒤 ERROR 0건, 비로그인 대시보드 401을 확인했다. 운영 대시보드 화면은 관리자 로그인이 필요해 사용자 확인 몫이다.
 
 - 사용자 지시("로비에서 멀티플레이를 제일 아래에 배치해")로 로비 게임 줄 순서를 카드 게임 → 머신·테이블 게임 → 멀티플레이로 바꿨다(`HomePage.tsx` `GROUPS` 순서만). 빌드·Vitest 통과. 같은 날 사용자 지시("배포해")로 점검 버그 6개 수정·서버 밖 백업 상태 표시와 함께 운영 배포 완료(`6d65cee`, 마이그레이션 없음, 배포 스크립트 프론트 489개·DB 포함 백엔드 테스트 통과, 공개 health UP, 운영 번들 줄 순서 확인).
