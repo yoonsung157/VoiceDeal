@@ -27,10 +27,13 @@ export function WalletBadge({ userId }: { userId: number }) {
       controller = new AbortController();
       const { signal } = controller;
       getBalance(signal)
-        .then(({ balance }) => setWallet({ kind: 'ready', balance }))
+        // 읽는 사이 연출이 시작됐으면 결과를 미리 보여 주지 않는다. 연출이 끝나면(holdChips 해제) 다시 읽는다.
+        .then(({ balance }) => { if (!chipsHeld()) setWallet({ kind: 'ready', balance }); })
         .catch(() => { if (!signal.aborted) setWallet((current) => current.kind === 'ready' ? current : { kind: 'error' }); });
     };
-    const schedule = () => { clearTimeout(timer); if (!chipsHeld()) timer = setTimeout(load, REFRESH_DELAY_MS); };
+    // 신호를 받은 때와 실제로 읽는 때(0.3초 뒤) 모두 확인한다. 공유 테이블은 결과가 담긴 응답 직후 화면이 잔액을 붙잡으므로,
+    // 받은 때만 보면 그 사이 예약된 읽기가 공개 전에 잔액을 올려 버린다.
+    const schedule = () => { clearTimeout(timer); if (!chipsHeld()) timer = setTimeout(() => { if (!chipsHeld()) load(); }, REFRESH_DELAY_MS); };
     load();
     window.addEventListener(CHIPS_CHANGED, schedule);
     window.addEventListener('hashchange', schedule);
