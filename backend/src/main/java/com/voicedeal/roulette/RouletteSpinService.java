@@ -32,7 +32,7 @@ public class RouletteSpinService {
 
 	static final String ACTION_SPIN = "ROULETTE_SPIN";
 	static final String GAME_TYPE = "ROULETTE";
-	static final int RULES_VERSION = 1;
+	static final int RULES_VERSION = 2;
 
 	/** expectedRoundNo는 클라이언트가 알고 있는 마지막 판 번호(처음이면 0)다. */
 	public record SpinRequest(UUID requestId, List<RouletteWheel.Bet> bets, Integer expectedRoundNo) {
@@ -147,7 +147,7 @@ public class RouletteSpinService {
 			return RouletteWheel.validate(request.bets());
 		} catch (IllegalArgumentException e) {
 			throw ApiException.badRequest("INVALID_BETS",
-					"베팅은 자리마다 100칩 단위, 한 판 합계 100~10,000칩이고 같은 자리는 한 번만 걸 수 있습니다.");
+					"베팅은 자리마다 100칩 단위, 한 판 합계 100칩 이상이고 같은 자리는 한 번만 걸 수 있습니다.");
 		}
 	}
 
@@ -164,7 +164,7 @@ public class RouletteSpinService {
 		rules.put("payoutIncludingStake", payouts);
 		rules.put("zeroLosesOutsideBets", true);
 		rules.put("minTotal", RouletteWheel.MIN_TOTAL);
-		rules.put("maxTotal", RouletteWheel.MAX_TOTAL);
+		rules.put("maxTotal", "BALANCE");
 		rules.put("stakeUnit", RouletteWheel.STAKE_UNIT);
 		return mapper.writeValueAsString(rules);
 	}

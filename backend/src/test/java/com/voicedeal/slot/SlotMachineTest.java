@@ -135,7 +135,7 @@ class SlotMachineTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(longs = { 0, 50, 150, 10_100, -100 })
+	@ValueSource(longs = { 0, 50, 150, 10_150, -100 })
 	void rejectsInvalidStake(long stake) {
 		assertThatThrownBy(() -> SlotMachine.spin(new int[] { 0, 0, 0 }, stake))
 				.isInstanceOf(IllegalArgumentException.class);

@@ -25,7 +25,9 @@ it('동굴 두 개, 부정·취소, 걸 수 없는 금액, 모르는 말은 거�
   expect(parseRaccoonHuntCommand('가운데 말고 시작')).toMatchObject({ kind: 'reject' });
   expect(parseRaccoonHuntCommand('시작 취소')).toMatchObject({ kind: 'reject' });
   expect(parseRaccoonHuntCommand('가운데 오십')).toMatchObject({ kind: 'reject' });
-  expect(parseRaccoonHuntCommand('가운데 이만')).toMatchObject({ kind: 'reject' });
+  expect(parseRaccoonHuntCommand('가운데 2,050')).toMatchObject({ kind: 'reject' });
+  // 최대 베팅이 없어 이만은 걸 수 있다.
+  expect(parseRaccoonHuntCommand('가운데 이만')).toMatchObject({ kind: 'bet', stake: 20_000 });
   expect(parseRaccoonHuntCommand('안녕하세요')).toMatchObject({ kind: 'reject' });
 });
 

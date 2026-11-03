@@ -58,6 +58,9 @@ it('"에만"의 만은 금액으로 읽지 않는다', () => {
   expect(parseRouletteCommand('17번에만 오백 걸고 돌려')).toEqual({ kind: 'bets', bets: [{ spot: '17', amount: 500 }], spin: true });
   expect(parseRouletteCommand('빨강에 만')).toEqual({ kind: 'bets', bets: [{ spot: 'RED', amount: 10000 }], spin: false });
   expect(parseRouletteCommand('빨강에 만 칩')).toEqual({ kind: 'bets', bets: [{ spot: 'RED', amount: 10000 }], spin: false });
+  // 최대 베팅이 없어 "만오천"은 15,000칩이다(조사 "에"와 "만" 사이를 띄운 경우).
+  expect(parseRouletteCommand('빨강에 만오천')).toEqual({ kind: 'bets', bets: [{ spot: 'RED', amount: 15000 }], spin: false });
+  expect(parseRouletteCommand('빨강에 오만')).toEqual({ kind: 'bets', bets: [{ spot: 'RED', amount: 50000 }], spin: false });
 });
 
 it('자리에 붙지 않은 금액이 남으면 실행하지 않는다', () => {

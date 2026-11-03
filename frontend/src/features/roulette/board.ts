@@ -1,6 +1,5 @@
 // 규칙은 서버(RouletteWheel)가 정한다. 여기 값은 화면 표시와 요청 전 안내용이다(PROJECT.md "룰렛 규칙").
 export const MIN_TOTAL = 100;
-export const MAX_TOTAL = 10_000;
 export const STAKE_UNIT = 100;
 
 export const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
@@ -79,7 +78,8 @@ export const toBets = (layout: Layout) => Object.entries(layout).filter(([, amou
 export function blockReason(layout: Layout, balance: number): string | null {
   const sum = total(layout);
   if (sum === 0) return '판에 칩을 올려 주세요.';
-  if (sum < MIN_TOTAL || sum > MAX_TOTAL || Object.values(layout).some((a) => a % STAKE_UNIT !== 0)) return '한 판 합계는 100~10,000칩, 100칩 단위예요.';
+  // 최대 금액은 없다(잔액까지, 2026-11-03 사용자 결정 "싹다 배팅제한 없애고").
+  if (sum < MIN_TOTAL || Object.values(layout).some((a) => a % STAKE_UNIT !== 0)) return '한 판 합계는 100칩 이상, 100칩 단위예요.';
   if (sum > balance) return '잔액이 부족해요. 칩을 줄이거나 충전해 주세요.';
   return null;
 }

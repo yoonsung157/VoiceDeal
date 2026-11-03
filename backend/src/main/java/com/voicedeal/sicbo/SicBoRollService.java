@@ -32,7 +32,7 @@ public class SicBoRollService {
 
 	static final String ACTION_ROLL = "SIC_BO_ROLL";
 	static final String GAME_TYPE = "SIC_BO";
-	static final int RULES_VERSION = 1;
+	static final int RULES_VERSION = 2;
 
 	/** spot은 SicBoSpot 이름(예: BIG, TOTAL_10, PAIR_25)이다. */
 	public record BetRequest(String spot, Long stake) {
@@ -169,7 +169,7 @@ public class SicBoRollService {
 			SicBoGame.validateBets(bets);
 		} catch (IllegalArgumentException e) {
 			throw ApiException.badRequest("INVALID_BET",
-					"자리마다 100칩 단위, 같은 자리는 한 번, 한 판 합계 100~10,000칩입니다.");
+					"자리마다 100칩 단위, 같은 자리는 한 번, 한 판 합계 100칩 이상입니다.");
 		}
 		return bets;
 	}
@@ -193,7 +193,7 @@ public class SicBoRollService {
 		rules.put("oddsExcludingStake", odds);
 		rules.put("tripleLosesSmallBigOddEven", true);
 		rules.put("minStakePerSpot", SicBoGame.MIN_STAKE);
-		rules.put("maxTotalStake", SicBoGame.MAX_TOTAL_STAKE);
+		rules.put("maxTotalStake", "BALANCE");
 		rules.put("stakeUnit", SicBoGame.STAKE_UNIT);
 		return mapper.writeValueAsString(rules);
 	}

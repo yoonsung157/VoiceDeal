@@ -29,7 +29,7 @@ public class RaccoonHuntRoundService {
 
 	static final String ACTION_HUNT = "RACCOON_HUNT_PLAY";
 	static final String GAME_TYPE = "RACCOON_HUNT";
-	static final int RULES_VERSION = 1;
+	static final int RULES_VERSION = 2;
 
 	/** cave는 고른 동굴(1~3), expectedRoundNo는 클라이언트가 알고 있는 마지막 판 번호(처음이면 0)다. */
 	public record HuntRequest(UUID requestId, Integer cave, Long stake, Integer expectedRoundNo) {
@@ -143,7 +143,7 @@ public class RaccoonHuntRoundService {
 		try {
 			RaccoonHuntGame.validate(request.cave(), request.stake());
 		} catch (IllegalArgumentException e) {
-			throw ApiException.badRequest("INVALID_BET", "동굴은 1~3번, 금액은 100칩 단위로 100~10,000칩입니다.");
+			throw ApiException.badRequest("INVALID_BET", "동굴은 1~3번, 금액은 100칩 이상 100칩 단위입니다.");
 		}
 	}
 
@@ -154,7 +154,7 @@ public class RaccoonHuntRoundService {
 		rules.put("caves", RaccoonHuntGame.CAVES);
 		rules.put("payoutIncludingStake", "2.9x");
 		rules.put("minStake", RaccoonHuntGame.MIN_STAKE);
-		rules.put("maxStake", RaccoonHuntGame.MAX_STAKE);
+		rules.put("maxStake", "BALANCE");
 		rules.put("stakeUnit", RaccoonHuntGame.STAKE_UNIT);
 		return mapper.writeValueAsString(rules);
 	}

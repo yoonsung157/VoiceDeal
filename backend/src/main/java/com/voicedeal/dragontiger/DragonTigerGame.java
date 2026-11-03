@@ -12,7 +12,6 @@ public final class DragonTigerGame {
 
 	public static final int DECKS = 8;
 	public static final long MIN_STAKE = 100;
-	public static final long MAX_TOTAL_STAKE = 10_000;
 	public static final long STAKE_UNIT = 100;
 
 	public enum Winner {
@@ -43,7 +42,7 @@ public final class DragonTigerGame {
 		return card.rank().ordinal() + 1;
 	}
 
-	/** 자리마다 100칩 이상 100칩 단위, 같은 자리는 한 번, 한 판 합계 100~10,000칩. 위반 시 IllegalArgumentException. */
+	/** 자리마다 100칩 이상 100칩 단위, 같은 자리는 한 번, 한 판 합계 100칩 이상(최대 없음, 잔액까지). 위반 시 IllegalArgumentException. */
 	public static long validateBets(List<Bet> bets) {
 		if (bets == null || bets.isEmpty()) {
 			throw new IllegalArgumentException("at least one bet is required");
@@ -58,9 +57,6 @@ public final class DragonTigerGame {
 				throw new IllegalArgumentException("stake must be at least " + MIN_STAKE + " in units of " + STAKE_UNIT);
 			}
 			total += bet.stake();
-			if (total > MAX_TOTAL_STAKE) {
-				throw new IllegalArgumentException("total stake must be at most " + MAX_TOTAL_STAKE);
-			}
 		}
 		return total;
 	}

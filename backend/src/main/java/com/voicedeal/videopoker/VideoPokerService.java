@@ -38,7 +38,7 @@ public class VideoPokerService {
 	/** 카드를 받은 뒤 이만큼 지나면 다음 상태 조회·새 판 시작·충전 때 5장을 모두 남긴 채 정산한다. */
 	static final int IDLE_HOURS = 3;
 	static final String GAME_TYPE = "VIDEO_POKER";
-	static final int RULES_VERSION = 1;
+	static final int RULES_VERSION = 2;
 
 	public enum Phase {
 		DEALT, SETTLED
@@ -265,7 +265,7 @@ public class VideoPokerService {
 		try {
 			VideoPokerRules.validateStake(request.stake());
 		} catch (IllegalArgumentException e) {
-			throw ApiException.badRequest("INVALID_STAKE", "베팅 금액은 100~10,000칩, 100칩 단위입니다.");
+			throw ApiException.badRequest("INVALID_STAKE", "베팅 금액은 100칩 이상, 100칩 단위입니다.");
 		}
 	}
 
@@ -296,7 +296,7 @@ public class VideoPokerService {
 		rules.put("payoutIncludingStake", paytable);
 		rules.put("doubleUp", false);
 		rules.put("minStake", VideoPokerRules.MIN_STAKE);
-		rules.put("maxStake", VideoPokerRules.MAX_STAKE);
+		rules.put("maxStake", "BALANCE");
 		rules.put("stakeUnit", VideoPokerRules.STAKE_UNIT);
 		return mapper.writeValueAsString(rules);
 	}

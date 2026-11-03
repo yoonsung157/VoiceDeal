@@ -211,7 +211,7 @@ class RaccoonHuntRoundIntegrationTest {
 				.content(body(UUID.randomUUID(), 0, 1, 100)))
 				.andExpect(status().isUnauthorized());
 		for (String bad : new String[] { body(UUID.randomUUID(), 0, 1, 150), body(UUID.randomUUID(), 0, 4, 100),
-				body(UUID.randomUUID(), 0, 0, 100), body(UUID.randomUUID(), 0, 1, 10_100) }) {
+				body(UUID.randomUUID(), 0, 0, 100), body(UUID.randomUUID(), 0, 1, 10_150) }) {
 			mvc.perform(post("/api/raccoon-hunt/rounds").header(DevHeaderAuthenticationFilter.HEADER, userId)
 					.contentType(MediaType.APPLICATION_JSON).content(bad))
 					.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_BET"));

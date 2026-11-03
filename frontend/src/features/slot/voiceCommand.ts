@@ -23,7 +23,7 @@ export function parseSpinCommand(transcript: string): VoiceCommand {
   const stake = amounts.length ? parseKoreanNumber(amounts[0]) : null;
   if (amounts.length > 1 || Number.isNaN(stake)) return { kind: 'reject', reason: '금액이 여러 개이거나 알아듣기 어려워요. 하나만 말해 주세요.' };
   if (stake !== null && !isValidStake(stake)) {
-    return { kind: 'reject', reason: `${stake.toLocaleString('ko-KR')}칩은 걸 수 없어요. 100~10,000칩, 100칩 단위로 말해 주세요.` };
+    return { kind: 'reject', reason: `${stake.toLocaleString('ko-KR')}칩은 걸 수 없어요. 100칩 이상, 100칩 단위로 말해 주세요.` };
   }
   const spin = SPIN.test(text);
   if (stake === null && !spin) return { kind: 'reject', reason: '슬롯 명령을 알아듣지 못했어요. 예: "천 스핀".' };

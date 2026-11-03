@@ -11,14 +11,14 @@ public final class VideoPokerRules {
 
 	public static final int HAND_SIZE = 5;
 	public static final long MIN_STAKE = 100;
-	public static final long MAX_STAKE = 10_000;
 	public static final long STAKE_UNIT = 100;
 
 	private VideoPokerRules() {
 	}
 
 	public static void validateStake(long stake) {
-		if (stake < MIN_STAKE || stake > MAX_STAKE || stake % STAKE_UNIT != 0) {
+		// 최대 금액은 없다(2026-11-03 사용자 결정 "싹다 배팅제한 없애고", 잔액까지). 잔액 검사는 베팅을 받는 서비스가 한다.
+		if (stake < MIN_STAKE || stake % STAKE_UNIT != 0) {
 			throw new IllegalArgumentException("stake: " + stake);
 		}
 	}

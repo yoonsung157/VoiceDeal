@@ -40,12 +40,12 @@ it('당첨 줄이 지나는 칸을 릴-행으로 표시한다', () => {
   expect([...winningCells([{ line: 'DIAGONAL_UP', symbol: 'BAR', multiplier: 40, payout: 800 }])]).toEqual(['0-2', '1-1', '2-0']);
 });
 
-it('스핀 금액은 100~10,000칩·100 단위이고 잔액 안에서만 돌린다', () => {
+it('스핀 금액은 100칩 이상(최대 없음)·100 단위이고 잔액 안에서만 돌린다', () => {
   expect(blockReason(100, 100)).toBeNull();
   expect(blockReason(150, 10_000)).toContain('100칩 단위');
-  expect(blockReason(20_000, 50_000)).toContain('100~10,000');
+  expect(blockReason(20_000, 50_000)).toBeNull();
   expect(blockReason(500, 400)).toContain('잔액');
   expect(stepStake(100, -100)).toBe(100);
-  expect(stepStake(10_000, 100)).toBe(10_000);
+  expect(stepStake(10_000, 100)).toBe(10_100);
   expect(stepStake(500, 100)).toBe(600);
 });

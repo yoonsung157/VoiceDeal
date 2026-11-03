@@ -33,12 +33,13 @@ it('자리 이름 검사', () => {
   expect(['37', '07', '-1', '', 'GREEN', 7].some(isSpot)).toBe(false);
 });
 
-it('합계 100~10,000칩, 100 단위, 잔액 안에서만 돌린다', () => {
+it('합계 100칩 이상(최대 없음), 100 단위, 잔액 안에서만 돌린다', () => {
   const layout = { RED: 500, '17': 100 };
   expect(total(layout)).toBe(600);
   expect(toBets({ ...layout, BLACK: 0 })).toEqual([{ spot: '17' as Spot, amount: 100 }, { spot: 'RED' as Spot, amount: 500 }]);
   expect(blockReason(layout, 600)).toBeNull();
   expect(blockReason({}, 600)).toContain('칩을 올려');
-  expect(blockReason({ RED: 10_000, BLACK: 100 }, 50_000)).toContain('100~10,000');
+  expect(blockReason({ RED: 10_000, BLACK: 100 }, 50_000)).toBeNull();
+  expect(blockReason({ RED: 150 }, 50_000)).toContain('100칩 단위');
   expect(blockReason(layout, 500)).toContain('잔액');
 });

@@ -1,20 +1,19 @@
 import type { Action, RoundView } from './api';
 
-// 서버 BlackjackRules와 같은 한도. 최종 검증은 서버가 한다.
+// 서버 BlackjackRules와 같은 한도. 최대 금액은 없다(잔액까지, 2026-11-03 사용자 결정 "싹다 배팅제한 없애고"). 최종 검증은 서버가 한다.
 export const MIN_STAKE = 100;
-export const MAX_STAKE = 10_000;
 export const STAKE_UNIT = 100;
 
-/** 금액을 더하되 최대 베팅과 잔액(100 단위로 내림) 중 작은 값을 넘지 않게 한다. */
+/** 금액을 더하되 잔액(100 단위로 내림)을 넘지 않게 한다. */
 export function addStake(stake: number, amount: number, balance: number): number {
-  const limit = Math.min(MAX_STAKE, Math.floor(balance / STAKE_UNIT) * STAKE_UNIT);
+  const limit = Math.floor(balance / STAKE_UNIT) * STAKE_UNIT;
   return Math.max(0, Math.min(limit, stake + amount));
 }
 
 /** 시작할 수 없는 이유. 시작 가능하면 null. */
 export function stakeBlock(stake: number, balance: number): string | null {
   if (stake < MIN_STAKE) return '100칩 이상 걸어 주세요.';
-  if (stake % STAKE_UNIT !== 0 || stake > MAX_STAKE) return '베팅은 100~10,000칩, 100칩 단위예요.';
+  if (stake % STAKE_UNIT !== 0) return '베팅은 100칩 단위예요.';
   if (stake > balance) return '잔액이 부족해요.';
   return null;
 }

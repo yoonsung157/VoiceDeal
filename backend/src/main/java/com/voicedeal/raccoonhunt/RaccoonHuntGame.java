@@ -5,7 +5,6 @@ public final class RaccoonHuntGame {
 
 	public static final int CAVES = 3;
 	public static final long MIN_STAKE = 100;
-	public static final long MAX_STAKE = 10_000;
 	public static final long STAKE_UNIT = 100;
 	/** 맞히면 원금 포함 2.9배(환수율 96.7%). 100칩 단위라 지급액은 항상 정수다. */
 	public static final long PAYOUT_TENTHS = 29;
@@ -21,13 +20,14 @@ public final class RaccoonHuntGame {
 	private RaccoonHuntGame() {
 	}
 
-	/** 동굴은 1~3, 금액은 100~10,000칩 100칩 단위. 위반 시 IllegalArgumentException. */
+	/** 동굴은 1~3, 금액은 100칩 이상 100칩 단위(최대 없음). 위반 시 IllegalArgumentException. */
 	public static void validate(int cave, long stake) {
 		if (!isCave(cave)) {
 			throw new IllegalArgumentException("cave must be 1.." + CAVES);
 		}
-		if (stake < MIN_STAKE || stake > MAX_STAKE || stake % STAKE_UNIT != 0) {
-			throw new IllegalArgumentException("stake must be " + MIN_STAKE + ".." + MAX_STAKE + " in units of " + STAKE_UNIT);
+		// 최대 금액은 없다(2026-11-03 사용자 결정 "싹다 배팅제한 없애고", 잔액까지). 잔액 검사는 베팅을 받는 서비스가 한다.
+		if (stake < MIN_STAKE || stake % STAKE_UNIT != 0) {
+			throw new IllegalArgumentException("stake must be at least " + MIN_STAKE + " in units of " + STAKE_UNIT);
 		}
 	}
 

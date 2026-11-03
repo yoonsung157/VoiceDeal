@@ -40,7 +40,7 @@ public class BlackjackService {
 	/** 마지막 행동 뒤 이만큼 지나면 다음 상태 조회·새 판 시작·충전 때 판을 끝낸다. */
 	static final int IDLE_HOURS = 3;
 	static final String GAME_TYPE = "BLACKJACK";
-	static final int RULES_VERSION = 1;
+	static final int RULES_VERSION = 2;
 
 	/** expectedRoundNo는 클라이언트가 알고 있는 마지막 판 번호(처음이면 0)다. */
 	public record StartRequest(UUID requestId, Long stake, Integer expectedRoundNo) {
@@ -357,7 +357,7 @@ public class BlackjackService {
 		try {
 			BlackjackRules.validateStake(request.stake());
 		} catch (IllegalArgumentException e) {
-			throw ApiException.badRequest("INVALID_STAKE", "베팅 금액은 100~10,000칩, 100칩 단위입니다.");
+			throw ApiException.badRequest("INVALID_STAKE", "베팅 금액은 100칩 이상, 100칩 단위입니다.");
 		}
 	}
 
@@ -378,7 +378,7 @@ public class BlackjackService {
 		rules.put("insurance", "HALF_STAKE");
 		rules.put("surrender", false);
 		rules.put("minStake", BlackjackRules.MIN_STAKE);
-		rules.put("maxStake", BlackjackRules.MAX_STAKE);
+		rules.put("maxStake", "BALANCE");
 		rules.put("stakeUnit", BlackjackRules.STAKE_UNIT);
 		return mapper.writeValueAsString(rules);
 	}

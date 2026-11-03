@@ -8,7 +8,7 @@ import { FLIP_MS } from './flow';
 import { VideoPokerHelp } from './VideoPokerHelp';
 import { VideoPokerVoice } from './VideoPokerVoice';
 
-const CHIPS = [100, 1000, 5000];
+const CHIPS = [100, 1000, 5000, 10_000, 50_000, 100_000];
 const STATUS: Partial<Record<TablePhase, string>> = {
   loading: '테이블 정보를 불러오는 중', sending: '처리 중', retrying: '응답이 늦어 같은 요청으로 다시 확인하는 중',
   offline: '서버에 연결할 수 없어요',
@@ -81,7 +81,7 @@ export function VideoPokerTable() {
         </p>}
 
         {!game.inRound && <>
-          <p className="label vp-bet-label">BET AMOUNT · <b className="stake">{formatChips(game.stake)}칩</b> <span className="muted">(100~10,000)</span></p>
+          <p className="label vp-bet-label">BET AMOUNT · <b className="stake">{formatChips(game.stake)}칩</b> <span className="muted">(100칩 이상)</span></p>
           <div className="chips vp-bet-chips">
             {CHIPS.map((amount) => <button key={amount} type="button" disabled={!game.canBet} onClick={() => game.add(amount)}>+{formatChips(amount)}</button>)}
             <button type="button" className="ghost" disabled={!game.canBet} onClick={game.reset}>초기화</button>

@@ -121,7 +121,7 @@ export function UltimateHoldemTable() {
         {!game.inRound && <>
           <p className="label uth-chips-label">CHIPS · 앤티 <b className="stake">{formatChips(game.ante)}</b> + 블라인드 {formatChips(game.ante)}
             {game.trips > 0 && <> + 트립스 {formatChips(game.trips)}</>} <span className="muted">
-              {game.target === 'ANTE' ? '앤티에 올리기 (100~1,500)' : '트립스에 올리기 (0~1,000, 선택)'}</span></p>
+              {game.target === 'ANTE' ? '앤티에 올리기 (100칩 이상)' : '트립스에 올리기 (선택)'}</span></p>
           <div className="chip-rack uth-chip-rack">
             <ChipRack disabled={!game.canBet} onAdd={game.add} target={() => stacks.current[game.target] ?? null} />
             <button type="button" className="ghost" disabled={!game.canBet || game.ante + game.trips === 0} onClick={game.undo}>되돌리기</button>

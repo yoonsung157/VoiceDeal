@@ -15,9 +15,6 @@ import com.voicedeal.poker.StandardHand.Category;
 public final class UltimateHoldemRules {
 
 	public static final long MIN_ANTE = 100;
-	/** 앤티 + 블라인드 + 최대 플레이(4배) = 앤티 × 6. 트립스까지 더해 한 판 최대 10,000칩. */
-	public static final long MAX_ANTE = 1_500;
-	public static final long MAX_TRIPS = 1_000;
 	public static final long STAKE_UNIT = 100;
 
 	public enum Phase {
@@ -66,10 +63,11 @@ public final class UltimateHoldemRules {
 	}
 
 	public static void validateStakes(long ante, long trips) {
-		if (ante < MIN_ANTE || ante > MAX_ANTE || ante % STAKE_UNIT != 0) {
+		// 최대 금액은 없다(2026-11-03 사용자 결정 "싹다 배팅제한 없애고", 잔액까지). 잔액 검사는 베팅을 받는 서비스가 한다.
+		if (ante < MIN_ANTE || ante % STAKE_UNIT != 0) {
 			throw new IllegalArgumentException("ante: " + ante);
 		}
-		if (trips != 0 && (trips < STAKE_UNIT || trips > MAX_TRIPS || trips % STAKE_UNIT != 0)) {
+		if (trips != 0 && (trips < STAKE_UNIT || trips % STAKE_UNIT != 0)) {
 			throw new IllegalArgumentException("trips: " + trips);
 		}
 	}

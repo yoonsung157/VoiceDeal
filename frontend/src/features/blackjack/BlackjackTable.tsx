@@ -12,7 +12,7 @@ import { useBlackjack } from './useBlackjack';
 import type { TablePhase } from './useBlackjack';
 import { BlackjackHelp } from './BlackjackHelp';
 
-const CHIPS = [100, 1000, 5000];
+const CHIPS = [100, 1000, 5000, 10_000, 50_000, 100_000];
 const PLAY_ACTIONS: { action: Action; label: string }[] = [
   { action: 'HIT', label: '히트' }, { action: 'STAND', label: '스탠드' },
   { action: 'DOUBLE', label: '더블' }, { action: 'SPLIT', label: '스플릿' },
@@ -167,7 +167,7 @@ export function BlackjackTable() {
     </div>}
 
     {!game.inRound && <>
-      <p className="label bj-bet-label">BET AMOUNT · <b className="stake">{formatChips(game.stake)}칩</b> <span className="muted">(100~10,000 · 블랙잭 3:2)</span></p>
+      <p className="label bj-bet-label">BET AMOUNT · <b className="stake">{formatChips(game.stake)}칩</b> <span className="muted">(100칩 이상 · 블랙잭 3:2)</span></p>
       <div className="chips bj-bet-chips">
         {CHIPS.map((amount) => <button key={amount} type="button" disabled={!game.canBet} onClick={() => game.add(amount)}>+{formatChips(amount)}</button>)}
         <button type="button" className="ghost" disabled={!game.canBet} onClick={game.reset}>초기화</button>

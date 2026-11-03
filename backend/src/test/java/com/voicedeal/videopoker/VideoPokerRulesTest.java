@@ -78,11 +78,13 @@ class VideoPokerRulesTest {
 
 	@Test
 	void rejectsBadStakesAndHandSizes() {
-		for (long stake : new long[] { 0, 50, 150, 10_100 }) {
+		for (long stake : new long[] { 0, 50, 150, 10_150 }) {
 			assertThatThrownBy(() -> VideoPokerRules.validateStake(stake)).isInstanceOf(IllegalArgumentException.class);
 		}
 		VideoPokerRules.validateStake(100);
 		VideoPokerRules.validateStake(10_000);
+		// 최대 베팅은 없다(잔액까지).
+		VideoPokerRules.validateStake(1_000_000);
 		assertThatThrownBy(() -> VideoPokerRules.evaluate(cards("AS KS QS JS")))
 				.isInstanceOf(IllegalArgumentException.class);
 	}

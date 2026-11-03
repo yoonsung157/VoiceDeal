@@ -172,8 +172,8 @@ export function useRaccoonHunt() {
   /** 칩 하나를 더한다. 동굴을 고르지 않았거나 한도를 넘으면 false(칩이 날아가지 않는다). */
   const add = (amount: number) => {
     if (!editable || !cave) return false;
-    const next = addChip(stake, amount);
-    if (next === null) { setMessage('한 판은 10,000칩까지예요.'); return false; }
+    const next = addChip(stake, amount, table?.balance ?? 0);
+    if (next === null) { setMessage('잔액 안에서만 걸 수 있어요.'); return false; }
     added.current.push(next - stake);
     setChip(amount); setMessage('');
     changeBet(cave, next, true);

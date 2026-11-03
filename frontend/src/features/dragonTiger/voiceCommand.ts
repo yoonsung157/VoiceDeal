@@ -1,5 +1,5 @@
 import { amountTokens, parseKoreanNumber } from '../../shared/koreanNumber';
-import { MAX_TOTAL, MIN_STAKE, STAKE_UNIT } from './spots';
+import { MIN_STAKE, STAKE_UNIT } from './spots';
 import type { Spot } from './spots';
 
 /**
@@ -52,8 +52,8 @@ export function parseDragonTigerCommand(transcript: string): VoiceCommand {
   const amounts = amountTokens(text.replace(/\s/g, ''));
   const stake = amounts.length ? parseKoreanNumber(amounts[0]) : null;
   if (amounts.length > 1 || Number.isNaN(stake)) return { kind: 'reject', reason: '금액이 여러 개이거나 알아듣기 어려워요. 하나만 말해 주세요.' };
-  if (stake !== null && (stake < MIN_STAKE || stake > MAX_TOTAL || stake % STAKE_UNIT !== 0)) {
-    return { kind: 'reject', reason: `${stake.toLocaleString('ko-KR')}칩은 걸 수 없어요. 100칩 단위, 한 판 합계 10,000칩까지예요.` };
+  if (stake !== null && (stake < MIN_STAKE || stake % STAKE_UNIT !== 0)) {
+    return { kind: 'reject', reason: `${stake.toLocaleString('ko-KR')}칩은 걸 수 없어요. 100칩 이상, 100칩 단위로 말해 주세요.` };
   }
   if (stake !== null && !spot) return { kind: 'reject', reason: '어느 자리에 걸지 함께 말해 주세요. 예: "드래곤 천".' };
   if (!spot && !start) return { kind: 'reject', reason: '드래곤 타이거 명령을 알아듣지 못했어요. 예: "드래곤 천", "타이 백", "걸어", "취소".' };

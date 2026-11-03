@@ -30,7 +30,7 @@ public class SlotSpinService {
 
 	static final String ACTION_SPIN = "SLOT_SPIN";
 	static final String GAME_TYPE = "SLOT";
-	static final int RULES_VERSION = 1;
+	static final int RULES_VERSION = 2;
 
 	/** expectedRoundNo는 클라이언트가 알고 있는 마지막 스핀 번호(처음이면 0)다. */
 	public record SpinRequest(UUID requestId, Long stake, Integer expectedRoundNo) {
@@ -143,7 +143,7 @@ public class SlotSpinService {
 		try {
 			SlotMachine.validateStake(request.stake());
 		} catch (IllegalArgumentException e) {
-			throw ApiException.badRequest("INVALID_STAKE", "스핀 금액은 100~10,000칩, 100칩 단위입니다.");
+			throw ApiException.badRequest("INVALID_STAKE", "스핀 금액은 100칩 이상, 100칩 단위입니다.");
 		}
 	}
 
@@ -160,7 +160,7 @@ public class SlotSpinService {
 		rules.put("wild", SlotSymbol.WILD.name());
 		rules.put("reel", SlotMachine.REEL);
 		rules.put("minStake", SlotMachine.MIN_STAKE);
-		rules.put("maxStake", SlotMachine.MAX_STAKE);
+		rules.put("maxStake", "BALANCE");
 		rules.put("stakeUnit", SlotMachine.STAKE_UNIT);
 		return mapper.writeValueAsString(rules);
 	}
