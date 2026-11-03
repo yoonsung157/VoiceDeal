@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 다음 할 일 3번 누르고 말하기·상시 듣기·게임 채팅 화면 테스트 · `C:/Users/yoons/vd-worktrees/ptt-chat-test` · `codex/ptt-chat-test` · 프론트 테스트 `features/voice/`·`features/chat/`, 마이그레이션 없음
 
 ## 사용자 지시 작업 — 최우선
 
