@@ -18,13 +18,13 @@ import com.voicedeal.livetable.LiveTableService;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
-/** 공유 바카라 테이블의 규칙. 한 판에 한 사람은 플레이어·뱅커·타이 중 한 곳에 100~10,000칩(예전 혼자 하던 방식과 같은 한도)을 건다. */
+/** 공유 바카라 테이블의 규칙. 한 판에 한 사람은 플레이어·뱅커·타이 중 한 곳에 100칩 이상 100칩 단위로 건다(최대 없음, 잔액까지). */
 @Component
 @Profile("!skeleton")
 public class BaccaratTableRules implements LiveTableRules<BaccaratResult> {
 
 	static final String GAME_TYPE = "BACCARAT";
-	static final int RULES_VERSION = 2;
+	static final int RULES_VERSION = 3;
 	/** 화면의 카드 한 장 공개 간격과 가운데 결과 표시 시간(frontend useBaccarat의 REVEAL_MS·RESULT_SHOW_MS와 같게). */
 	static final long REVEAL_MS = 1_300;
 	static final long RESULT_MS = 2_500;
@@ -62,7 +62,7 @@ public class BaccaratTableRules implements LiveTableRules<BaccaratResult> {
 			side = BaccaratSide.valueOf(bets.get(0).spot());
 			BaccaratSettlement.validateStake(bets.get(0).stake());
 		} catch (IllegalArgumentException e) {
-			throw ApiException.badRequest("INVALID_BET", "베팅 금액은 100~10,000칩, 100칩 단위예요.");
+			throw ApiException.badRequest("INVALID_BET", "베팅 금액은 100칩 이상, 100칩 단위예요.");
 		}
 		return List.of(new Stake(side.name(), bets.get(0).stake()));
 	}
@@ -122,7 +122,7 @@ public class BaccaratTableRules implements LiveTableRules<BaccaratResult> {
 		rules.put("tieRefundsPlayerAndBanker", true);
 		rules.put("oneSpotPerPlayer", true);
 		rules.put("minStake", BaccaratSettlement.MIN_STAKE);
-		rules.put("maxStake", BaccaratSettlement.MAX_STAKE);
+		rules.put("maxStake", "BALANCE");
 		rules.put("stakeUnit", BaccaratSettlement.STAKE_UNIT);
 		rules.put("deckPolicy", Map.of("decks", BaccaratGame.DECKS, "reshuffle", "SHOE_BELOW_ONE_FIFTH"));
 		return mapper.writeValueAsString(rules);

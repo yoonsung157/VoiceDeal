@@ -66,7 +66,7 @@ export function useBaccarat() {
   const add = (amount: number) => {
     if (!editable || !bet.target) return false;
     const next = addStake(bet, amount, balance);
-    if (next.stake === bet.stake) { live.setMessage('베팅은 최대 10,000칩, 잔액 안에서만 걸 수 있어요.'); return false; }
+    if (next.stake === bet.stake) { live.setMessage('잔액 안에서만 걸 수 있어요.'); return false; }
     added.current.push(next.stake - bet.stake);
     live.setMessage('');
     changeBet(() => next, true);

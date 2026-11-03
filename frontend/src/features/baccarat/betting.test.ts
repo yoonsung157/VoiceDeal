@@ -1,12 +1,13 @@
 import { expect, it } from 'vitest';
 import { EMPTY_BET, addStake, blockReason, clearStake, removeStake, selectTarget } from './betting';
 
-it('금액은 최대 베팅 10,000칩을 넘지 않는다', () => {
+it('최대 금액은 없고 잔액까지 올릴 수 있다', () => {
   let bet = selectTarget(EMPTY_BET, 'PLAYER');
-  bet = addStake(bet, 5000, 50_000);
-  bet = addStake(bet, 5000, 50_000);
-  bet = addStake(bet, 1000, 50_000);
-  expect(bet.stake).toBe(10_000);
+  for (let i = 0; i < 5; i++) bet = addStake(bet, 5000, 50_000);
+  expect(bet.stake).toBe(25_000);
+  bet = addStake(bet, 5000, 26_000);
+  expect(bet.stake).toBe(26_000);
+  expect(blockReason(bet, 26_000)).toBeNull();
 });
 it('금액은 잔액을 100칩 단위로 내린 값을 넘지 않는다', () => {
   expect(addStake(EMPTY_BET, 5000, 1_250).stake).toBe(1_200);

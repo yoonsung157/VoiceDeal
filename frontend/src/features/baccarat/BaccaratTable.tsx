@@ -157,7 +157,7 @@ export function BaccaratTable() {
     </p>}
 
     <p className="label bac-chips-label">CHIPS · <b className="stake">{formatChips(myBet ? myBet.stake : bet.stake)}칩</b> <span className="muted">
-      {myBet ? `${SIDE_LABELS[myBet.spot as Side]}에 걸었어요` : bet.target ? `${SIDE_LABELS[bet.target]}에 걸기 (100~10,000)` : '베팅할 곳을 먼저 골라 주세요'}</span></p>
+      {myBet ? `${SIDE_LABELS[myBet.spot as Side]}에 걸었어요` : bet.target ? `${SIDE_LABELS[bet.target]}에 걸기 (100칩부터 · 잔액까지)` : '베팅할 곳을 먼저 골라 주세요'}</span></p>
     <div className="chip-rack bac-chip-rack">
       <ChipRack disabled={!game.editable || !bet.target} onAdd={game.add}
         target={() => (bet.target && stacks.current[bet.target]) || null} />

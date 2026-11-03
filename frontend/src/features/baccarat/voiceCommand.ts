@@ -1,6 +1,6 @@
 import { amountTokens, parseKoreanNumber } from '../../shared/koreanNumber';
 import type { Side } from './api';
-import { EMPTY_BET, MAX_STAKE, MIN_STAKE, STAKE_UNIT } from './betting';
+import { EMPTY_BET, MIN_STAKE, STAKE_UNIT } from './betting';
 import type { BetSelection } from './betting';
 
 /** 인식 문장에서 얻은 베팅 후보. 칩은 바꾸지 않으며 시작은 화면에서 한 번 더 확인한다. */
@@ -47,8 +47,8 @@ export function parseBetCommand(transcript: string): VoiceCommand {
       ? { kind: 'reject', reason: '취소와 다른 명령이 함께 있어요. 하나만 말해 주세요.' }
       : { kind: 'clear' };
   }
-  if (stake !== null && (stake < MIN_STAKE || stake > MAX_STAKE || stake % STAKE_UNIT !== 0)) {
-    return { kind: 'reject', reason: `${stake.toLocaleString('ko-KR')}칩은 걸 수 없어요. 100~10,000칩, 100칩 단위로 말해 주세요.` };
+  if (stake !== null && (stake < MIN_STAKE || stake % STAKE_UNIT !== 0)) {
+    return { kind: 'reject', reason: `${stake.toLocaleString('ko-KR')}칩은 걸 수 없어요. 100칩 이상, 100칩 단위로 말해 주세요.` };
   }
   if (!sides.size && stake === null && !start) return { kind: 'reject', reason: '베팅 명령을 알아듣지 못했어요. 예: "뱅커에 오백 칩".' };
   return { kind: 'bet', target: [...sides][0] ?? null, stake, start };

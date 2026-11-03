@@ -34,7 +34,7 @@ class CoreSchemaMigrationTest {
 	private final String password = System.getenv("TEST_DB_PASSWORD");
 	private final String schema = "vd_test_" + UUID.randomUUID().toString().replace("-", "");
 	private Connection connection;
-	private static final int LATEST_VERSION = 26;
+	private static final int LATEST_VERSION = 27;
 	/** 버전 없이 돌며 고칠 때마다 다시 도는 반복 마이그레이션(R__) 수. 지금은 상점 가격표 하나. */
 	private static final int REPEATABLE = 1;
 
@@ -161,10 +161,11 @@ class CoreSchemaMigrationTest {
 		long userId = insertUser(10_000);
 		long playerId = insertPlayer(insertSession(), userId, 1);
 		long roundId = insertRound(sessionOf(playerId));
-		for (long invalid : new long[] { 0, 99, 150, 10_100 }) {
+		for (long invalid : new long[] { 0, 99, 150, 10_050 }) {
 			assertRejected(() -> insertBet(roundId, playerId, invalid), "bets_stake_amount");
 		}
-		insertBet(roundId, playerId, 10_000);
+		// 바카라는 최대가 없다(V27). 100칩 단위면 10,000칩을 넘어도 받는다.
+		insertBet(roundId, playerId, 250_000);
 		assertRejected(() -> insertBet(roundId, playerId, 100), "bets_round_player_target_active");
 		assertRejected(() -> insertBet(roundId, playerId, "TIE", 100), "bets_baccarat_single_per_round");
 		// 게임 종류와 대상의 일치(바카라 판에 블랙잭 대상 금지)는 서버 트랜잭션이 보장한다.

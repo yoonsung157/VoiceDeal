@@ -32,6 +32,8 @@ describe('parseBetCommand', () => {
     ['삼천 칩', null, 3000, false],
     ['게임 시작', null, null, true],
     ['Banker 만', 'BANKER', 10_000, false],
+    ['플레이어 2만', 'PLAYER', 20_000, false],
+    ['뱅커 십만', 'BANKER', 100_000, false],
   ])('%s', (text, target, stake, start) => {
     expect(parseBetCommand(text)).toEqual({ kind: 'bet', target, stake, start });
   });
@@ -54,7 +56,6 @@ describe('parseBetCommand', () => {
     ['뱅커에 오백 천', '금액이 여러 개'],
     ['뱅커 취소하고 시작', '취소와 다른 명령'],
     ['뱅커에 50칩', '걸 수 없어요'],
-    ['플레이어 2만', '걸 수 없어요'],
     ['타이 1,550', '걸 수 없어요'],
     ['안녕하세요', '알아듣지 못했어요'],
     ['', '알아듣지 못했어요'],

@@ -39,7 +39,7 @@ class BaccaratSettlementTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(longs = { 0, -100, 99, 150, 10_001, 10_100, Long.MAX_VALUE })
+	@ValueSource(longs = { 0, -100, 99, 150, 10_001, Long.MAX_VALUE })
 	void rejectsInvalidStake(long stake) {
 		assertThatThrownBy(() -> BaccaratSettlement.settle(BaccaratSide.PLAYER, stake, BaccaratSide.PLAYER))
 				.isInstanceOf(IllegalArgumentException.class);

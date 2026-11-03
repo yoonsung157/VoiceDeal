@@ -81,6 +81,20 @@ class LiveTableIntegrationTest extends PostgresIntegrationTest {
 	}
 
 	@Test
+	void baccaratHasNoMaximumButStaysWithinTheBalance() throws Exception {
+		resetTable("BACCARAT");
+		service.advance("BACCARAT", 1);
+		Player a = player();
+		jdbc.sql("UPDATE users SET chip_balance = 100000 WHERE id = :id").param("id", a.id()).update();
+		long roundId = roundId("BACCARAT");
+		bet(a, "baccarat", roundId, "BANKER", 100_100).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("INSUFFICIENT_BALANCE"));
+		bet(a, "baccarat", roundId, "BANKER", 50_050).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_BET"));
+		bet(a, "baccarat", roundId, "BANKER", 100_000).andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(0));
+	}
+
+	@Test
 	void dragonTigerTakesSeveralSpotsAndPaysTieWithHalfBack() throws Exception {
 		resetTable("DRAGON_TIGER", card(Rank.SEVEN, Suit.HEARTS), card(Rank.SEVEN, Suit.SPADES));
 		service.advance("DRAGON_TIGER", 1);
