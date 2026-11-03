@@ -62,7 +62,8 @@ public class AdminService {
         validatePage(page);
         String term = search == null ? "" : search.strip();
         if (term.length() > 50) throw ApiException.badRequest("INVALID_SEARCH", "검색어는 50자 이내로 입력해 주세요.");
-        String where = " FROM users WHERE position(lower(:term) in lower(coalesce(login_id,'') || ' ' || nickname)) > 0";
+        // 탈퇴한 회원은 목록에서 뺀다(2026-11-03 사용자 지시). 기록·상세 조회(회원 번호)는 그대로 된다.
+        String where = " FROM users WHERE status <> 'WITHDRAWN' AND position(lower(:term) in lower(coalesce(login_id,'') || ' ' || nickname)) > 0";
         long count = jdbc.sql("SELECT count(*)" + where).param("term", term).query(Long.class).single();
         var rows = jdbc.sql("SELECT id, login_id, nickname, chip_balance, status, role, created_at::text AS created_at" + where + " ORDER BY id DESC LIMIT :limit OFFSET :offset")
             .param("term", term).param("limit", PAGE_SIZE).param("offset", (long)page * PAGE_SIZE).query().listOfRows();

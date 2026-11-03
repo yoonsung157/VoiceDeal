@@ -111,7 +111,11 @@ export function AdminPage() {
           <button className="cancel" onClick={() => { const id=selected.id; switchTab('messages'); setMessageTarget(id); }}>메시지 보내기</button>
           <button className="cancel" disabled={selecting} onClick={() => void selectMember(selected.id)}>회원 다시 조회</button></div>
         <BalanceEditor key={selected.id} user={selected} onSaved={(fresh) => { setSelected(fresh); setUsers((old) => old && {...old,items:old.items.map((row) => row.id===fresh.id ? fresh:row)}); }} />
-        <StatusEditor key={`status-${selected.id}-${selected.status}`} user={selected} onSaved={(fresh) => { setSelected(fresh); setUsers((old) => old && {...old,items:old.items.map((row) => row.id===fresh.id ? fresh:row)}); }} />
+        <StatusEditor key={`status-${selected.id}-${selected.status}`} user={selected} onSaved={(fresh) => { setSelected(fresh);
+          // 탈퇴 처리한 회원은 목록에서 바로 뺀다(서버 목록도 탈퇴 회원을 돌려주지 않는다).
+          setUsers((old) => old && (fresh.status === 'WITHDRAWN'
+            ? {...old,total:Math.max(0,old.total-1),items:old.items.filter((row) => row.id!==fresh.id)}
+            : {...old,items:old.items.map((row) => row.id===fresh.id ? fresh:row)})); }} />
       </section>}
     </>}
     {tab==='messages' && <>

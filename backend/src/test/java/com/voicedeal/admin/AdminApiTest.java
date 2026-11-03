@@ -77,6 +77,14 @@ class AdminApiTest extends PostgresIntegrationTest {
         var member=admin.client.get("/api/admin/users/"+target.id).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(member).doesNotContain("password", "hash", "token");
         admin.client.get("/api/admin/users?search=관리시험&page=0").andExpect(status().isOk()).andExpect(jsonPath("$.pageSize").value(25));
+        // 탈퇴한 회원은 목록에 나오지 않지만 회원 번호로 상세는 볼 수 있다.
+        var gone=actor(false);
+        jdbc.sql("UPDATE users SET status='WITHDRAWN', withdrawn_at=now() WHERE id=:id").param("id",gone.id).update();
+        String login=jdbc.sql("SELECT login_id FROM users WHERE id=:id").param("id",gone.id).query(String.class).single();
+        admin.client.get("/api/admin/users?search="+login).andExpect(jsonPath("$.total").value(0)).andExpect(jsonPath("$.items").isEmpty());
+        admin.client.get("/api/admin/users?search="+jdbc.sql("SELECT login_id FROM users WHERE id=:id").param("id",target.id).query(String.class).single())
+            .andExpect(jsonPath("$.total").value(1));
+        admin.client.get("/api/admin/users/"+gone.id).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("WITHDRAWN"));
         admin.client.get("/api/admin/transactions?userId="+target.id).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].type").value("INITIAL_GRANT"));
         admin.client.get("/api/admin/games?userId="+target.id+"&game=BACCARAT").andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
         admin.client.get("/api/admin/transactions?game=bad").andExpect(status().isBadRequest());
