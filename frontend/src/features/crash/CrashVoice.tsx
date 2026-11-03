@@ -42,8 +42,13 @@ export function CrashVoice({ game }: { game: Game }) {
   const busy = ['permission', 'recording', 'processing'].includes(state.phase);
   const listening = Boolean(game.view);
   const blocked = !listening || state.phase === 'processing' || (mode === 'browser' && !supported);
-  const begin = () => {
+  // 누르고 말하기와 상시 듣기가 같이 쓰는 준비: 그 순간의 판 번호·버전을 잡는다.
+  const prepare = () => {
     ticket.current = game.voiceTicket();
+  };
+  const heard = (transcript: string) => { prepare(); handle.current(transcript, 'browser'); };
+  const begin = () => {
+    prepare();
     void session.begin(() => mode === 'mock' ? new RecorderMockInput(game.screen === 'running' ? '멈춰' : MOCK_PHRASE) : new BrowserSpeechInput());
   };
 
@@ -57,7 +62,7 @@ export function CrashVoice({ game }: { game: Game }) {
       </select>}
     </div>
     {mode === 'browser' && !supported && <p className="voice-help" role="status">이 브라우저는 음성 인식을 지원하지 않아요. PC·안드로이드 Chrome에서 써 주세요. 버튼으로는 계속할 수 있어요.</p>}
-    <PushToTalk session={session} busy={busy} recording={state.phase === 'recording'} disabled={blocked} onBegin={begin} label="누르고 말하기" />
+    <PushToTalk session={session} busy={busy} recording={state.phase === 'recording'} disabled={blocked} onBegin={begin} label="누르고 말하기" onHeard={heard} canListen={mode === 'browser' && supported} />
     <p className="voice-help">예: “천 걸어”, “5천 베팅”, “취소”, 오르는 동안 “멈춰” · 말을 글자로 바꾸는 데 1~2초 걸려 그만큼 늦게 멈춰요 · 음성은 브라우저의 인식 서비스(Chrome은 Google)로 보내져요</p>
     {busy && <p className="voice-help" role="status">{state.phase === 'recording' ? '듣고 있어요 · 놓으면 종료' : state.phase === 'processing' ? '음성 처리 중' : '마이크 시작을 기다리는 중'}</p>}
     {(state.phase === 'error' || state.phase === 'canceled') && <p className="voice-help" role="status">{state.message}</p>}

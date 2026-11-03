@@ -309,6 +309,10 @@ button:not(:disabled) { cursor: pointer; }
 .voice-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .ptt { background: linear-gradient(135deg, var(--cyan), var(--cyan-2)); color: var(--on-cyan); font-weight: 900; min-height: 64px; min-width: 190px; border: none; box-shadow: var(--glow); touch-action: none; user-select: none; }
 .ptt.recording { background: linear-gradient(135deg, #b122e6, #ff63de); color: #ffffff; }
+/* 상시 듣기 켜기/끄기. 켜 있으면 분홍으로 빛나 마이크가 열려 있음을 알린다. */
+.listen-toggle { background: transparent; color: var(--cyan); border: 1px solid var(--cyan); font-weight: 800; }
+.listen-toggle.on { background: linear-gradient(135deg, #b122e6, #ff63de); color: #ffffff; border-color: transparent; box-shadow: 0 0 14px rgb(255 99 222 / .45); }
+.voice-actions .listen-status { flex-basis: 100%; margin: 0; }
 .voice-help { color: var(--text-muted); font-size: .8rem; overflow-wrap: anywhere; }
 .voice-state { padding: 16px 0; }
 .voice-result { border-top: 1px solid var(--line); padding-top: 20px; }
