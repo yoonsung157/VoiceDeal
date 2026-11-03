@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 열세 번째 게임 크래시(공유 판, 너구리 걷기→뛰기→로켓, 최대 100배) · `C:/Users/yoons/vd-worktrees/crash-game` · `codex/crash-game` · 새 `game/crash` 백엔드·`features/crash` 프론트·로비·**V32 예약**
 
 ## 사용자 지시 작업 — 최우선
 
