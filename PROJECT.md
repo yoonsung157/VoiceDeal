@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · **운영 배포 중**(상단 잔액 무료 충전 버튼, 마이그레이션 없음) · 기본 클론 `main` — 끝날 때까지 배포·setup 하지 말 것
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 상점 가격 수정(카드 뒷면 20,000·골드 클래식 30,000·너구리 색 20,000·펭귄 50,000) — 버전 번호 대신 반복 마이그레이션 `R__shop_prices.sql`(V23 하이로우와 순서 충돌 없음) · `C:/Users/yoons/vd-worktrees/shop-prices` · `codex/shop-prices` · `db/migration/R__shop_prices.sql`, `ShopApiTest`, `CoreSchemaMigrationTest`
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 열두 번째 게임 하이로우(세븐 포커식, **V23 예약**) · `C:/Users/yoons/vd-worktrees/hilo` · `codex/hilo` · `backend/.../hilo/`, `V23__add_hilo.sql`, `frontend/src/features/hilo/`, 라우트·로비 멀티플레이 줄·관리자 게임 필터, `GameSessionRepository` 포커 착석 검사, `styles.css` 끝 하이로우 부분
 
