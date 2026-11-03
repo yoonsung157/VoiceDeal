@@ -25,10 +25,14 @@ import { HoldemPage } from '../pages/HoldemPage';
 import { HiLoPage } from '../pages/HiLoPage';
 import { SlotPage } from '../pages/SlotPage';
 import { VoiceLabPage } from '../pages/VoiceLabPage';
-import { ROUTE_HREF, useRoute } from './routes';
+import { GameChat } from '../features/chat/GameChat';
+import { chatChannel } from '../features/chat/api';
+import { GAMES } from '../features/lobby/games';
+import { ROUTE_HREF, useHash, useRoute } from './routes';
 
 export function App() {
   const route = useRoute();
+  const hash = useHash();
   const [status, setStatus] = useState('서버 연결 확인 중');
   const { state: auth, signedIn, signedOut } = useAuth();
   useEffect(() => {
@@ -56,6 +60,8 @@ export function App() {
     : route === 'admin' ? (me?.role === 'ADMIN' ? <AdminPage /> : <p className="message" role="alert">관리자 권한이 필요합니다. <a href={ROUTE_HREF.home}>로비로 돌아가기</a></p>)
     : route === 'baccarat' ? <BaccaratPage /> : route === 'blackjack' ? <BlackjackPage /> : route === 'slot' ? <SlotPage /> : route === 'roulette' ? <RoulettePage /> : route === 'sic-bo' ? <SicBoPage /> : route === 'dragon-tiger' ? <DragonTigerPage /> : route === 'raccoon-hunt' ? <RaccoonHuntPage /> : route === 'ultimate-holdem' ? <UltimateHoldemPage /> : route === 'holdem' ? <HoldemPage /> : route === 'hilo' ? <HiLoPage /> : route === 'crash' ? <CrashPage /> : route === 'video-poker' ? <VideoPokerPage /> : <SevenPokerPage />;
 
+  const chat = chatChannel(route, hash);
+
   // 상점에서 착용한 카드 뒷면·딜러는 이 속성에 맞춘 CSS 변수로 모든 게임 화면에 적용된다.
   return <main data-card-back={me?.cardBack} data-dealer={me?.dealer}>
     <header className="topbar">
@@ -70,6 +76,8 @@ export function App() {
       </div>
     </header>
     <SessionContext.Provider value={session}>{page}</SessionContext.Provider>
+    {/* 게임 화면마다 왼쪽에 붙는 채팅. 방이 있는 게임은 방마다 따로다. */}
+    {session && chat && <GameChat key={chat} channel={chat} title={GAMES.find((g) => g.href === ROUTE_HREF[route])?.name ?? '게임'} />}
     {/* 모든 화면 맨 아래의 오류 신고. 누가 남겼는지 알아야 해서 로그인한 회원만 쓴다. */}
     {me && <footer className="app-footer"><ReportButton /></footer>}
   </main>;
