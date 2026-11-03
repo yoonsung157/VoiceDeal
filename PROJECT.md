@@ -651,6 +651,7 @@ VoiceDeal/
 
 ### 2026-11-03
 
+- 사용자 지시("메인화면에서 멀티플레이 칸을 따로 만들어서 빼자")로 로비 게임 목록 맨 위에 "멀티플레이" 줄을 만들고 세븐 포커를 카드 게임 줄에서 옮겼다(`codex/lobby-multi`, 프론트만). 다른 사람과 함께하는 게임(멀티 홀덤 등)은 이 줄(`HomePage.tsx` `GROUPS`의 `multi`)에 넣는다. 카드가 한두 장인 줄은 넓은 화면에서 한 장이 줄 전체로 늘어나지 않게 다른 줄과 같은 네 칸 너비로 맞췄다. 1366×900·375×812에서 확인, 프론트 461개 테스트 통과.
 - 사용자 결정("나중에 할일은 다음할일에 넣지마")으로 다음 할 일 3번에 올렸던 상점 보완을 "나중에 할 일"로 되돌리고, 3번은 백업 실패 관리자 알림으로 채웠다. "나중에 할 일" 절에 자리가 나도 옮기지 않는다고 적었다.
 
 - 사용자 지시로 다음 할 일 2번(운영 DB 백업 서버 밖 보관)을 끝냈다(`codex/offsite-backup`). 사용자가 무료·PC 꺼져도 되는 방식으로 Google Drive를, 암호화를 골랐다. 서버에 rclone(1.60.1)을 설치하고 `drive.file` 권한으로 연결했다(PC 브라우저에서 SSH 터널로 사용자가 직접 허용, 토큰은 서버 `/etc/voicedeal/rclone.conf`에만). `backup.sh`가 매일 03:00 덤프를 `openssl` AES-256(pbkdf2 20만 회)으로 암호화해 Drive `voicedeal-backups`에 올리고 30일 넘은 사본을 지운다. 비밀문구는 서버 `/etc/voicedeal/backup.pass`(root 전용)이고 사본을 이 PC `%USERPROFILE%/.voicedeal/backup-passphrase.txt`(저장소·OneDrive 밖)에 받았다 — 사용자가 비밀번호 관리자에도 보관해야 한다. 서버에 새 스크립트를 넣고 바로 실행해 `voicedeal-20261103T012329Z.dump.enc`(224KB)가 Drive에 올라감을 확인, Drive에서 다시 내려받아 PC에서 풀고 로컬 임시 DB에 `pg_restore`해 회원 4명·Flyway V19·칩 거래 252건이 운영과 같음을 확인한 뒤 임시 DB와 풀린 파일을 지웠다. `setup.sh`에도 rclone 설치와 비밀문구 생성을 넣었다.
