@@ -61,10 +61,10 @@ button:not(:disabled) { cursor: pointer; }
 .card.face { background: #ffffff; color: #0f162e; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 900; line-height: 1.1; animation: flip .35s ease-out; }
 .card.face.red { color: var(--rose); }
 /* 카드 뒷면(상점 상품). 착용한 무늬는 main(또는 상점 미리보기)의 data-card-back에 맞춘 변수로 정해 모든 게임에 적용된다.
-   기본 너구리: 보라·남색 바탕에 금색 마름모 무늬, 안쪽 금색 테두리, 가운데 금색 원 안에 연한 갈색 너구리 얼굴(인라인 SVG라 색을 직접 적었다). */
+   기본 너구리: 보라·남색 바탕에 금색 마름모 무늬, 안쪽 금색 테두리, 가운데 금색 원 안에 연한 갈색 너구리 얼굴(shared/assets/raccoon-face.svg, 너구리 찾기의 너구리와 같은 그림). */
 :root, [data-card-back="BACK_RACCOON"] { --card-back-border: var(--gold-dark);
   --card-back-bg:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%23141c36' stroke='%23f5c542' stroke-width='2.5'/%3E%3Cpath d='M15 25 19 9 29 19Z M49 25 45 9 35 19Z' fill='%23c4956a'/%3E%3Cpath d='M18 21 20 13 25 19Z M46 21 44 13 39 19Z' fill='%237a5234'/%3E%3Cellipse cx='32' cy='35' rx='19' ry='15' fill='%23c4956a'/%3E%3Cpath d='M17 37Q32 56 47 37Q32 44 17 37Z' fill='%23f5ead9'/%3E%3Cellipse cx='32' cy='25' rx='3' ry='6' fill='%23f5ead9'/%3E%3Cpath d='M14 33Q22 24 30 32Q32 34 34 32Q42 24 50 33Q42 41 34 37Q32 36 30 37Q22 41 14 33Z' fill='%232b1d14'/%3E%3Ccircle cx='24' cy='33' r='2.8' fill='%23fff'/%3E%3Ccircle cx='40' cy='33' r='2.8' fill='%23fff'/%3E%3Ccircle cx='24.6' cy='33.4' r='1.3' fill='%232b1d14'/%3E%3Ccircle cx='40.6' cy='33.4' r='1.3' fill='%232b1d14'/%3E%3Cellipse cx='32' cy='42' rx='2.8' ry='1.9' fill='%232b1d14'/%3E%3C/svg%3E") center / 78% auto no-repeat,
+    url("../shared/assets/raccoon-face.svg") center / 78% auto no-repeat,
     repeating-linear-gradient(45deg, rgb(245 197 66 / .14) 0 1px, transparent 1px 7px),
     repeating-linear-gradient(-45deg, rgb(245 197 66 / .14) 0 1px, transparent 1px 7px),
     linear-gradient(160deg, var(--machine-top), var(--chip-box));
@@ -156,8 +156,10 @@ button:not(:disabled) { cursor: pointer; }
 [data-dealer="DEALER_MINT"] { --dealer-filter: hue-rotate(135deg) saturate(.95); }
 [data-dealer="DEALER_PINK"] { --dealer-filter: hue-rotate(-50deg) saturate(1.3); }
 [data-dealer="DEALER_GOLD"] { --dealer-filter: sepia(.3) hue-rotate(15deg) saturate(1.7) brightness(1.08); }
-/* 펭귄은 그림이 따로라 필터를 쓰지 않는다(그림 선택은 shared/ui/dealerArt.ts). */
+/* 펭귄은 사용자가 준 사진(배경 포함)이라 필터 없이 둥근 금색 액자로 보인다(그림 선택은 shared/ui/dealerArt.ts). */
 [data-dealer="DEALER_PENGUIN"] { --dealer-filter: none; }
+/* 사진은 네모 칸이라 투명 너구리보다 조금 작게 보여 옆 칸(바카라 기록판)과 겹치지 않게 한다. scale은 딜러 흔들림 animation의 transform과 따로 적용된다. */
+.dealer-image.framed { scale: .84; border-radius: 18px; border: 2px solid var(--gold-dark); box-shadow: 0 0 0 3px rgb(245 197 66 / .25), 0 8px 18px rgb(0 0 0 / .45); background: var(--well); }
 .dealer.dealing .dealer-image { animation: deal-bob .9s ease-in-out infinite; }
 @keyframes deal-bob { 50% { transform: translateY(-4px) rotate(-1.5deg); } }
 .dealer-name { margin: 2px 0 0; font-size: .72rem; letter-spacing: .2em; color: var(--text-muted); font-weight: 800; }
@@ -1019,7 +1021,7 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
   .dt-vs { font-size: 1.1rem; }
 }
 
-/* 너구리 찾기 — 땅 위 동굴 3개와 땅속 땅굴(SVG). 너구리(🦝)와 땅굴 속 불빛은 SVG 위에 겹친 글자로 움직인다.
+/* 너구리 찾기 — 땅 위 동굴 3개와 땅속 땅굴(SVG). 너구리(상점 기본 카드 뒷면의 너구리 얼굴 그림)와 땅굴 속 불빛은 SVG 위에 겹쳐 움직인다.
    불빛 이동 시간(.45s)은 useRaccoonHunt.ts의 HOP_MS(550ms)보다 짧아 다음 칸으로 가기 전에 도착한다. */
 .game-raccoonhunt .game-en { color: var(--gold); }
 .rh-field { position: relative; margin-top: 20px; padding: 16px; border-radius: 24px; border: 1.5px solid var(--line-strong);
@@ -1038,7 +1040,8 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .rh-cave.picked .rh-cave-no { fill: var(--cyan); }
 .rh-cave.exit .rh-mound { stroke: var(--gold); stroke-width: 3; filter: drop-shadow(0 0 6px rgb(245 197 66 / .8)); }
 .rh-raccoon, .rh-glow { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
-.rh-raccoon { font-size: clamp(1.8rem, 7vw, 2.8rem); line-height: 1; transition: left .4s, top .4s; }
+.rh-raccoon { display: block; width: clamp(52px, 16%, 96px); height: auto; filter: drop-shadow(0 4px 8px rgb(0 0 0 / .6)); transition: left .4s, top .4s; }
+.rh-banner-face { width: 1.4em; height: 1.4em; vertical-align: -.3em; }
 .rh-raccoon.waiting { animation: rh-bob 1s ease-in-out infinite; }
 .rh-raccoon.entering { animation: rh-enter .8s ease-in forwards; }
 .rh-raccoon.popped { animation: rh-pop .5s cubic-bezier(.2, 1.6, .4, 1) both; }

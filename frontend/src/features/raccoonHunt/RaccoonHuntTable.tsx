@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import raccoonFace from '../../shared/assets/raccoon-face.svg';
 import { formatChips } from '../../shared/cards';
 import { Chip, ChipRack } from '../baccarat/ChipRack';
 import { chipStack } from '../baccarat/chips';
@@ -56,7 +57,8 @@ function Burrow({ scene, picked, exit, onPick, disabled }: {
       </g>)}
     </svg>
     {underground && <span className="rh-glow" style={at(CAVE_X[underground], TUNNEL_Y)} aria-hidden="true" />}
-    {raccoon && <span className={`rh-raccoon ${raccoon.cls}`} style={raccoon.style} aria-hidden="true">🦝</span>}
+    {/* 너구리 그림은 상점 기본 카드 뒷면의 너구리 얼굴과 같다. */}
+    {raccoon && <img className={`rh-raccoon ${raccoon.cls}`} style={raccoon.style} src={raccoonFace} alt="" aria-hidden="true" />}
   </div>;
 }
 
@@ -83,7 +85,7 @@ function ResultBanner({ result, onClose }: { result: HuntResult; onClose: () => 
     <div className={`result-banner result-${win ? 'player' : 'banker'}`} onClick={onClose}>
       <p className="result-winner">{win ? 'FOUND!' : 'MISSED'}</p>
       <p className="result-korean">{win ? '찾았다!' : '놓쳤어요'}</p>
-      <p className="result-score">🦝 {CAVE_LABELS[result.exitCave]}</p>
+      <p className="result-score"><img className="rh-banner-face" src={raccoonFace} alt="" /> {CAVE_LABELS[result.exitCave]}</p>
       <p className={`result-mine outcome-${win ? 'win' : 'lose'}`}>
         {win ? `+${formatChips(result.payout - result.stake)}칩 · ${formatChips(result.payout)}칩 지급` : `-${formatChips(result.stake)}칩`}</p>
     </div>
