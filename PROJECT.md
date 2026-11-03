@@ -29,7 +29,6 @@
 ### 목록
 
 - 2026-11-03 · `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal` PC · 아홉 번째 게임 너구리 찾기(**V18 예약**) · `C:/Users/yoons/vd-worktrees/raccoon-hunt` · `codex/raccoon-hunt` · 새 `backend/.../raccoonhunt/`, `V18__add_raccoon_hunt.sql`, 새 `frontend/src/features/raccoonHunt/`, `routes.ts`·`App.tsx`·`HomePage.tsx`·`AdminPage.tsx`·`AdminService.java`, `styles.css` 너구리 찾기 절
-- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 펭귄 딜러 그림을 황제펭귄 새끼 모습으로 다시 그리기(마이그레이션 없음) · `C:/Users/yoons/vd-worktrees/penguin-chick` · `codex/penguin-chick` · `frontend/src/shared/assets/penguin-dealer.svg`
 
 ## 사용자 지시 작업 — 최우선
 
@@ -43,7 +42,6 @@
 ### 대기·진행 중
 
 - 2026-11-03 너구리 찾기 게임 — 진행 중(`codex/raccoon-hunt`). 동굴 3개가 땅굴로 이어져 있고, 너구리가 동굴에 들어간 뒤 무작위 한 동굴에서 나오며 어디서 나올지 맞힌다. 사용자 결정: 맞히면 원금 포함 2.9배(환수율 96.7%), 한 판에 한 동굴만, 땅굴 속 이동을 보여 주는 연출(약 3초).
-- 2026-11-03 펭귄 딜러를 사용자가 보여 준 사진(황제펭귄 새끼: 회색 솜털 몸통, 검은 머리에 흰 얼굴 무늬, 감은 눈)처럼 다시 그리기 — 진행 중(`codex/penguin-chick`).
 
 ## 다음에 할 일 — 항상 3개 유지
 
@@ -621,6 +619,7 @@ VoiceDeal/
 
 ### 2026-11-03
 
+- 사용자 지시("펭귄 이런식으로 다시 만들어봐", 황제펭귄 새끼 사진)로 펭귄 딜러 그림(`shared/assets/penguin-dealer.svg`)을 다시 그렸다(`codex/penguin-chick`, 마이그레이션 없음). 회색 솜털 몸통은 가장자리를 흔드는 SVG 필터(`feTurbulence`·`feDisplacementMap`)와 옅은 솜털 결로, 머리는 검은 머리에 눈가에서 볼까지 넓은 흰 얼굴 무늬·감은 눈·부리 둘레만 검게 했다. 처음엔 흰 무늬 아래 검은 부분이 수염처럼 보였고, 다음엔 흰 무늬가 너무 커 머리가 테두리만 남아 두 번 고쳤다. 딜러라서 작은 나비넥타이와 부채꼴 카드는 남겼다. 프론트 빌드·Vitest 426개 통과, 흰·어두운 배경에서 그림 확인. 운영 배포는 아직이다.
 - 사용자 지시로 딜러 캐릭터에 펭귄을 더했다(`codex/penguin-dealer`, V17). 사용자가 그림은 직접 그리기(SVG), 가격은 제안한 10,000칩으로 정했다. 이어 사용자 지시("배포해")로 운영에 배포했다: 서버 `voicedeal-backup`(`/var/backups/voicedeal/voicedeal-20261103T004414Z.dump`) 후 `deploy-lightsail.ps1 deploy`(`origin/main` c149cad, 프론트 426개·백엔드 테스트 통과, 서버 health UP), 공개 `/api/health` UP, 운영 DB Flyway 최신 17·`DEALER_PENGUIN` 10,000칩, 운영 번들에 펭귄 그림 포함을 확인했다. 운영에서 직접 사 보지는 않았다. 자세한 내용은 코드 작성 과정.
 
 - 사용자 지시("배포")로 상점(V16)과 드래곤 타이거 칩·카드 넘침 수정을 운영에 배포했다. 서버에서 `voicedeal-backup`(`/var/backups/voicedeal/voicedeal-20261103T002630Z.dump`) 후 `deploy-lightsail.ps1 deploy`(`origin/main` d29c401, 프론트 425개·백엔드 테스트 통과, 서버 health UP), 공개 `/api/health` UP, 운영 DB Flyway 최신 16·`shop_items` 9개, 비로그인 `/api/shop` 401(경로 있음), 운영 번들에 `#/shop` 포함을 확인했다. 운영에서 직접 사 보지는 않았다.
