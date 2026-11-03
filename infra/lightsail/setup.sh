@@ -22,7 +22,8 @@ if ! swapon --show | grep -q /swapfile; then
 fi
 
 apt_get update
-apt_get install -y ca-certificates curl gnupg openssl postgresql-common openjdk-21-jre-headless
+# rclone은 암호화한 백업을 Google Drive에 올린다(backup.sh).
+apt_get install -y ca-certificates curl gnupg openssl postgresql-common openjdk-21-jre-headless rclone
 
 # 로컬과 같은 PostgreSQL 18을 공식 PGDG 저장소에서 설치한다.
 if [[ ! -f /etc/apt/sources.list.d/pgdg.sources && ! -f /etc/apt/sources.list.d/pgdg.list ]]; then
@@ -70,6 +71,10 @@ systemctl reload-or-restart caddy
 install -o root -g root -m 644 "$here/voicedeal.service" /etc/systemd/system/voicedeal.service
 install -o root -g root -m 755 "$here/install-release.sh" /usr/local/bin/voicedeal-install-release
 install -o root -g root -m 755 "$here/backup.sh" /usr/local/bin/voicedeal-backup
+# Drive에 올리는 백업의 암호화 비밀문구. 한 번 만들면 바꾸지 않는다(바꾸면 예전 백업을 풀 수 없음).
+# 서버를 잃어도 복원할 수 있게 사본을 서버 밖(비밀번호 관리자 등)에 따로 보관한다(README "서버 밖 백업").
+[[ -s /etc/voicedeal/backup.pass ]] || (umask 077 && openssl rand -base64 48 | tr -d '
+' > /etc/voicedeal/backup.pass)
 # 매일 03:00 KST(18:00 UTC) DB 덤프.
 echo '0 18 * * * root /usr/local/bin/voicedeal-backup >> /var/log/voicedeal-backup.log 2>&1' > /etc/cron.d/voicedeal-backup
 systemctl daemon-reload
