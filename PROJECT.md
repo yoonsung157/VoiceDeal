@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 2026-11-03 · `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal` PC · 너구리 찾기 그림 교체 운영 배포 · `C:/Users/yoons/vd-worktrees/deploy-raccoon2`(main 그대로) · **배포 중**
+- 2026-11-03 · `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal` PC · 너구리 찾기 그림 교체 운영 반영 확인 대기 — 펭귄 딜러 사진 배포(1e1760f)에 이미 포함되어 따로 배포하지 않음, 그 배포가 끝나면 운영 번들만 확인
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 얼티밋 홀덤(**V19 예약**) 먼저, 이어서 멀티 텍사스 홀덤(**V20 예약**) — 한 세션에서 차례로(원격 조작 중이라 새 세션을 열 수 없음) · `C:/Users/yoons/vd-worktrees/ultimate-holdem` · `codex/ultimate-holdem` 다음 `codex/holdem` · `backend/.../ultimateholdem/`·`holdem/`, `V19__add_ultimate_holdem.sql`·`V20__add_holdem.sql`, `frontend/src/features/holdem/`, 라우트·로비 카드·관리자 게임 필터, `styles.css` 끝 홀덤 부분
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 운영 배포 중(펭귄 딜러 사진 교체, 마이그레이션 없음) · 기본 클론 `main`
 
