@@ -33,6 +33,8 @@ const SPOTS: [RegExp, (m: RegExpExecArray) => Spot | null][] = [
   [/^(\d{1,2}|[영공일이삼사오육칠팔구십]{1,4})번(?!째)/, (m) => straight(m[1])],
 ];
 const LINK = /^(에다가|에다|에|으로|로|을|를)/;
+// "빨강에만 천"의 "만"은 조사다. 한 자리 최대가 만 칩이라 "만" 뒤에 금액이 더 붙으면 금액일 수 없다.
+const ONLY = /^만(?=[\d일이삼사오육칠팔구십백천])/;
 const AMOUNT = /^(\d+|[일이삼사오육칠팔구십백천만]+)/;
 const FILLER = /^(칩씩|칩|씩|걸고|걸어|걸어줘|하고|그리고|이랑|랑|와|과|또|더|만|해줘|줘|요)/;
 
@@ -74,6 +76,7 @@ export function parseRouletteCommand(transcript: string): VoiceCommand {
     if (!match.spot) return { kind: 'reject', reason: '숫자는 0~36번까지만 걸 수 있어요.' };
     rest = rest.slice(match.m[0].length);
     rest = rest.slice(LINK.exec(rest)?.[0].length ?? 0);
+    rest = rest.replace(ONLY, '');
     const amount = readAmount(rest);
     if (!amount) return { kind: 'reject', reason: `${label(match.spot)}에 걸 금액도 말해 주세요. 예: "빨강에 천".` };
     if (Number.isNaN(amount.amount)) return { kind: 'reject', reason: '금액을 알아듣기 어려워요. 100칩 단위로 말해 주세요.' };
@@ -82,6 +85,8 @@ export function parseRouletteCommand(transcript: string): VoiceCommand {
     rest = rest.slice(amount.length);
   }
 
+  // 자리에 붙지 못한 금액이 남았으면 어느 자리 금액인지 모르므로 실행하지 않는다.
+  if (/[\d백천]/.test(skipped)) return { kind: 'reject', reason: '어느 자리에 걸 금액인지 알아듣기 어려워요. "빨강에 천"처럼 자리 뒤에 금액을 말해 주세요.' };
   const spin = SPIN.test(skipped);
   if (!bets.length && CLEAR.test(skipped)) return { kind: 'clear' };
   if (bets.length && CLEAR.test(skipped)) return { kind: 'reject', reason: '취소와 베팅을 함께 말했어요. 하나만 말해 주세요.' };

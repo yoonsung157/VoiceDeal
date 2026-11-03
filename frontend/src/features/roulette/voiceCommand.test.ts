@@ -52,3 +52,14 @@ it('말하는 동안 판 번호나 베팅이 바뀌면 낡은 결과다', () => 
   expect(isStale({ roundNo: 1, version: 2 }, { roundNo: 2, version: 2 })).toBe(true);
   expect(isStale({ roundNo: 1, version: 2 }, { roundNo: 1, version: 3 })).toBe(true);
 });
+
+it('"에만"의 만은 금액으로 읽지 않는다', () => {
+  expect(parseRouletteCommand('빨강에만 천')).toEqual({ kind: 'bets', bets: [{ spot: 'RED', amount: 1000 }], spin: false });
+  expect(parseRouletteCommand('17번에만 오백 걸고 돌려')).toEqual({ kind: 'bets', bets: [{ spot: '17', amount: 500 }], spin: true });
+  expect(parseRouletteCommand('빨강에 만')).toEqual({ kind: 'bets', bets: [{ spot: 'RED', amount: 10000 }], spin: false });
+  expect(parseRouletteCommand('빨강에 만 칩')).toEqual({ kind: 'bets', bets: [{ spot: 'RED', amount: 10000 }], spin: false });
+});
+
+it('자리에 붙지 않은 금액이 남으면 실행하지 않는다', () => {
+  expect(parseRouletteCommand('천 칩 빨강에 오백').kind).toBe('reject');
+});
