@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · **운영 배포 중**(모든 게임 최대 베팅 없앰·큰 칩, V28, 서버 백업 먼저) · 기본 클론 `main` — 끝날 때까지 배포·setup·이 폴더에서 합치기 하지 말 것
 - 2026-11-03 · `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal` PC · 관리자가 회원에게 오늘 무료 충전 횟수 더 주기(**V29 예약**) · `C:/Users/yoons/vd-worktrees/topup-bonus` · `codex/topup-bonus` · `chip/ChipService`·관리자 API·`AdminPage` 회원 화면, `V29__top_up_bonus.sql` · 상태: 구현·테스트 끝, 브랜치 푸시함. **V28이 main에 들어온 뒤** 합칠 차례(합칠 때 `CoreSchemaMigrationTest` 최신 번호를 29로)
 
 ## 사용자 지시 작업 — 최우선
