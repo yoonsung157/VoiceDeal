@@ -29,6 +29,7 @@
 ### 목록
 
 - 2026-11-03 · `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal` PC · 아홉 번째 게임 너구리 찾기(**V18 예약**) · `C:/Users/yoons/vd-worktrees/raccoon-hunt` · `codex/raccoon-hunt` · 새 `backend/.../raccoonhunt/`, `V18__add_raccoon_hunt.sql`, 새 `frontend/src/features/raccoonHunt/`, `routes.ts`·`App.tsx`·`HomePage.tsx`·`AdminPage.tsx`·`AdminService.java`, `styles.css` 너구리 찾기 절
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 운영 배포 중(펭귄 딜러 V17, 서버 백업 먼저) · 기본 클론 `main`
 
 ## 사용자 지시 작업 — 최우선
 
