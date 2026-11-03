@@ -175,12 +175,12 @@ export function useSicBo() {
     if (!command.roll) return { message: '칩을 올렸어요. 칩은 굴릴 때 빠져요.', applied: true };
     const reason = blockReason(next, current.balance);
     if (reason) return { message: `굴릴 수 없어요. ${reason}`, applied: Boolean(command.spot) };
-    return { message: '이대로 굴릴지 확인해 주세요.', applied: true, roll: voiceTicket() };
+    return { message: '굴리기를 요청했어요.', applied: true, roll: voiceTicket() };
   };
 
-  /** 음성으로 요청한 굴리기. 확인을 누르기 전에 베팅이나 판 번호가 바뀌었으면 굴리지 않는다. */
+  /** 음성으로 요청한 굴리기. 보내기 전에 베팅이나 판 번호가 바뀌었으면 굴리지 않는다. */
   const confirmVoiceRoll = (ticket: VoiceTicket) => {
-    if (isStale(ticket, voiceTicket())) { setMessage('베팅이 바뀌어 음성 굴리기를 취소했어요. 다시 확인해 주세요.'); return; }
+    if (isStale(ticket, voiceTicket())) { setMessage('베팅이 바뀌어 음성 굴리기를 취소했어요. 다시 말해 주세요.'); return; }
     start();
   };
 

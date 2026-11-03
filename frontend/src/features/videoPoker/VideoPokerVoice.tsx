@@ -1,11 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PushToTalk } from '../voice/PushToTalk';
 import { BrowserSpeechInput, RecorderMockInput, recognitionConstructor } from '../voice/inputs';
 import { VoiceSession } from '../voice/session';
 import type { VoiceState } from '../voice/session';
-import { formatChips } from '../../shared/cards';
 import type { useVideoPoker } from './useVideoPoker';
-import { isStale, parseVoiceCommand } from './voiceCommand';
+import { parseVoiceCommand } from './voiceCommand';
 import type { VoiceTicket } from './voiceCommand';
 
 type Game = ReturnType<typeof useVideoPoker>;
@@ -17,7 +16,7 @@ const mockTranscript = (game: Game) => game.inRound ? '1번 2번 남기고 바�
 /** 개발 서버에서만 가짜 응답·직접 입력으로 마이크 없이 흐름을 시험할 수 있다. 운영은 항상 실제 브라우저 인식이다. */
 const DEV = import.meta.env.DEV;
 
-/** 비디오 포커의 음성 명령. 카드 고르기·바꾸기는 바로 하고, 금액은 바로 바꾸며, 시작은 확인 버튼을 거친다. */
+/** 비디오 포커의 음성 명령. 카드 고르기·바꾸기는 바로 하고, 금액은 바로 바꾸며, 시작은 확인 없이 바로 한다. */
 export function VideoPokerVoice({ game }: { game: Game }) {
   const [mode, setMode] = useState<'mock' | 'browser'>('browser');
   const [state, setState] = useState<VoiceState>({ phase: 'idle' });
@@ -56,7 +55,12 @@ export function VideoPokerVoice({ game }: { game: Game }) {
     const phrase = mockTranscript(game);
     void session.begin(() => mode === 'mock' ? new RecorderMockInput(phrase) : new BrowserSpeechInput());
   };
-  const offerValid = offer !== null && game.canBet && !isStale(offer, game.voiceTicket());
+  // 음성으로 시작을 말하면 확인 없이 바로 보낸다. 바꾼 금액이 반영된 다음 렌더에서 보내야 새 금액으로 시작한다.
+  useEffect(() => {
+    if (!offer) return;
+    setOffer(null);
+    game.confirmVoiceStart(offer);
+  }, [offer]);
 
   return <div className="table-voice" aria-labelledby="vp-voice-title">
     <div className="voice-heading">
@@ -69,22 +73,14 @@ export function VideoPokerVoice({ game }: { game: Game }) {
     </div>
     {mode === 'browser' && !supported && <p className="voice-help" role="status">이 브라우저는 음성 인식을 지원하지 않아요. PC·안드로이드 Chrome에서 써 주세요. 버튼으로는 계속할 수 있어요.</p>}
     <PushToTalk session={session} busy={busy} recording={state.phase === 'recording'} disabled={blocked} onBegin={begin} label="누르고 명령 말하기" onHeard={heard} canListen={mode === 'browser' && supported} />
-    <p className="voice-help">예: “천 걸고 시작”, “1번 3번 남겨”, “바꿔”, “1번 2번 남기고 바꿔”, “3번 바꿔”, “다 바꿔”, “다 남겨” · 바꾸기는 바로 실행되고 시작만 확인 후 진행돼요 · 음성은 브라우저의 인식 서비스(Chrome은 Google)로 보내져 글자로 바뀌어요</p>
+    <p className="voice-help">예: “천 걸고 시작”, “1번 3번 남겨”, “바꿔”, “1번 2번 남기고 바꿔”, “3번 바꿔”, “다 바꿔”, “다 남겨” · 음성은 브라우저의 인식 서비스(Chrome은 Google)로 보내져 글자로 바뀌어요</p>
     {busy && <p className="voice-help" role="status">{state.phase === 'recording' ? '듣고 있어요 · 놓으면 종료' : state.phase === 'processing' ? '음성 처리 중' : '마이크 시작을 기다리는 중'}</p>}
     {(state.phase === 'error' || state.phase === 'canceled') && <p className="voice-help" role="status">{state.message}</p>}
 
     {feedback && <div className={`voice-candidate${feedback.applied ? '' : ' rejected'}`} role="status" aria-live="polite">
       <span className="badge">{feedback.source === 'mock' ? '가짜 응답' : feedback.source === 'text' ? '직접 입력' : '실제 인식'}</span>
       <p className="transcript">“{feedback.transcript}”</p>
-      <p>{offer && !offerValid ? '판이나 금액이 바뀌어 음성 시작 제안을 취소했어요.' : feedback.message}</p>
-      {offerValid && <div className="voice-actions">
-        <button type="button" className="primary" onClick={() => {
-          setOffer(null);
-          setFeedback((f) => f && { ...f, message: '확인을 받아 카드 받기를 요청했어요.' });
-          game.confirmVoiceStart(offer);
-        }}>{formatChips(game.stake)}칩으로 카드 받기</button>
-        <button type="button" className="cancel" onClick={() => setOffer(null)}>시작 안 함</button>
-      </div>}
+      <p>{feedback.message}</p>
     </div>}
 
     {DEV && <form className="voice-typed" onSubmit={(event) => {

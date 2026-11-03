@@ -163,12 +163,12 @@ export function useSlot() {
     if (!command.spin) return { message: '스핀 금액을 바꿨어요. 칩은 스핀할 때 빠져요.', applied: true };
     const reason = blockReason(next, current.balance);
     if (reason) return { message: `스핀할 수 없어요. ${reason}`, applied: true };
-    return { message: '이대로 스핀할지 확인해 주세요.', applied: true, spin: voiceTicket() };
+    return { message: '스핀을 요청했어요.', applied: true, spin: voiceTicket() };
   };
 
-  /** 음성으로 요청한 스핀. 확인을 누르기 전에 금액이나 스핀 번호가 바뀌었으면 돌리지 않는다. */
+  /** 음성으로 요청한 스핀. 보내기 전에 금액이나 스핀 번호가 바뀌었으면 돌리지 않는다. */
   const confirmVoiceSpin = (ticket: VoiceTicket) => {
-    if (isStale(ticket, voiceTicket())) { setMessage('금액이 바뀌어 음성 스핀을 취소했어요. 다시 확인해 주세요.'); return; }
+    if (isStale(ticket, voiceTicket())) { setMessage('금액이 바뀌어 음성 스핀을 취소했어요. 다시 말해 주세요.'); return; }
     start();
   };
 
