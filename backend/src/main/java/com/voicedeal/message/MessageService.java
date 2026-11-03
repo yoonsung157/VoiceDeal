@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.voicedeal.admin.AdminAccess;
 import com.voicedeal.admin.AdminService;
 import com.voicedeal.blackjack.BlackjackService;
+import com.voicedeal.videopoker.VideoPokerService;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.IdempotentRequests;
 import com.voicedeal.common.RequestHash;
@@ -34,10 +35,12 @@ public class MessageService {
     private final IdempotentRequests requests;
     private final GameSessionRepository sessions;
     private final BlackjackService blackjack;
+    private final VideoPokerService videoPoker;
 
     public MessageService(JdbcClient jdbc, UserRepository users, AdminAccess access, IdempotentRequests requests,
-            GameSessionRepository sessions, BlackjackService blackjack) {
+            GameSessionRepository sessions, BlackjackService blackjack, VideoPokerService videoPoker) {
         this.jdbc = jdbc; this.users = users; this.access = access; this.requests = requests; this.sessions = sessions; this.blackjack = blackjack;
+        this.videoPoker = videoPoker;
     }
 
     /** userId가 null이면 지금 활성인 회원 전체에게 보낸다. */
@@ -151,6 +154,7 @@ public class MessageService {
         if (chips == 0) throw ApiException.badRequest("NO_CHIPS", "칩이 없는 메시지입니다.");
         if (Boolean.TRUE.equals(row.get("claimed"))) throw ApiException.conflict("ALREADY_CLAIMED", "이미 받은 칩입니다.");
         balance = blackjack.closeIdleRound(userId, balance);
+        balance = videoPoker.closeIdleRound(userId, balance);
         if (sessions.hasUnsettledBet(userId) || sessions.findOpenSeat(userId, "SEVEN_POKER").isPresent())
             throw ApiException.conflict("GAME_IN_PROGRESS", "진행 중인 게임을 끝내고 포커 자리에서 나온 뒤 받아 주세요.");
         long after = balance + chips;

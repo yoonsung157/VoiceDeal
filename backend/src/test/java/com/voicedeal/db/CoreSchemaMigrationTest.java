@@ -34,7 +34,7 @@ class CoreSchemaMigrationTest {
 	private final String password = System.getenv("TEST_DB_PASSWORD");
 	private final String schema = "vd_test_" + UUID.randomUUID().toString().replace("-", "");
 	private Connection connection;
-	private static final int LATEST_VERSION = 12;
+	private static final int LATEST_VERSION = 15;
 
 	private Flyway flyway() {
 		return Flyway.configure().dataSource(url, user, password).schemas(schema).createSchemas(true).load();
@@ -404,6 +404,47 @@ class CoreSchemaMigrationTest {
 		assertRejected(insert + "1, 7, 1)", "sic_bo_results_dice");
 		execute(insert + "6, 6, 6)");
 		assertRejected(insert + "1, 2, 3)", "sic_bo_results_pkey");
+	}
+
+	@Test
+	void dragonTigerBetsUseOneRowPerSpotAndStoreBothCards() throws SQLException {
+		long userId = insertUser(10_000);
+		long sessionId = queryId("INSERT INTO game_sessions (game_type, status) VALUES ('DRAGON_TIGER', 'OPEN') RETURNING id");
+		long playerId = insertPlayer(sessionId, userId, 1);
+		long roundId = insertRound(sessionId);
+		for (String target : new String[] { "DT_DRAGON", "DT_TIGER", "DT_TIE", "DT_SUITED_TIE" }) {
+			insertBet(roundId, playerId, target, 100);
+		}
+		for (String target : new String[] { "DT_PLAYER", "DRAGON", "DT_" }) {
+			assertRejected(() -> insertBet(roundId, playerId, target, 100), "bets_target");
+		}
+		assertRejected(() -> insertBet(roundId, playerId, "DT_DRAGON", 100), "bets_round_player_target");
+
+		String insert = "INSERT INTO dragon_tiger_results (round_id, dragon_suit, dragon_rank, tiger_suit, tiger_rank, winner) VALUES ("
+				+ roundId + ", ";
+		assertRejected(insert + "'SPADES', 0, 'HEARTS', 5, 'TIGER')", "dragon_tiger_results_ranks");
+		assertRejected(insert + "'SPADES', 14, 'HEARTS', 5, 'DRAGON')", "dragon_tiger_results_ranks");
+		assertRejected(insert + "'STARS', 3, 'HEARTS', 5, 'TIGER')", "dragon_tiger_results_suits");
+		assertRejected(insert + "'SPADES', 3, 'HEARTS', 5, 'DRAGON')", "dragon_tiger_results_winner");
+		assertRejected(insert + "'SPADES', 5, 'HEARTS', 5, 'TIGER')", "dragon_tiger_results_winner");
+		execute(insert + "'SPADES', 13, 'HEARTS', 1, 'DRAGON')");
+		assertRejected(insert + "'SPADES', 2, 'HEARTS', 2, 'TIE')", "dragon_tiger_results_pkey");
+	}
+
+	@Test
+	void videoPokerBetIsOneRowAndStoresServerState() throws SQLException {
+		long userId = insertUser(10_000);
+		long sessionId = queryId("INSERT INTO game_sessions (game_type, status) VALUES ('VIDEO_POKER', 'OPEN') RETURNING id");
+		long playerId = insertPlayer(sessionId, userId, 1);
+		long roundId = insertRound(sessionId);
+		insertBet(roundId, playerId, "VIDEO_POKER", 10_000);
+		assertRejected(() -> insertBet(insertRound2(sessionId), playerId, "VIDEO_POKER", 150), "bets_stake_amount");
+
+		String insert = "INSERT INTO video_poker_rounds (round_id, phase, state) VALUES (" + roundId + ", ";
+		assertRejected(insert + "'DRAWING', '{}')", "video_poker_rounds_phase");
+		assertRejected(insert + "'DEALT', '[]')", "video_poker_rounds_state_object");
+		execute(insert + "'DEALT', '{\"stake\":10000}')");
+		assertRejected(insert + "'SETTLED', '{}')", "video_poker_rounds_pkey");
 	}
 
 	// Fixtures
