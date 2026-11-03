@@ -16,7 +16,9 @@ import com.voicedeal.common.ApiException;
 
 /**
  * 게임 화면 채팅. 채널은 게임 주소 이름이고 방이 있는 게임은 방 번호를 붙인다(seven-poker/12).
- * 한 사람은 1초에 한 번까지 보내고, 한 메시지는 200자까지다. 관리자는 메시지를 지울 수 있다(기록은 남김).
+ * 한 사람은 1초에 한 번까지 보내고, 한 메시지는 200자까지다. 관리자는 메시지를 지울 수 있다.
+ * 채팅은 하루만 남긴다(2026-11-03 사용자 결정 "채팅은 하루만 남기자"). 하루 지난 메시지는 화면에서 빠지고
+ * {@link ChatCleanup}이 한 시간마다 지운다(관리자가 지운 메시지 포함).
  */
 @Service
 @Profile("!skeleton")
@@ -24,6 +26,8 @@ public class ChatService {
 
 	static final int MAX_LENGTH = 200;
 	static final int RECENT = 50;
+	/** 채팅을 남기는 기간. 화면 읽기와 정리 작업이 같이 쓴다. */
+	static final String KEEP = "1 day";
 	static final Set<String> GAMES = Set.of("baccarat", "blackjack", "seven-poker", "slot", "roulette", "sic-bo",
 			"video-poker", "dragon-tiger", "raccoon-hunt", "ultimate-holdem", "holdem", "hilo", "crash");
 	static final Set<String> ROOM_GAMES = Set.of("seven-poker", "holdem", "hilo");
@@ -87,6 +91,7 @@ public class ChatService {
 				  SELECT m.id, u.nickname, m.body, m.created_at, m.user_id = :userId AS mine, u.role = 'ADMIN' AS admin
 				  FROM chat_messages m JOIN users u ON u.id = m.user_id
 				  WHERE m.channel = :channel AND m.deleted_at IS NULL AND m.id > :after
+				    AND m.created_at > now() - CAST(:keep AS interval)
 				  ORDER BY m.id DESC LIMIT :limit) recent
 				ORDER BY id
 				""")
@@ -94,6 +99,7 @@ public class ChatService {
 				.param("channel", channel)
 				.param("after", after == null ? 0L : after)
 				.param("limit", RECENT)
+				.param("keep", KEEP)
 				.query((rs, n) -> new Message(rs.getLong("id"), rs.getString("nickname"), rs.getString("body"),
 						rs.getObject("created_at", OffsetDateTime.class), rs.getBoolean("mine"), rs.getBoolean("admin")))
 				.list();
@@ -135,7 +141,7 @@ public class ChatService {
 		return message;
 	}
 
-	/** 관리자만 지운다. 지운 메시지는 화면에서 빠지고 기록은 남는다. */
+	/** 관리자만 지운다. 지운 메시지는 바로 화면에서 빠지고, 기록은 하루 동안 남았다가 정리 작업이 지운다. */
 	@Transactional
 	public void delete(long adminId, long messageId) {
 		admins.require(adminId);
@@ -149,5 +155,13 @@ public class ChatService {
 				.optional()
 				.orElseThrow(() -> ApiException.notFound("MESSAGE_NOT_FOUND", "메시지를 찾을 수 없습니다."));
 		notifier.changed(channel);
+	}
+
+	/** 남기는 기간이 지난 채팅을 지우고 지운 개수를 돌려준다. 화면은 이미 하루 지난 것을 보이지 않으므로 알림은 보내지 않는다. */
+	@Transactional
+	public int purge() {
+		return jdbc.sql("DELETE FROM chat_messages WHERE created_at <= now() - CAST(:keep AS interval)")
+				.param("keep", KEEP)
+				.update();
 	}
 }

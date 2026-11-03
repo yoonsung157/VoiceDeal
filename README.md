@@ -117,8 +117,8 @@ cd backend
 | `GET /api/crash/table` | 너구리 크래시 공유 판 상태: 단계(`IDLE`·`BETTING`·`RUNNING`·`SHOWING`), 판 번호, 베팅 마감·다음 판 시각, 배수가 오르기 시작한 시각·서버 시각·빠르기(`growth`, 배수 = e^(growth·지난 초))·최대 100배, 터진 배수(터진 뒤에만), 접속자 수, 잔액, 내 베팅(멈춘 배수·결과), 이번 판 건 사람(닉네임·금액·멈춘 배수), 최근 터진 배수 20개 |
 | `POST /api/crash/table/bets` `{requestId, roundId, stake}` | 이번 판에 걸기(100칩 이상 100칩 단위, 최대 없음, 한 판에 한 번, 자동 멈춤 없음). 오류 `BETTING_CLOSED`·`STALE_ROUND`·`ALREADY_BET`·`INVALID_BET`·`INSUFFICIENT_BALANCE` |
 | `POST /api/crash/table/cancel` · `/api/crash/table/cashout` `{requestId, roundId}` | 마감 전 취소, 배수가 오르는 동안 요청이 서버에 닿은 순간(DB 시각) 배수로 멈춰 받기(`NOT_RUNNING`·`CRASHED`·`ALREADY_CASHED_OUT`·`NO_BET`). 알림은 `/api/live-tables/ws?game=CRASH`의 `table-changed` |
-| `GET /api/chat?channel=…` | 게임 화면 채팅 최근 50개(오래된 것부터: 닉네임·내용·시각·내 것·관리자 여부)와 관리자 삭제 권한. 채널은 게임 주소 이름(`baccarat`, `crash` 등), 방이 있는 게임은 방마다(`seven-poker/12`, `holdem/7`, `hilo/5`). 오류 `INVALID_CHANNEL` |
-| `POST /api/chat` `{channel, body}` · `DELETE /api/chat/{id}` | 채팅 보내기(제어 문자·연속 공백 정리 후 1~200자, 한 사람 1초에 한 번: `EMPTY_MESSAGE`·`MESSAGE_TOO_LONG`·`CHAT_TOO_FAST`), 관리자만 지우기(기록은 남김). 알림은 `/api/chat/ws?channel=…`의 `chat-changed` |
+| `GET /api/chat?channel=…` | 게임 화면 채팅의 하루 안 최근 50개(오래된 것부터: 닉네임·내용·시각·내 것·관리자 여부)와 관리자 삭제 권한. 채널은 게임 주소 이름(`baccarat`, `crash` 등), 방이 있는 게임은 방마다(`seven-poker/12`, `holdem/7`, `hilo/5`). 오류 `INVALID_CHANNEL` |
+| `POST /api/chat` `{channel, body}` · `DELETE /api/chat/{id}` | 채팅 보내기(제어 문자·연속 공백 정리 후 1~200자, 한 사람 1초에 한 번: `EMPTY_MESSAGE`·`MESSAGE_TOO_LONG`·`CHAT_TOO_FAST`), 관리자만 지우기(화면에서 바로 빠짐). 채팅은 하루만 남기고, 한 시간마다 하루 지난 메시지를 지운다(`ChatCleanup`). 알림은 `/api/chat/ws?channel=…`의 `chat-changed` |
 | `GET /api/blackjack/state` | 잔액, 마지막 판 번호, 가장 최근 판의 공개 상태(진행 중이면 이어서 진행) |
 | `POST /api/blackjack/rounds` `{requestId, stake, expectedRoundNo}` | 블랙잭 시작. 본 베팅 차감 후 카드를 나누고, 블랙잭이면 바로 정산 |
 | `POST /api/blackjack/rounds/{roundId}/actions` `{requestId, action, expectedVersion}` | `INSURE`·`DECLINE_INSURANCE`·`HIT`·`STAND`·`DOUBLE`·`SPLIT`. 보험·더블·스플릿은 추가 금액 차감 |

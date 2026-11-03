@@ -5,12 +5,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import com.voicedeal.support.ApiClient;
 import com.voicedeal.support.PostgresIntegrationTest;
 
-/** 게임 채팅의 채널 검사·보내기·1초 제한·200자 제한·관리자 삭제를 실제 DB에서 확인한다. */
+/** 게임 채팅의 채널 검사·보내기·1초 제한·200자 제한·관리자 삭제·하루 보관을 실제 DB에서 확인한다. */
 class ChatApiTest extends PostgresIntegrationTest {
+
+	@Autowired
+	ChatService chat;
 
 	record Player(long id, ApiClient client) {
 	}
@@ -51,6 +55,28 @@ class ChatApiTest extends PostgresIntegrationTest {
 		b.client().get("/api/chat?channel=baccarat").andExpect(jsonPath("$.messages.length()").value(1));
 		assertThat(jdbc.sql("SELECT deleted_by FROM chat_messages WHERE id = :id").param("id", first).query(Long.class).single())
 				.isEqualTo(a.id());
+	}
+
+	@Test
+	void chatIsKeptForOneDayThenPurged() throws Exception {
+		Player a = player("하루너구리");
+		a.client().post("/api/chat", "{\"channel\":\"crash\",\"body\":\"어제 말\"}").andExpect(status().isOk());
+		jdbc.sql("UPDATE chat_messages SET created_at = created_at - interval '1 day 1 minute' WHERE user_id = :id")
+				.param("id", a.id()).update();
+		a.client().post("/api/chat", "{\"channel\":\"crash\",\"body\":\"지운 말\"}").andExpect(status().isOk());
+		jdbc.sql("UPDATE chat_messages SET created_at = created_at - interval '1 day 1 minute', deleted_at = now(), deleted_by = :id"
+				+ " WHERE body = '지운 말' AND user_id = :id").param("id", a.id()).update();
+		a.client().post("/api/chat", "{\"channel\":\"crash\",\"body\":\"오늘 말\"}").andExpect(status().isOk());
+		jdbc.sql("UPDATE chat_messages SET created_at = created_at - interval '23 hours' WHERE body = '오늘 말' AND user_id = :id")
+				.param("id", a.id()).update();
+
+		// 정리 전에도 하루 지난 말은 화면에 보이지 않는다.
+		a.client().get("/api/chat?channel=crash").andExpect(jsonPath("$.messages.length()").value(1))
+				.andExpect(jsonPath("$.messages[0].body").value("오늘 말"));
+		assertThat(chat.purge()).isGreaterThanOrEqualTo(2);
+		assertThat(jdbc.sql("SELECT body FROM chat_messages WHERE user_id = :id").param("id", a.id()).query(String.class).list())
+				.containsExactly("오늘 말");
+		assertThat(chat.purge()).isZero();
 	}
 
 	@Test
