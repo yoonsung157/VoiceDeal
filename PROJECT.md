@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 너구리 크래시 자동 멈춤 없애기·베팅 하단 고정·참여 인원 게임 바로 아래 · `C:/Users/yoons/vd-worktrees/crash-layout` · `codex/crash-layout` · `crash` 백엔드·`features/crash`·styles.css 크래시 부분(마이그레이션 없음)
 
 ## 사용자 지시 작업 — 최우선
 
