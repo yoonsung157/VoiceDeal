@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Card } from '../../shared/api/client';
 import { cardFace, formatChips } from '../../shared/cards';
 import type { RoundResult, Side } from './api';
-import { SIDE_LABELS, TOP_UP_BELOW } from './betting';
+import { SIDE_LABELS } from './betting';
 import { revealOrder, shownScore } from './cards';
 import { BaccaratVoice } from './BaccaratVoice';
 import { Chip, ChipRack } from './ChipRack';
@@ -127,9 +127,6 @@ export function BaccaratTable() {
         <p className="eyebrow">LIVE PLAY · 8-DECK SHOE</p>
         <div className="title-row"><h2 id="baccarat-title">바카라 (Baccarat)</h2><BaccaratHelp /></div>
       </div>
-      <button type="button" className="charge" onClick={() => void game.charge()}
-        disabled={!game.editable || !table || table.balance >= TOP_UP_BELOW}
-        aria-label="무료 충전" title="잔액이 100칩 미만일 때 충전할 수 있어요">+충전</button>
     </div>
 
     <div className="bac-layout">

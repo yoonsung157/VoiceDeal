@@ -9,7 +9,6 @@ import { VideoPokerHelp } from './VideoPokerHelp';
 import { VideoPokerVoice } from './VideoPokerVoice';
 
 const CHIPS = [100, 1000, 5000];
-const TOP_UP_BELOW = 100;
 const STATUS: Partial<Record<TablePhase, string>> = {
   loading: '테이블 정보를 불러오는 중', sending: '처리 중', retrying: '응답이 늦어 같은 요청으로 다시 확인하는 중',
   offline: '서버에 연결할 수 없어요',
@@ -34,9 +33,6 @@ export function VideoPokerTable() {
         <p className="eyebrow">JACKS OR BETTER · 8/5 · 52-CARD DECK</p>
         <div className="title-row"><h2 id="vp-title">비디오 포커 (Video Poker)</h2><VideoPokerHelp /></div>
       </div>
-      <button type="button" className="charge" onClick={() => void game.charge()}
-        disabled={!game.canBet || !table || table.balance >= TOP_UP_BELOW}
-        aria-label="무료 충전" title="잔액이 100칩 미만이고 진행 중인 판이 없을 때 충전할 수 있어요">+충전</button>
     </div>
 
     <div className="vp-layout">

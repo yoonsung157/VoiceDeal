@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, chargedText, holdChips, topUp } from '../../shared/api/client';
+import { ApiError, holdChips, onToppedUp } from '../../shared/api/client';
 import { sendSame } from '../../shared/api/retry';
 import type { SendDeps } from '../../shared/api/retry';
 import { useSession } from '../auth/session';
@@ -223,21 +223,12 @@ export function useUltimateHoldem() {
     deal();
   };
 
-  const charge = async () => {
-    if (!canBet) return;
-    try {
-      const charged = await topUp(crypto.randomUUID());
-      setTable((t) => t && { ...t, balance: charged.balanceAfter });
-      setMessage(chargedText(charged));
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) { signedOut(); return; }
-      setMessage(errorText(error));
-    }
-  };
+  // 상단 잔액의 충전 버튼으로 충전하면 이 화면의 잔액도 맞춘다.
+  useEffect(() => onToppedUp((balance) => setTable((t) => t && { ...t, balance })), []);
 
   return {
     table, round, ante, trips, target, phase, message, busy, inRound, canBet, canAct, blocked, flipping, revealing,
     pick: (spot: ChipSpot) => { if (canBet) setTarget(spot); }, add, undo, reset,
-    deal, play, retry, charge, voiceTicket, applyVoice, confirmVoiceStart, reload: () => { void load(); },
+    deal, play, retry, voiceTicket, applyVoice, confirmVoiceStart, reload: () => { void load(); },
   };
 }

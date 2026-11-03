@@ -12,7 +12,6 @@ import { RaccoonHuntVoice } from './RaccoonHuntVoice';
 import { useRaccoonHunt } from './useRaccoonHunt';
 import type { RaccoonHuntPhase, Scene } from './useRaccoonHunt';
 
-const TOP_UP_BELOW = 100;
 const STATUS: Partial<Record<RaccoonHuntPhase, string>> = {
   loading: '너구리 찾기 정보를 불러오는 중', playing: '너구리가 동굴로 가는 중', retrying: '응답이 늦어 같은 요청으로 다시 확인하는 중',
   hunting: '너구리가 땅굴 속을 돌아다니는 중', offline: '서버에 연결할 수 없어요',
@@ -124,9 +123,6 @@ export function RaccoonHuntTable() {
         <p className="eyebrow">3 CAVES · ONE BURROW · PAYS 2.9×</p>
         <div className="title-row"><h2 id="rh-title">너구리 찾기 (Raccoon Hunt)</h2><RaccoonHuntHelp /></div>
       </div>
-      <button type="button" className="charge" onClick={() => void game.charge()}
-        disabled={!game.editable || !table || table.balance >= TOP_UP_BELOW}
-        aria-label="무료 충전" title="잔액이 100칩 미만일 때 충전할 수 있어요">+충전</button>
     </div>
 
     <div className="rh-field" aria-busy={busy}>

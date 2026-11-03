@@ -8,7 +8,6 @@ import type { Spot } from './spots';
 import { useSicBo } from './useSicBo';
 import type { SicBoPhase } from './useSicBo';
 
-const TOP_UP_BELOW = 100;
 const IDLE_DICE = [1, 3, 5];
 const STATUS: Partial<Record<SicBoPhase, string>> = {
   loading: '다이사이 정보를 불러오는 중', rolling: '주사위가 구르는 중', retrying: '응답이 늦어 같은 요청으로 다시 확인하는 중',
@@ -61,9 +60,6 @@ export function SicBoTable() {
         <p className="eyebrow">3 DICE · 52 SPOTS · MACAU TABLE</p>
         <div className="title-row"><h2 id="sicbo-title">다이사이 (Sic Bo)</h2><SicBoHelp /></div>
       </div>
-      <button type="button" className="charge" onClick={() => void game.charge()}
-        disabled={!game.editable || !table || table.balance >= TOP_UP_BELOW}
-        aria-label="무료 충전" title="잔액이 100칩 미만일 때 충전할 수 있어요">+충전</button>
     </div>
 
     <div className="sicbo-shaker" aria-label="주사위" aria-busy={rolling}>

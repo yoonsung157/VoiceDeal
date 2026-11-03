@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, chargedText, holdChips, topUp } from '../../shared/api/client';
+import { ApiError, holdChips, onToppedUp } from '../../shared/api/client';
 import { browserStorage } from '../../shared/storage';
 import { useSession } from '../auth/session';
 import { getState, lookupRoll, roll } from './api';
@@ -155,17 +155,8 @@ export function useSicBo() {
 
   const retry = () => { if (pending.current && phase === 'uncertain') void run(pending.current); };
 
-  const charge = async () => {
-    if (BUSY.includes(phase)) return;
-    try {
-      const charged = await topUp(crypto.randomUUID());
-      setTable((t) => t && { ...t, balance: charged.balanceAfter });
-      setMessage(chargedText(charged));
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) { signedOut(); return; }
-      setMessage(errorText(error));
-    }
-  };
+  // 상단 잔액의 충전 버튼으로 충전하면 이 화면의 잔액도 맞춘다.
+  useEffect(() => onToppedUp((balance) => setTable((t) => t && { ...t, balance })), []);
 
   const voiceTicket = (): VoiceTicket => ({ roundNo: latest.current.table?.lastRoundNo ?? -1, version: betsVersion.current });
 
@@ -196,7 +187,7 @@ export function useSicBo() {
   return {
     table, bets, chip, phase, result, message, editable,
     setChip: (next: number) => { if (editable) setChip(next); },
-    place, clear, start, retry, charge, voiceTicket, applyVoice, confirmVoiceRoll,
+    place, clear, start, retry, voiceTicket, applyVoice, confirmVoiceRoll,
     blocked: table ? blockReason(bets, table.balance) : '서버 상태를 불러오는 중이에요.',
   };
 }

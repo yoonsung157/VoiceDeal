@@ -7,7 +7,6 @@ import { SlotVoice } from './SlotVoice';
 import { useSlot } from './useSlot';
 import type { SlotPhase } from './useSlot';
 
-const TOP_UP_BELOW = 100;
 /** 처음 들어왔을 때 보여 줄 화면(가운데 줄에 7). */
 const IDLE_REELS: SlotSymbol[][] = [['CHERRY', 'SEVEN', 'BELL'], ['LEMON', 'SEVEN', 'BAR'], ['BELL', 'SEVEN', 'CHERRY']];
 const STATUS: Partial<Record<SlotPhase, string>> = {
@@ -38,9 +37,6 @@ export function SlotTable() {
         <p className="eyebrow">3 REELS · 5 LINES · RACCOON WILD</p>
         <div className="title-row"><h2 id="slot-title">슬롯 (Slot)</h2><SlotHelp /></div>
       </div>
-      <button type="button" className="charge" onClick={() => void game.charge()}
-        disabled={!game.editable || !table || table.balance >= TOP_UP_BELOW}
-        aria-label="무료 충전" title="잔액이 100칩 미만일 때 충전할 수 있어요">+충전</button>
     </div>
 
     <div className={`slot-machine${rolling ? ' is-spinning' : ''}${hasWin ? ' is-win' : ''}`}>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, chargedText, holdChips, topUp } from '../../shared/api/client';
+import { ApiError, holdChips, onToppedUp } from '../../shared/api/client';
 import { browserStorage } from '../../shared/storage';
 import { useSession } from '../auth/session';
 import { getState, lookupSpin, spin } from './api';
@@ -147,17 +147,8 @@ export function useSlot() {
 
   const retry = () => { if (pending.current && phase === 'uncertain') void run(pending.current); };
 
-  const charge = async () => {
-    if (BUSY.includes(phase)) return;
-    try {
-      const charged = await topUp(crypto.randomUUID());
-      setTable((t) => t && { ...t, balance: charged.balanceAfter });
-      setMessage(chargedText(charged));
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) { signedOut(); return; }
-      setMessage(errorText(error));
-    }
-  };
+  // 상단 잔액의 충전 버튼으로 충전하면 이 화면의 잔액도 맞춘다.
+  useEffect(() => onToppedUp((balance) => setTable((t) => t && { ...t, balance })), []);
 
   const changeStake = (next: number) => { if (editable) { stakeVersion.current++; setStake(next); setMessage(''); } };
   const voiceTicket = (): VoiceTicket => ({ roundNo: latest.current.table?.lastRoundNo ?? -1, version: stakeVersion.current });
@@ -185,7 +176,7 @@ export function useSlot() {
     table, stake, phase, result, stopped, message, editable,
     setStake: changeStake,
     step: (delta: number) => changeStake(stepStake(stake, delta)),
-    start, retry, charge, voiceTicket, applyVoice, confirmVoiceSpin,
+    start, retry, voiceTicket, applyVoice, confirmVoiceSpin,
     blocked: table ? blockReason(stake, table.balance) : '서버 상태를 불러오는 중이에요.',
   };
 }
