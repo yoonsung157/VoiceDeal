@@ -25,9 +25,9 @@ import com.voicedeal.user.UserRepository;
 
 /**
  * 크래시 공유 테이블. 서버가 판을 계속 진행한다: 베팅 10초 → 배수 상승 → 터짐 → 결과 4초 → 다음 판(보는 사람이 없으면 쉼).
- * 배수가 오르는 동안 "멈추기"를 누르면 그 순간(DB 시각) 배수로 바로 받고, 자동 멈춤 배수에 닿으면 서버가 대신 멈춘다.
+ * 배수가 오르는 동안 "멈추기"를 누르면 그 순간(DB 시각) 배수로 바로 받는다. 자동 멈춤은 없다(2026-11-03 사용자 결정 "자동멈춤은 없애고").
  *
- * 잠금 순서는 공유 테이블과 같다: 베팅·취소·멈추기는 사용자 → 테이블(공유 잠금). 자동 멈춤·터짐은 관련된 사람들을 id 순서로
+ * 잠금 순서는 공유 테이블과 같다: 베팅·취소·멈추기는 사용자 → 테이블(공유 잠금). 터짐은 관련된 사람들을 id 순서로
  * 먼저 잠근 뒤 테이블을 배타 잠금한다. 같은 베팅은 사용자 잠금 아래에서 ACCEPTED일 때만 정산하므로 두 번 지급하지 않는다.
  */
 @Service
@@ -46,23 +46,23 @@ public class CrashService {
 	static final int PLAYER_LIMIT = 30;
 	static final long MIN_STAKE = 100;
 
-	public record PlaceRequest(UUID requestId, Long roundId, Long stake, BigDecimal autoCashout) {
+	public record PlaceRequest(UUID requestId, Long roundId, Long stake) {
 	}
 
 	public record RoundRequest(UUID requestId, Long roundId) {
 	}
 
-	public record PlaceResponse(UUID requestId, long roundId, long stake, BigDecimal autoCashout, long balanceAfter) {
+	public record PlaceResponse(UUID requestId, long roundId, long stake, long balanceAfter) {
 	}
 
 	public record CashoutResponse(UUID requestId, long roundId, BigDecimal multiplier, long payout, long balanceAfter) {
 	}
 
 	/** 내 베팅. cashout·payout·outcome은 멈췄거나 정산된 뒤에만 있다. */
-	public record MyBet(long stake, BigDecimal autoCashout, BigDecimal cashout, String outcome, Long payout) {
+	public record MyBet(long stake, BigDecimal cashout, String outcome, Long payout) {
 	}
 
-	/** 이번 판 건 사람. 다른 사람의 자동 멈춤 배수는 내보내지 않는다. */
+	/** 이번 판 건 사람. */
 	public record PlayerBet(String nickname, long stake, BigDecimal cashout, String outcome, boolean me) {
 	}
 
@@ -112,7 +112,7 @@ public class CrashService {
 		boolean shown = "SHOWING".equals(table.phase()) || "IDLE".equals(table.phase());
 		List<CrashRepository.Bet> all = crash.bets(roundId, null);
 		MyBet mine = all.stream().filter(b -> b.userId() == userId).findFirst()
-				.map(b -> new MyBet(b.stake(), b.autoCashout(), b.cashout(), b.outcome(), b.payout())).orElse(null);
+				.map(b -> new MyBet(b.stake(), b.cashout(), b.outcome(), b.payout())).orElse(null);
 		List<PlayerBet> players = all.stream().limit(PLAYER_LIMIT)
 				.map(b -> new PlayerBet(b.nickname(), b.stake(), b.cashout(), b.outcome(), b.userId() == userId)).toList();
 		return new TableView(table.phase(), roundId, crash.roundNo(roundId).orElse(null), table.phaseEndsAt(),
@@ -120,7 +120,7 @@ public class CrashService {
 				shown ? table.crashPoint() : null, watchers, balance, mine, players, all.size(), history);
 	}
 
-	/** 이번 판에 건다. 한 판에 한 번, 건 칩은 바로 잔액에서 빠진다. 자동 멈춤 배수는 고르지 않아도 된다. */
+	/** 이번 판에 건다. 한 판에 한 번, 건 칩은 바로 잔액에서 빠진다. */
 	@Transactional
 	public PlaceResponse place(long userId, PlaceRequest request) {
 		if (request.requestId() == null || request.roundId() == null || request.stake() == null) {
@@ -130,12 +130,7 @@ public class CrashService {
 		if (stake < MIN_STAKE || stake % MIN_STAKE != 0) {
 			throw ApiException.badRequest("INVALID_BET", "100칩 이상, 100칩 단위로 걸어 주세요.");
 		}
-		if (!CrashRules.validAuto(request.autoCashout())) {
-			throw ApiException.badRequest("INVALID_AUTO_CASHOUT", "자동 멈춤은 1.01~100배 사이로 정해 주세요.");
-		}
-		BigDecimal auto = request.autoCashout() == null ? null : request.autoCashout().setScale(2);
-		String hash = RequestHash.of(ACTION_BET, "roundId=" + request.roundId(), "stake=" + stake,
-				"auto=" + (auto == null ? "" : auto.toPlainString()));
+		String hash = RequestHash.of(ACTION_BET, "roundId=" + request.roundId(), "stake=" + stake);
 
 		long balance = users.lockBalance(userId).orElseThrow(ChipService::userNotFound);
 		var replayed = requests.replay(userId, request.requestId(), ACTION_BET, hash, PlaceResponse.class);
@@ -157,11 +152,11 @@ public class CrashService {
 		}
 		long actionRequestId = requests.begin(userId, request.requestId(), ACTION_BET, hash);
 		long betId = tables.insertBet(request.roundId(), seat, "CRASH", stake);
-		crash.insertCrashBet(betId, auto);
+		crash.insertCrashBet(betId);
 		balance -= stake;
 		users.updateBalance(userId, balance);
 		transactions.insert(userId, actionRequestId, betId, ChipTransactionType.BET_DEBIT, -stake, balance);
-		PlaceResponse response = new PlaceResponse(request.requestId(), request.roundId(), stake, auto, balance);
+		PlaceResponse response = new PlaceResponse(request.requestId(), request.roundId(), stake, balance);
 		requests.complete(actionRequestId, response);
 		notifier.tableChanged(GAME);
 		return response;
@@ -189,7 +184,7 @@ public class CrashService {
 		balance += bet.stake();
 		users.updateBalance(userId, balance);
 		transactions.insert(userId, actionRequestId, bet.id(), ChipTransactionType.REFUND, bet.stake(), balance);
-		PlaceResponse response = new PlaceResponse(request.requestId(), request.roundId(), bet.stake(), bet.autoCashout(), balance);
+		PlaceResponse response = new PlaceResponse(request.requestId(), request.roundId(), bet.stake(), balance);
 		requests.complete(actionRequestId, response);
 		notifier.tableChanged(GAME);
 		return response;
@@ -257,37 +252,7 @@ public class CrashService {
 		return true;
 	}
 
-	/** 자동 멈춤 배수에 닿은 베팅을 그 배수로 정산한다(터지기 전, 서버가 짧은 간격으로 부른다). */
-	@Transactional
-	public void autoCashout() {
-		CrashRepository.Table peek = crash.find();
-		if (!"RUNNING".equals(peek.phase()) || peek.due() || peek.elapsed() == null) {
-			return;
-		}
-		List<Long> userIds = crash.autoCashoutUserIds(peek.roundId(), CrashRules.multiplierAt(peek.elapsed()));
-		if (userIds.isEmpty()) {
-			return;
-		}
-		Map<Long, Long> balances = lockUsers(userIds);
-		CrashRepository.Table table = crash.lock();
-		if (!"RUNNING".equals(table.phase()) || !peek.roundId().equals(table.roundId())) {
-			return;
-		}
-		BigDecimal now = CrashRules.multiplierAt(table.elapsed());
-		long roundId = table.roundId();
-		boolean paid = false;
-		for (CrashRepository.Bet bet : crash.bets(roundId, null)) {
-			if ("ACCEPTED".equals(bet.status()) && balances.containsKey(bet.userId()) && bet.autoCashout() != null
-					&& bet.autoCashout().compareTo(now) <= 0 && CrashRules.autoWins(bet.autoCashout(), table.crashPoint())) {
-				paid |= pay(bet, roundId, "WIN", bet.autoCashout(), balances);
-			}
-		}
-		if (paid) {
-			notifier.tableChanged(GAME);
-		}
-	}
-
-	/** 터지는 시각이 지난 판을 끝낸다. 남은 자동 멈춤은 터진 배수보다 낮으면 이기고, 100배에 닿은 판은 남은 사람 모두 100배다. */
+	/** 터지는 시각이 지난 판을 끝낸다. 남은 사람은 지고, 100배에 닿은 판이면 남은 사람 모두 100배를 받는다. */
 	@Transactional
 	public void crash() {
 		CrashRepository.Table peek = crash.find();
@@ -308,10 +273,7 @@ public class CrashService {
 			if (!"ACCEPTED".equals(bet.status())) {
 				continue;
 			}
-			if (bet.autoCashout() != null && CrashRules.autoWins(bet.autoCashout(), point)) {
-				pay(bet, roundId, "WIN", bet.autoCashout(), balances);
-			}
-			else if (max) {
+			if (max) {
 				pay(bet, roundId, "WIN", CrashRules.MAX, balances);
 			}
 			else {

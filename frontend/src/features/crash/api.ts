@@ -4,7 +4,7 @@ import { call, isNumber, isObject, json } from '../../shared/api/client';
 export type CrashPhase = 'IDLE' | 'BETTING' | 'RUNNING' | 'SHOWING';
 export type BetOutcome = 'WIN' | 'LOSE' | 'PUSH';
 /** 내 베팅. cashout·payout·outcome은 멈췄거나 정산된 뒤에만 있다. */
-export interface MyBet { stake: number; autoCashout: number | null; cashout: number | null; outcome: BetOutcome | null; payout: number | null }
+export interface MyBet { stake: number; cashout: number | null; outcome: BetOutcome | null; payout: number | null }
 export interface PlayerBet { nickname: string; stake: number; cashout: number | null; outcome: BetOutcome | null; me: boolean }
 /**
  * 테이블 상태. 배수는 startedAt·serverNow·growth로 직접 그린다(배수 = e^(growth·지난 초)).
@@ -15,15 +15,14 @@ export interface CrashView {
   serverNow: string; bettingSeconds: number; growth: number; maxMultiplier: number; crashPoint: number | null;
   watchers: number; balance: number; myBet: MyBet | null; players: PlayerBet[]; playerCount: number; history: number[];
 }
-export interface PlaceResponse { requestId: string; roundId: number; stake: number; autoCashout: number | null; balanceAfter: number }
+export interface PlaceResponse { requestId: string; roundId: number; stake: number; balanceAfter: number }
 export interface CashoutResponse { requestId: string; roundId: number; multiplier: number; payout: number; balanceAfter: number }
 
 const PHASES = ['IDLE', 'BETTING', 'RUNNING', 'SHOWING'];
 const isTime = (v: unknown) => v === null || (typeof v === 'string' && !Number.isNaN(Date.parse(v)));
 const isOptionalNumber = (v: unknown) => v === null || v === undefined || isNumber(v);
 const isOutcome = (v: unknown) => v === null || v === undefined || v === 'WIN' || v === 'LOSE' || v === 'PUSH';
-const isMyBet = (v: unknown): v is MyBet => isObject(v) && isNumber(v.stake) && isOptionalNumber(v.autoCashout)
-  && isOptionalNumber(v.cashout) && isOutcome(v.outcome) && isOptionalNumber(v.payout);
+const isMyBet = (v: unknown): v is MyBet => isObject(v) && isNumber(v.stake) && isOptionalNumber(v.cashout) && isOutcome(v.outcome) && isOptionalNumber(v.payout);
 const isPlayer = (v: unknown): v is PlayerBet => isObject(v) && typeof v.nickname === 'string' && isNumber(v.stake)
   && isOptionalNumber(v.cashout) && isOutcome(v.outcome) && typeof v.me === 'boolean';
 
@@ -43,7 +42,7 @@ const isCashoutResponse = (v: unknown): v is CashoutResponse => isObject(v) && t
   && isNumber(v.roundId) && isNumber(v.multiplier) && isNumber(v.payout) && isNumber(v.balanceAfter);
 
 export const getCrash = (signal?: AbortSignal) => call('/api/crash/table', { signal }, isCrashView);
-export const placeCrashBet = (request: { requestId: string; roundId: number; stake: number; autoCashout: number | null }) =>
+export const placeCrashBet = (request: { requestId: string; roundId: number; stake: number }) =>
   call('/api/crash/table/bets', json('POST', request), isPlaceResponse);
 export const cancelCrashBet = (request: { requestId: string; roundId: number }) =>
   call('/api/crash/table/cancel', json('POST', request), isPlaceResponse);
@@ -91,20 +90,11 @@ export const payoutAt = (stake: number, m: number) => Math.floor(stake * Math.ro
 
 export const MIN_STAKE = 100;
 export const STAKE_UNIT = 100;
-export const MIN_AUTO = 1.01;
 
 /** 걸 수 없는 이유. 걸 수 있으면 null. */
 export function stakeProblem(stake: number, balance: number): string | null {
   if (!Number.isFinite(stake) || stake < MIN_STAKE) return '100칩 이상 걸어 주세요.';
   if (stake % STAKE_UNIT !== 0) return '100칩 단위로 걸어 주세요.';
   if (stake > balance) return '잔액이 부족해요.';
-  return null;
-}
-
-/** 자동 멈춤 배수 검사. null(직접 멈춤)은 맞다. 1.01~100배, 0.01 단위. */
-export function autoProblem(auto: number | null, max = 100): string | null {
-  if (auto === null) return null;
-  if (!Number.isFinite(auto) || auto < MIN_AUTO || auto > max) return `자동 멈춤은 1.01~${max}배 사이로 정해 주세요.`;
-  if (Math.abs(Math.round(auto * 100) - auto * 100) > 1e-6) return '자동 멈춤은 소수 둘째 자리까지만 정할 수 있어요.';
   return null;
 }

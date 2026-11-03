@@ -32,7 +32,7 @@ class CrashIntegrationTest extends PostgresIntegrationTest {
 	}
 
 	@Test
-	void playersCashOutByHandOrAutomaticallyAndTheRestLoseWhenItCrashes() throws Exception {
+	void playersWhoStopBeforeItCrashesArePaidAndTheRestLose() throws Exception {
 		service.advance(1);
 		long roundId = roundId();
 		setCrashPoint(roundId, "3.00");
@@ -45,25 +45,24 @@ class CrashIntegrationTest extends PostgresIntegrationTest {
 
 		bet(a, roundId, 1_000, null).andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(9_000));
 		bet(a, roundId, 500, null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_BET"));
-		bet(b, roundId, 2_000, "2.00").andExpect(status().isOk());
+		// 자동 멈춤은 없앴다(예전 화면이 보내는 autoCashout은 무시한다).
+		bet(b, roundId, 2_000, "2.00").andExpect(status().isOk()).andExpect(jsonPath("$.autoCashout").doesNotExist());
 		bet(c, roundId, 150, null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_BET"));
-		bet(c, roundId, 100, "1.00").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_AUTO_CASHOUT"));
-		bet(c, roundId, 100, "2.505").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_AUTO_CASHOUT"));
-		bet(c, roundId, 500, "5.00").andExpect(status().isOk());
+		bet(c, roundId, 500, null).andExpect(status().isOk());
 		round(a, "cashout", roundId).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_RUNNING"));
 		// 마감 전에는 취소하고 다시 걸 수 있다.
 		round(c, "cancel", roundId).andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(10_000));
-		bet(c, roundId, 500, "5.00").andExpect(status().isOk());
+		bet(c, roundId, 500, null).andExpect(status().isOk());
 
 		expireBetting();
 		assertThat(service.start()).isTrue();
 		bet(c, roundId, 100, null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("BETTING_CLOSED"));
 		round(c, "cancel", roundId).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("BETTING_CLOSED"));
 
-		// 출발 뒤 약 7.0초(배수 2.01): b의 자동 멈춤 2.00이 지급되고, a는 직접 멈춘다.
+		// 출발 뒤 약 7.0초(배수 2.01): a와 b가 직접 멈춘다.
 		runFor(roundId, 7.0);
-		service.autoCashout();
-		assertThat(balance(b)).isEqualTo(8_000 + 4_000);
+		round(b, "cashout", roundId).andExpect(status().isOk());
+		assertThat(balance(b)).isBetween(8_000L + 4_020, 8_000L + 4_200);
 		// 요청이 도착한 순간(DB 시각)의 배수라 테스트가 도는 몇 ms만큼 더 오를 수 있다.
 		round(a, "cashout", roundId).andExpect(status().isOk())
 				.andExpect(jsonPath("$.multiplier", both(greaterThanOrEqualTo(2.01)).and(lessThan(2.1))));
@@ -74,7 +73,7 @@ class CrashIntegrationTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.crashPoint").doesNotExist()).andExpect(jsonPath("$.myBet.cashout").value(paid / 1000.0))
 				.andExpect(jsonPath("$.playerCount").value(3));
 
-		// 3.00배(약 11초)에 터진다. c의 자동 멈춤 5.00은 닿지 못해 진다.
+		// 3.00배(약 11초)에 터진다. 멈추지 않은 c는 진다.
 		runFor(roundId, 11.1);
 		round(c, "cashout", roundId).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CRASHED"));
 		service.crash();
@@ -82,7 +81,7 @@ class CrashIntegrationTest extends PostgresIntegrationTest {
 		c.client().get("/api/crash/table").andExpect(jsonPath("$.phase").value("SHOWING"))
 				.andExpect(jsonPath("$.crashPoint").value(3.0)).andExpect(jsonPath("$.myBet.outcome").value("LOSE"))
 				.andExpect(jsonPath("$.myBet.payout").value(0)).andExpect(jsonPath("$.history[0]").value(3.0))
-				.andExpect(jsonPath("$.players[0].stake").value(2_000)).andExpect(jsonPath("$.players[0].cashout").value(2.0));
+				.andExpect(jsonPath("$.players[0].stake").value(2_000)).andExpect(jsonPath("$.players[0].cashout").isNumber());
 		assertThat(count("SELECT count(*) FROM bets b JOIN session_players sp ON sp.id = b.session_player_id "
 				+ "WHERE b.round_id = :id AND b.status = 'ACCEPTED'", roundId)).isZero();
 
@@ -103,7 +102,7 @@ class CrashIntegrationTest extends PostgresIntegrationTest {
 		Player a = player();
 		Player b = player();
 		bet(a, roundId, 100, null).andExpect(status().isOk());
-		bet(b, roundId, 100, "100.00").andExpect(status().isOk());
+		bet(b, roundId, 100, null).andExpect(status().isOk());
 		expireBetting();
 		service.start();
 		runFor(roundId, 46.1);
@@ -118,7 +117,7 @@ class CrashIntegrationTest extends PostgresIntegrationTest {
 		long roundId = roundId();
 		setCrashPoint(roundId, "1.00");
 		Player a = player();
-		bet(a, roundId, 1_000, "1.01").andExpect(status().isOk());
+		bet(a, roundId, 1_000, null).andExpect(status().isOk());
 		expireBetting();
 		service.start();
 		round(a, "cashout", roundId).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CRASHED"));

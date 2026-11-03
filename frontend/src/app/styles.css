@@ -1372,32 +1372,46 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .crash-stage.max .crash-multiplier { color: var(--gold); }
 .crash-sub { font-size: .9rem; font-weight: 700; color: var(--text-soft); }
 .crash-mine { margin-top: 4px; padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; color: var(--on-cyan); background: var(--green-light); }
-.crash-board { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
-.crash-bet { display: grid; gap: 10px; align-content: start; }
-.crash-bet .label { margin: 0; }
+.crash-dock-stake { margin: 0; }
 .crash-chips { flex-wrap: wrap; }
-.crash-auto { display: flex; flex-wrap: wrap; gap: 6px; }
-.crash-auto button { min-width: 52px; padding: 8px 10px; border-radius: 12px; border: 1.5px solid var(--line-strong); background: var(--panel); color: var(--text-soft); font-weight: 700; }
-.crash-auto button.selected { border-color: var(--cyan); color: var(--cyan); box-shadow: var(--glow); }
-.crash-auto input { width: 84px; padding: 8px 10px; border-radius: 12px; border: 1.5px solid var(--line-strong); background: var(--well); color: var(--text); }
+/* 베팅 칸은 화면 아래에 붙어 스크롤해도 늘 보인다. 섹션의 마지막 칸이라 끝까지 내리면 제자리로 돌아온다. */
+.crash-dock { position: sticky; bottom: 0; z-index: 20; display: grid; gap: 10px; margin-top: 16px; padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+  border-radius: 18px 18px 0 0; border: 1.5px solid var(--line-strong); border-bottom: 0;
+  background: color-mix(in srgb, var(--panel-deep) 92%, transparent); backdrop-filter: blur(8px); box-shadow: 0 -10px 30px rgb(0 0 0 / .45); }
+.crash-dock .table-actions { margin-top: 0; }
+/* 넓은 화면은 칩과 버튼을 한 줄에 두어 칸을 낮게 한다(금액은 그 위 한 줄). */
+@media (min-width: 721px) {
+  .crash-dock { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "stake stake" "chips actions"; align-items: center; row-gap: 6px; column-gap: 16px; }
+  .crash-dock-stake { grid-area: stake; }
+  .crash-dock .crash-chips { grid-area: chips; }
+  .crash-dock .table-actions { grid-area: actions; flex-direction: column; align-items: stretch; gap: 4px; }
+  .crash-dock .table-status { max-width: 260px; font-size: .78rem; text-align: center; }
+}
 .crash-cashout { min-width: 220px; font-size: 1.15rem; background: linear-gradient(90deg, var(--green), var(--green-light)); color: var(--on-cyan);
   box-shadow: 0 0 22px rgb(52 211 153 / .55); animation: crash-pulse .6s ease-in-out infinite alternate; }
 @keyframes crash-pulse { to { box-shadow: 0 0 34px rgb(52 211 153 / .85); } }
-.crash-players { padding: 12px 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); max-height: 300px; overflow-y: auto; }
+.crash-players { margin-top: 12px; padding: 12px 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); max-height: 220px; overflow-y: auto; }
 .crash-players .label { margin: 0 0 8px; }
-.crash-players ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.crash-players ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 12px; margin: 0; padding: 0; list-style: none; }
 .crash-players li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; padding: 5px 8px; border-radius: 10px; font-size: .85rem; font-variant-numeric: tabular-nums; }
 .crash-players li.me { background: rgb(0 242 254 / .08); }
 .crash-players li.cashed .crash-player-result { color: var(--green-light); font-weight: 700; }
 .crash-players li.lost .crash-player-result { color: var(--rose); }
 .crash-player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.crash-players-empty { margin: 0; padding: 12px; }
+.crash-players-empty { margin: 12px 0 0; padding: 12px 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--panel); }
 @media (max-width: 720px) {
   .crash-stage { height: 240px; border-radius: 18px; }
   .crash-runner { width: 86px; }
-  .crash-board { grid-template-columns: 1fr; }
-  /* 휴대폰에서는 오르는 동안 멈추기 버튼을 화면 아래에 띄워 스크롤 없이 바로 누르게 한다. */
-  .crash-cashout { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 30; min-width: 0; min-height: 56px; }
+  .crash-dock { margin-inline: -8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); gap: 8px; }
+  .crash-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .crash-chips .chip-button { flex: none; }
+  /* 금액은 베팅 버튼에, 잔액은 맨 위에 있어 휴대폰에서는 금액 줄을 빼 칸을 낮춘다. */
+  .crash-dock-stake { display: none; }
+  .crash-dock .table-actions { gap: 4px; }
+  .crash-dock .table-actions > button { width: 100%; min-height: 48px; }
+  .crash-dock .crash-chips .chip { width: 40px; height: 40px; font-size: .62rem; }
+  .crash-dock .table-status { width: 100%; font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .crash-cashout { min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .crash-stage *, .crash-stage .crash-raccoon .leg, .crash-cashout { animation: none !important; }

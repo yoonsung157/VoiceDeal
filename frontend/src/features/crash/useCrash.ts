@@ -3,7 +3,7 @@ import { ApiError, onToppedUp } from '../../shared/api/client';
 import { useSession } from '../auth/session';
 import { watchChanges } from '../sevenPoker/socket';
 import type { LinkStatus } from '../sevenPoker/socket';
-import { autoProblem, cancelCrashBet, cashOut, crashSocketUrl, formatMultiplier, getCrash, isCrashChange, multiplierAt, placeCrashBet, stakeProblem } from './api';
+import { cancelCrashBet, cashOut, crashSocketUrl, formatMultiplier, getCrash, isCrashChange, multiplierAt, placeCrashBet, stakeProblem } from './api';
 import type { CrashView } from './api';
 import { isStale } from './voiceCommand';
 import type { CrashVoiceCommand, VoiceTicket } from './voiceCommand';
@@ -32,12 +32,11 @@ export function useCrash() {
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [stake, setStake] = useState(1000);
-  const [auto, setAuto] = useState<number | null>(null);
   const offset = useRef(0);
   const lastRefresh = useRef(0);
   const shownRound = useRef<number | null | undefined>(undefined);
   const generation = useRef(0);
-  // 판 번호와 금액·자동 멈춤이 바뀔 때마다 오른다. 말하는 동안 바뀐 상태에 늦게 온 음성 결과를 적용하지 않는다.
+  // 판 번호와 금액이 바뀔 때마다 오른다. 말하는 동안 바뀐 상태에 늦게 온 음성 결과를 적용하지 않는다.
   const version = useRef(0);
 
   const refresh = useCallback(async () => {
@@ -105,10 +104,10 @@ export function useCrash() {
     : view.phase === 'RUNNING' && view.startedAt ? multiplierAt(serverNow - Date.parse(view.startedAt), view.growth, view.maxMultiplier)
       : (view.phase === 'SHOWING' || view.phase === 'IDLE') && view.crashPoint !== null ? view.crashPoint : 1;
   const balance = view?.balance ?? 0;
-  const blocked = stakeProblem(stake, balance) ?? autoProblem(auto, view?.maxMultiplier);
+  const blocked = stakeProblem(stake, balance);
 
-  const state = useRef({ screen, stake, auto, view, live, multiplier });
-  state.current = { screen, stake, auto, view, live, multiplier };
+  const state = useRef({ screen, stake, view, live, multiplier });
+  state.current = { screen, stake, view, live, multiplier };
   const roundRef = view?.roundId ?? null;
   useEffect(() => { version.current++; }, [roundRef]);
 
@@ -133,15 +132,15 @@ export function useCrash() {
     }
   };
 
-  const place = (amount = state.current.stake, autoCashout = state.current.auto) => {
+  const place = (amount = state.current.stake) => {
     const { view: v, screen: s } = state.current;
     if (!v || v.roundId === null || s !== 'betting') return false;
-    const reason = stakeProblem(amount, v.balance) ?? autoProblem(autoCashout, v.maxMultiplier);
+    const reason = stakeProblem(amount, v.balance);
     if (reason) { setMessage(reason); return false; }
     const requestId = crypto.randomUUID();
     const roundId = v.roundId;
-    void send(() => placeCrashBet({ requestId, roundId, stake: amount, autoCashout }),
-      () => `${amount.toLocaleString('ko-KR')}칩을 걸었어요${autoCashout ? ` · ${formatMultiplier(autoCashout)}에 자동 멈춤` : ''}. 출발하면 “멈추기”를 눌러요.`);
+    void send(() => placeCrashBet({ requestId, roundId, stake: amount }),
+      () => `${amount.toLocaleString('ko-KR')}칩을 걸었어요. 출발하면 “멈추기”를 눌러요.`);
     return true;
   };
 
@@ -165,11 +164,10 @@ export function useCrash() {
   };
 
   const changeStake = (next: number) => { version.current++; setStake(Math.max(0, next)); setMessage(''); };
-  const changeAuto = (next: number | null) => { version.current++; setAuto(next); setMessage(''); };
 
   const voiceTicket = (): VoiceTicket => ({ roundId: state.current.view?.roundId ?? -1, version: version.current });
 
-  /** 음성: "멈춰"는 지금 배수로 멈추고, 금액·자동 멈춤은 고쳐 두며 "걸어"가 있으면 바로 건다. "취소"는 건 베팅을 물린다. */
+  /** 음성: "멈춰"는 지금 배수로 멈추고, 금액은 고쳐 두며 "걸어"가 있으면 바로 건다. "취소"는 건 베팅을 물린다. */
   const applyVoice = (command: CrashVoiceCommand, ticket: VoiceTicket): VoiceOutcome => {
     const { screen: s, live: stillIn } = state.current;
     if (command.kind === 'reject') return { message: command.reason, applied: false };
@@ -184,16 +182,14 @@ export function useCrash() {
     if (s === 'placed') return { message: '이번 판에 이미 걸었어요. 바꾸려면 “취소”라고 말한 뒤 다시 걸어 주세요.', applied: false };
     if (isStale(ticket, voiceTicket())) return { message: '말하는 동안 판이나 금액이 바뀌어 음성 결과를 적용하지 않았어요.', applied: false };
     const nextStake = command.stake ?? state.current.stake;
-    const nextAuto = command.auto === undefined ? state.current.auto : command.auto;
     if (command.stake !== null) changeStake(nextStake);
-    if (command.auto !== undefined) changeAuto(nextAuto);
-    if (!command.start) return { message: '금액·자동 멈춤을 바꿨어요. “걸어”라고 말하거나 베팅하기를 누르면 걸려요.', applied: true };
-    if (s !== 'betting') return { message: '지금은 베팅 시간이 아니에요. 다음 베팅 시간에 다시 말해 주세요.', applied: command.stake !== null || command.auto !== undefined };
-    return place(nextStake, nextAuto) ? { message: '베팅을 보냈어요.', applied: true } : { message: '걸 수 없어요. 금액을 확인해 주세요.', applied: false };
+    if (!command.start) return { message: '금액을 바꿨어요. “걸어”라고 말하거나 베팅하기를 누르면 걸려요.', applied: true };
+    if (s !== 'betting') return { message: '지금은 베팅 시간이 아니에요. 다음 베팅 시간에 다시 말해 주세요.', applied: command.stake !== null };
+    return place(nextStake) ? { message: '베팅을 보냈어요.', applied: true } : { message: '걸 수 없어요. 금액을 확인해 주세요.', applied: false };
   };
 
   return {
-    view, screen, multiplier, serverNow, link, message, busy, balance, stake, auto, blocked, mine, live,
-    place, cancel, cashout, changeStake, changeAuto, voiceTicket, applyVoice,
+    view, screen, multiplier, serverNow, link, message, busy, balance, stake, blocked, mine, live,
+    place, cancel, cashout, changeStake, voiceTicket, applyVoice,
   };
 }

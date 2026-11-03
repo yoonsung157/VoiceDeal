@@ -38,11 +38,5 @@ class CrashRulesTest {
 		assertThat(CrashRules.multiplierAt(7)).isEqualByComparingTo("2.01");
 		assertThat(CrashRules.multiplierAt(60)).isEqualByComparingTo("100.00");
 		assertThat(CrashRules.payout(1_000, new BigDecimal("2.37"))).isEqualTo(2_370);
-		assertThat(CrashRules.autoWins(new BigDecimal("2.00"), new BigDecimal("2.00"))).isFalse();
-		assertThat(CrashRules.autoWins(new BigDecimal("100.00"), new BigDecimal("100.00"))).isTrue();
-		assertThat(CrashRules.validAuto(new BigDecimal("1.01"))).isTrue();
-		assertThat(CrashRules.validAuto(new BigDecimal("1.00"))).isFalse();
-		assertThat(CrashRules.validAuto(new BigDecimal("2.505"))).isFalse();
-		assertThat(CrashRules.validAuto(null)).isTrue();
 	}
 }

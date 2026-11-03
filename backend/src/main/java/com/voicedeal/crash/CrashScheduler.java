@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import com.voicedeal.livetable.LiveTableNotifier;
 
 /**
- * 크래시 판을 0.2초마다 진행한다(마감 → 출발 → 자동 멈춤·터짐 → 다음 판 또는 쉬기). 터지는 순간을 놓치지 않게 공유 테이블(1초)보다 짧게 돈다.
+ * 크래시 판을 0.2초마다 진행한다(마감 → 출발 → 터짐 → 다음 판 또는 쉬기). 터지는 순간을 놓치지 않게 공유 테이블(1초)보다 짧게 돈다.
  * 단계와 시각이 DB에 있어 서버를 다시 켜도 이어진다. 통합 테스트는 끄고 서비스를 직접 부른다.
  */
 @Component
@@ -45,9 +45,6 @@ public class CrashScheduler {
 				case "RUNNING" -> {
 					if (table.due()) {
 						service.crash();
-					}
-					else {
-						service.autoCashout();
 					}
 				}
 				default -> {

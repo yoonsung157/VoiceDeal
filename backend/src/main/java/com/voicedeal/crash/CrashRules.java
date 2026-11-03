@@ -14,7 +14,6 @@ public final class CrashRules {
 	/** 배수가 오르는 빠르기(초당 지수). 화면도 이 값으로 배수를 그린다. */
 	public static final double GROWTH = 0.1;
 	public static final BigDecimal MAX = new BigDecimal("100.00");
-	public static final BigDecimal MIN_AUTO = new BigDecimal("1.01");
 	static final double RETURN_RATE = 0.97;
 
 	private CrashRules() {
@@ -44,17 +43,6 @@ public final class CrashRules {
 	/** 원금 포함 지급액. 금액은 100칩 단위이고 배수는 0.01 단위라 나누어떨어진다. */
 	static long payout(long stake, BigDecimal multiplier) {
 		return BigDecimal.valueOf(stake).multiply(multiplier).setScale(0, RoundingMode.FLOOR).longValueExact();
-	}
-
-	/** 자동 멈춤이 이기는지. 터지는 배수보다 낮게 잡았거나, 100배에 닿은 판이면 이긴다. */
-	static boolean autoWins(BigDecimal auto, BigDecimal crashPoint) {
-		return auto.compareTo(crashPoint) < 0 || crashPoint.compareTo(MAX) == 0;
-	}
-
-	/** 자동 멈춤 배수가 맞는지(1.01~100.00, 0.01 단위). null은 직접 멈춤이라 맞다. */
-	static boolean validAuto(BigDecimal auto) {
-		return auto == null || (auto.compareTo(MIN_AUTO) >= 0 && auto.compareTo(MAX) <= 0
-				&& auto.stripTrailingZeros().scale() <= 2);
 	}
 
 	static String rulesSnapshot() {

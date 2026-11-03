@@ -27,7 +27,7 @@ public class CrashRepository {
 
 	/** 크래시 한 판의 베팅. cashout은 멈춘 배수(아직이거나 졌으면 null)다. */
 	public record Bet(long id, long userId, String nickname, long stake, String status, String outcome, Long payout,
-			BigDecimal autoCashout, BigDecimal cashout) {
+			BigDecimal cashout) {
 	}
 
 	private static final String TABLE_COLUMNS = """
@@ -97,11 +97,9 @@ public class CrashRepository {
 		jdbc.sql("UPDATE crash_rounds SET crashed_at = now() WHERE round_id = :roundId").param("roundId", roundId).update();
 	}
 
-	public void insertCrashBet(long betId, BigDecimal autoCashout) {
-		jdbc.sql("INSERT INTO crash_bets (bet_id, auto_cashout) VALUES (:betId, :auto)")
-				.param("betId", betId)
-				.param("auto", autoCashout)
-				.update();
+	/** 자동 멈춤은 없애서(2026-11-03) crash_bets.auto_cashout은 늘 NULL이다. */
+	public void insertCrashBet(long betId) {
+		jdbc.sql("INSERT INTO crash_bets (bet_id) VALUES (:betId)").param("betId", betId).update();
 	}
 
 	/** 아직 정산 안 된 베팅만 정산한다. 정산했으면 true(같은 베팅을 두 번 지급하지 않게). */
@@ -127,7 +125,7 @@ public class CrashRepository {
 	public List<Bet> bets(long roundId, Long userId) {
 		return jdbc.sql("""
 				SELECT b.id, sp.user_id, u.nickname, b.stake_amount, b.status, b.outcome, b.payout_amount,
-				       c.auto_cashout, c.cashout
+				       c.cashout
 				FROM bets b JOIN session_players sp ON sp.id = b.session_player_id JOIN users u ON u.id = sp.user_id
 				JOIN crash_bets c ON c.bet_id = b.id
 				WHERE b.round_id = :roundId AND b.status <> 'REFUNDED'
@@ -138,21 +136,7 @@ public class CrashRepository {
 				.param("userId", userId)
 				.query((rs, n) -> new Bet(rs.getLong("id"), rs.getLong("user_id"), rs.getString("nickname"),
 						rs.getLong("stake_amount"), rs.getString("status"), rs.getString("outcome"),
-						rs.getObject("payout_amount", Long.class), rs.getBigDecimal("auto_cashout"), rs.getBigDecimal("cashout")))
-				.list();
-	}
-
-	/** 자동 멈춤 배수에 닿았지만 아직 멈추지 않은 사람들(잠그는 순서를 맞추려고 오름차순). */
-	public List<Long> autoCashoutUserIds(long roundId, BigDecimal multiplier) {
-		return jdbc.sql("""
-				SELECT DISTINCT sp.user_id FROM bets b JOIN session_players sp ON sp.id = b.session_player_id
-				JOIN crash_bets c ON c.bet_id = b.id
-				WHERE b.round_id = :roundId AND b.status = 'ACCEPTED' AND c.auto_cashout <= :multiplier
-				ORDER BY sp.user_id
-				""")
-				.param("roundId", roundId)
-				.param("multiplier", multiplier)
-				.query(Long.class)
+						rs.getObject("payout_amount", Long.class), rs.getBigDecimal("cashout")))
 				.list();
 	}
 

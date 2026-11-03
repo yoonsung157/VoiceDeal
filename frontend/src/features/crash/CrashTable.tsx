@@ -10,7 +10,6 @@ import { RaccoonRunner } from './RaccoonRunner';
 import type { RunnerPose } from './RaccoonRunner';
 import { useCrash } from './useCrash';
 
-const AUTO_PRESETS = [1.5, 2, 3, 5, 10];
 const STAGE_TEXT: Record<Stage, string> = { walk: '너구리가 걷는 중', run: '너구리가 뛰는 중!', rocket: '로켓 발사!' };
 
 /** 곡선 그래프 좌표(viewBox 400×200). 가로는 지금까지 지난 시간(최소 8초), 세로는 배수(최소 2배까지 보이게)라 점점 가파르게 휜다. */
@@ -121,7 +120,7 @@ export function CrashTable() {
       : `멈추지 못해 ${formatChips(mine.stake)}칩을 잃었어요.`
     : null;
   const status = game.message || result || (screen === 'betting' ? (game.blocked ?? '금액을 정하고 베팅하기를 누르세요')
-    : screen === 'placed' ? `${formatChips(mine!.stake)}칩을 걸었어요${mine!.autoCashout ? ` · ${formatMultiplier(mine!.autoCashout)}에 자동 멈춤` : ''} · 마감 전에는 취소할 수 있어요`
+    : screen === 'placed' ? `${formatChips(mine!.stake)}칩을 걸었어요 · 마감 전에는 취소할 수 있어요`
       : screen === 'running' ? (live ? '터지기 전에 멈추기를 누르세요 (스페이스바도 돼요)' : '구경하는 중 · 다음 판에 걸 수 있어요')
         : screen === 'waiting' ? '베팅 마감 · 곧 출발해요' : '');
 
@@ -144,33 +143,22 @@ export function CrashTable() {
 
     <History history={view?.history ?? []} />
     <CrashStage game={game} />
-
-    <div className="crash-board">
-      <div className="crash-bet">
-        <p className="label">STAKE · <b className="stake" ref={(el) => { stakeBox.current = el; }}>{formatChips(game.stake)}칩</b>
-          <span className="muted"> · 잔액 {formatChips(game.balance)}칩</span></p>
-        <div className="chip-rack crash-chips">
-          <ChipRack disabled={!editable} target={() => stakeBox.current}
-            onAdd={(value) => { if (game.stake + value > game.balance) return false; game.changeStake(game.stake + value); return true; }} />
-          <button type="button" className="ghost" disabled={!editable} onClick={() => game.changeStake(0)}>초기화</button>
-        </div>
-        <p className="label">AUTO · 자동 멈춤 <span className="muted">{game.auto ? `${formatMultiplier(game.auto)}에 서버가 대신 멈춰요` : '끔 (직접 멈추기)'}</span></p>
-        <div className="crash-auto" role="group" aria-label="자동 멈춤 배수">
-          <button type="button" className={game.auto === null ? 'selected' : ''} disabled={!editable} onClick={() => game.changeAuto(null)}>끔</button>
-          {AUTO_PRESETS.map((m) => <button key={m} type="button" className={game.auto === m ? 'selected' : ''} disabled={!editable}
-            onClick={() => game.changeAuto(m)}>{m}배</button>)}
-          <input type="number" min="1.01" max="100" step="0.01" inputMode="decimal" aria-label="자동 멈춤 배수 직접 입력"
-            placeholder="직접" disabled={!editable} value={game.auto !== null && !AUTO_PRESETS.includes(game.auto) ? game.auto : ''}
-            onChange={(event) => { const v = event.target.value; game.changeAuto(v === '' ? null : Number(v)); }} />
-        </div>
-        <div className="table-actions">
-          {action}
-          <span role="status" className="table-status">{status}</span>
-        </div>
-      </div>
-      <Players view={view} />
-    </div>
-
+    <Players view={view} />
     <CrashVoice game={game} />
+
+    {/* 베팅 칸은 화면 아래에 붙어 있어 스크롤해도 늘 보인다(2026-11-03 사용자 결정). */}
+    <div className="crash-dock">
+      <p className="label crash-dock-stake">STAKE · <b className="stake" ref={(el) => { stakeBox.current = el; }}>{formatChips(game.stake)}칩</b>
+        <span className="muted"> · 잔액 {formatChips(game.balance)}칩</span></p>
+      <div className="chip-rack crash-chips">
+        <ChipRack disabled={!editable} target={() => stakeBox.current}
+          onAdd={(value) => { if (game.stake + value > game.balance) return false; game.changeStake(game.stake + value); return true; }} />
+        <button type="button" className="ghost" disabled={!editable} onClick={() => game.changeStake(0)}>초기화</button>
+      </div>
+      <div className="table-actions">
+        {action}
+        <span role="status" className="table-status">{status}</span>
+      </div>
+    </div>
   </section>;
 }

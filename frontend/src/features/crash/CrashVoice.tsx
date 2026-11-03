@@ -14,7 +14,7 @@ type Feedback = { transcript: string; source: 'mock' | 'browser' | 'text'; messa
 /** 개발 서버에서만 가짜 응답·직접 입력으로 마이크 없이 흐름을 시험할 수 있다. 운영은 항상 실제 브라우저 인식이다. */
 const DEV = import.meta.env.DEV;
 
-/** 크래시 음성 명령. 금액·자동 멈춤을 정해 “걸어”로 걸고, 오르는 동안 “멈춰”로 멈춘다. */
+/** 크래시 음성 명령. 금액을 정해 “걸어”로 걸고, 오르는 동안 “멈춰”로 멈춘다. */
 export function CrashVoice({ game }: { game: Game }) {
   const [mode, setMode] = useState<'mock' | 'browser'>('browser');
   const [state, setState] = useState<VoiceState>({ phase: 'idle' });
@@ -58,7 +58,7 @@ export function CrashVoice({ game }: { game: Game }) {
     </div>
     {mode === 'browser' && !supported && <p className="voice-help" role="status">이 브라우저는 음성 인식을 지원하지 않아요. PC·안드로이드 Chrome에서 써 주세요. 버튼으로는 계속할 수 있어요.</p>}
     <PushToTalk session={session} busy={busy} recording={state.phase === 'recording'} disabled={blocked} onBegin={begin} label="누르고 말하기" />
-    <p className="voice-help">예: “천 걸어”, “5천 2배 자동 걸어”, “자동 꺼”, 오르는 동안 “멈춰” · 말을 글자로 바꾸는 데 1~2초 걸려 그만큼 늦게 멈춰요 · 음성은 브라우저의 인식 서비스(Chrome은 Google)로 보내져요</p>
+    <p className="voice-help">예: “천 걸어”, “5천 베팅”, “취소”, 오르는 동안 “멈춰” · 말을 글자로 바꾸는 데 1~2초 걸려 그만큼 늦게 멈춰요 · 음성은 브라우저의 인식 서비스(Chrome은 Google)로 보내져요</p>
     {busy && <p className="voice-help" role="status">{state.phase === 'recording' ? '듣고 있어요 · 놓으면 종료' : state.phase === 'processing' ? '음성 처리 중' : '마이크 시작을 기다리는 중'}</p>}
     {(state.phase === 'error' || state.phase === 'canceled') && <p className="voice-help" role="status">{state.message}</p>}
 
