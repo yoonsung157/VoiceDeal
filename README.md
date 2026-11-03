@@ -130,6 +130,10 @@ cd backend
 | `GET /api/video-poker/state` | 잔액, 마지막 판 번호, 최근 판(카드를 받고 아직 안 바꾼 판이면 이어서 할 5장) |
 | `POST /api/video-poker/rounds` `{requestId, stake, expectedRoundNo}` | 비디오 포커 카드 받기. 판돈 차감 후 5장과 지금 족보를 돌려준다(남은 덱은 서버에만) |
 | `POST /api/video-poker/rounds/{roundId}/draw` `{requestId, held:[0~4], expectedVersion}` | 남길 자리 외의 카드를 바꾸고 Jacks or Better 8/5 배당으로 바로 정산(최종 5장, 족보, 배수, 결과, 지급액) |
+| `GET /api/hilo/rooms` · `POST /api/hilo/rooms` `{requestId, name}` · `GET /api/hilo/rooms/{roomId}` | 하이로우 방 목록 · 방 만들기 · 방 상태(세븐 포커 방 상태 + 선언 단계 `DECLARE`, 좌석별 로우 이름·선언 여부·선언(내 것, 정산 뒤 모두), 팟별 하이·로우·전부 몫) |
+| `POST /api/hilo/rooms/{roomId}/join` · `/leave` · `/start` `{requestId}` | 세븐 포커와 같음(판 도중 나가면 베팅은 다이, 선언 중이면 하이) |
+| `POST /api/hilo/rounds/{roundId}/choice` · `/actions` | 세븐 포커와 같은 초이스·베팅 행동 |
+| `POST /api/hilo/rounds/{roundId}/declare` `{requestId, declaration}` | `HIGH`·`LOW`·`SWING` 선언(15초, 로우가 없으면 `HIGH`만). 오류 `DECLARE_CLOSED`·`ALREADY_DECLARED`·`NO_LOW_HAND`. 알림은 세븐 포커 WebSocket |
 | `GET /api/holdem/rooms` | 열린 텍사스 홀덤 방 목록과 내가 앉은 방(`myRoomId`) |
 | `POST /api/holdem/rooms` `{requestId, name}` · `GET /api/holdem/rooms/{roomId}` | 홀덤 방 만들기(만든 사람이 방장으로 앉음) · 방 상태(좌석, 최근 판: 보드, 버튼·블라인드 좌석, 차례·마감, 내 홀 카드, 내 행동과 레이즈 범위, 정산된 팟과 나눠 받은 몫) |
 | `POST /api/holdem/rooms/{roomId}/join` · `/leave` · `/start` `{requestId}` | 앉기(잔액 2,000칩 이상) · 나가기(판 도중이면 내 차례에 폴드 후 판이 끝나면 일어남) · 방장이 판 시작 |
