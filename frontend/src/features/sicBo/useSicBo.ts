@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, holdChips, topUp } from '../../shared/api/client';
+import { ApiError, chargedText, holdChips, topUp } from '../../shared/api/client';
 import { browserStorage } from '../../shared/storage';
 import { useSession } from '../auth/session';
 import { getState, lookupRoll, roll } from './api';
@@ -160,7 +160,7 @@ export function useSicBo() {
     try {
       const charged = await topUp(crypto.randomUUID());
       setTable((t) => t && { ...t, balance: charged.balanceAfter });
-      setMessage('10,000칩을 충전했어요.');
+      setMessage(chargedText(charged));
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) { signedOut(); return; }
       setMessage(errorText(error));

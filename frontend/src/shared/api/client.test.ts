@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { ApiError, CHIPS_CHANGED, UncertainError, call, chipsHeld, getBalance, holdChips, isObject, json, topUp } from './client';
+import { ApiError, CHIPS_CHANGED, UncertainError, call, chargedText, chipsHeld, getBalance, holdChips, isObject, json, topUp } from './client';
 
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const anything = (b: unknown): b is unknown => isObject(b);
@@ -60,4 +60,9 @@ it('잔액 갱신 잠금은 모두 풀릴 때 한 번만 다시 읽게 알린다
   expect(chipsHeld()).toBe(true); expect(changed).not.toHaveBeenCalled();
   second();
   expect(chipsHeld()).toBe(false); expect(changed).toHaveBeenCalledTimes(1);
+});
+
+it('충전 안내에 오늘 남은 무료 충전 횟수를 붙인다', () => {
+  expect(chargedText({ remainingToday: 2 })).toBe('10,000칩을 충전했어요. 오늘 무료 충전 2번 남았어요.');
+  expect(chargedText({})).toBe('10,000칩을 충전했어요.');
 });

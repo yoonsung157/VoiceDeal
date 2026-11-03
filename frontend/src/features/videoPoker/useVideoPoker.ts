@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, holdChips, topUp } from '../../shared/api/client';
+import { ApiError, chargedText, holdChips, topUp } from '../../shared/api/client';
 import { useSession } from '../auth/session';
 import { dealRound, drawCards, getState } from './api';
 import type { RoundView } from './api';
@@ -196,7 +196,7 @@ export function useVideoPoker() {
     try {
       const charged = await topUp(crypto.randomUUID());
       setTable((t) => t && { ...t, balance: charged.balanceAfter });
-      setMessage('10,000칩을 충전했어요.');
+      setMessage(chargedText(charged));
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) { signedOut(); return; }
       setMessage(errorText(error));

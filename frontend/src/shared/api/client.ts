@@ -80,8 +80,12 @@ export const json = (method: string, body: unknown, signal?: AbortSignal): Reque
 export const getBalance = (signal?: AbortSignal) => call(BALANCE_PATH, { signal },
   (b): b is { balance: number } => isObject(b) && isNumber(b.balance));
 
+/** remainingToday: 이번 충전 뒤 오늘(한국 시간) 남은 무료 충전 횟수. 하루 4번까지다. */
 export const topUp = (requestId: string) => call('/api/chips/top-up', json('POST', { requestId }),
-  (b): b is { balanceAfter: number } => isObject(b) && isNumber(b.balanceAfter));
+  (b): b is { balanceAfter: number; remainingToday?: number } => isObject(b) && isNumber(b.balanceAfter));
+/** 충전 성공 안내. 남은 횟수를 함께 알려 준다. */
+export const chargedText = (result: { remainingToday?: number }) => typeof result.remainingToday === 'number'
+  ? `10,000칩을 충전했어요. 오늘 무료 충전 ${result.remainingToday}번 남았어요.` : '10,000칩을 충전했어요.';
 
 /** 처리된 요청의 저장된 응답을 check로 검사해 돌려준다. 아직 처리되지 않았으면 null. */
 export async function lookupRequest<T>(requestId: string, check: (body: unknown) => body is T): Promise<T | null> {
