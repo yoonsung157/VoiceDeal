@@ -19,7 +19,7 @@ type Tab = 'dashboard' | 'users' | 'games' | 'transactions' | 'messages' | 'inqu
 const tabs: Record<Tab,string> = { dashboard: '대시보드', users: '회원 관리', games: '게임 기록', transactions: '칩 거래', messages: '메시지 보내기', inquiries: '문의함', errors: '오류 신고' };
 const reportStatuses: Record<ReportStatus,string> = { OPEN: '처리 전', RESOLVED: '처리 완료', ALL: '전체' };
 const statuses: Record<InquiryStatus,string> = { OPEN: '답변 대기', ANSWERED: '답변 완료', IGNORED: '닫음(무시)', ALL: '전체' };
-const games: Record<string,string> = { BACCARAT:'바카라', BLACKJACK:'블랙잭', SEVEN_POKER:'세븐 포커', SLOT:'슬롯', ROULETTE:'룰렛', SIC_BO:'다이사이', VIDEO_POKER:'비디오 포커', DRAGON_TIGER:'드래곤 타이거', RACCOON_HUNT:'너구리 찾기', ULTIMATE_HOLDEM:'얼티밋 홀덤', HOLDEM:'텍사스 홀덤', HILO:'하이로우' };
+const games: Record<string,string> = { BACCARAT:'바카라', BLACKJACK:'블랙잭', SEVEN_POKER:'세븐 포커', SLOT:'슬롯', ROULETTE:'룰렛', SIC_BO:'다이사이', VIDEO_POKER:'비디오 포커', DRAGON_TIGER:'드래곤 타이거', RACCOON_HUNT:'너구리 찾기', ULTIMATE_HOLDEM:'얼티밋 홀덤', HOLDEM:'텍사스 홀덤', HILO:'하이로우', CRASH:'너구리 크래시' };
 const types: Record<string,string> = { INITIAL_GRANT:'초기 지급', TOP_UP:'무료 충전', BET_DEBIT:'베팅 차감', POT_DEBIT:'포커 베팅', POT_RETURN:'포커 반환', SETTLEMENT:'정산', REFUND:'환불', ADMIN_ADJUSTMENT:'관리자 수정', MESSAGE_GIFT:'메시지 칩', SHOP_PURCHASE:'상점 구매' };
 const display = (value: unknown) => typeof value === 'number' ? value.toLocaleString('ko-KR') : value == null ? '—' : String(value);
 const time = (value: unknown) => {
@@ -179,7 +179,7 @@ export function AdminPage() {
       {list && <><p className="admin-note">{tab==='games' ? '베팅 항목별 기록입니다. 블랙잭은 한 판에 여러 항목이 있을 수 있어요.':'베팅 관련 게임만 게임 필터에 포함돼요. 초기 지급·충전·관리자 수정은 전체에서 확인해 주세요.'}</p>
         <div className="admin-table-wrap"><table><thead><tr><th>번호 / 회원</th><th>일시 (한국 시간)</th><th>게임 / 판</th>{tab==='games' ? <><th>베팅 / 지급</th><th>베팅 위치 / 결과</th></> : <><th>종류</th><th>증감 / 잔액</th><th>수정 관리자 / 사유</th></>}</tr></thead>
           <tbody>{list.items.map((row) => <tr key={String(row.id)} className={tab==='games' ? `outcome-${outcomeTone(row.outcome)}` : undefined}><td>#{display(row.id)}<br />@{display(row.login_id)} (회원 {display(row.user_id)}){tab==='games' && <><br /><span className="admin-note">지금 잔액 {display(row.current_balance)}칩</span></>}</td><td>{time(row.created_at)}</td><td>{games[String(row.game_type)] ?? '—'}<br />{display(row.round_id)}</td>
-            {tab==='games' ? <><td>{display(row.stake_amount)} / {display(row.payout_amount)}</td><td>{betPlace(row.target, row.roulette_spots)}<br /><span className="outcome-badge">{betOutcome(row.outcome)}</span></td></>
+            {tab==='games' ? <><td>{display(row.stake_amount)} / {display(row.payout_amount)}</td><td>{betPlace(row.target, row.target === 'CRASH' ? row.crash_cashout : row.roulette_spots)}<br /><span className="outcome-badge">{betOutcome(row.outcome)}</span></td></>
               : <><td>{types[String(row.type)] ?? display(row.type)}</td><td>{display(row.amount)} / {display(row.balance_after)}</td><td>{row.admin_login_id ? '@'+String(row.admin_login_id):'—'}<br />{display(row.reason)}{row.balance_before != null && <><br />수정 전 {display(row.balance_before)}</>}</td></>}</tr>)}</tbody></table></div>
         {!list.items.length && <p>조회 결과가 없어요.</p>}{pagination(list)}</>}
     </>}

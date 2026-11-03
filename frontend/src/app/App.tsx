@@ -18,6 +18,7 @@ import { RoulettePage } from '../pages/RoulettePage';
 import { VideoPokerPage } from '../pages/VideoPokerPage';
 import { SicBoPage } from '../pages/SicBoPage';
 import { DragonTigerPage } from '../pages/DragonTigerPage';
+import { CrashPage } from '../pages/CrashPage';
 import { RaccoonHuntPage } from '../pages/RaccoonHuntPage';
 import { UltimateHoldemPage } from '../pages/UltimateHoldemPage';
 import { HoldemPage } from '../pages/HoldemPage';
@@ -53,7 +54,7 @@ export function App() {
     : route === 'my' ? <MyPage />
     : route === 'shop' ? <ShopPage />
     : route === 'admin' ? (me?.role === 'ADMIN' ? <AdminPage /> : <p className="message" role="alert">관리자 권한이 필요합니다. <a href={ROUTE_HREF.home}>로비로 돌아가기</a></p>)
-    : route === 'baccarat' ? <BaccaratPage /> : route === 'blackjack' ? <BlackjackPage /> : route === 'slot' ? <SlotPage /> : route === 'roulette' ? <RoulettePage /> : route === 'sic-bo' ? <SicBoPage /> : route === 'dragon-tiger' ? <DragonTigerPage /> : route === 'raccoon-hunt' ? <RaccoonHuntPage /> : route === 'ultimate-holdem' ? <UltimateHoldemPage /> : route === 'holdem' ? <HoldemPage /> : route === 'hilo' ? <HiLoPage /> : route === 'video-poker' ? <VideoPokerPage /> : <SevenPokerPage />;
+    : route === 'baccarat' ? <BaccaratPage /> : route === 'blackjack' ? <BlackjackPage /> : route === 'slot' ? <SlotPage /> : route === 'roulette' ? <RoulettePage /> : route === 'sic-bo' ? <SicBoPage /> : route === 'dragon-tiger' ? <DragonTigerPage /> : route === 'raccoon-hunt' ? <RaccoonHuntPage /> : route === 'ultimate-holdem' ? <UltimateHoldemPage /> : route === 'holdem' ? <HoldemPage /> : route === 'hilo' ? <HiLoPage /> : route === 'crash' ? <CrashPage /> : route === 'video-poker' ? <VideoPokerPage /> : <SevenPokerPage />;
 
   // 상점에서 착용한 카드 뒷면·딜러는 이 속성에 맞춘 CSS 변수로 모든 게임 화면에 적용된다.
   return <main data-card-back={me?.cardBack} data-dealer={me?.dealer}>

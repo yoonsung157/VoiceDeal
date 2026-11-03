@@ -2,7 +2,7 @@ import { OUTSIDE_INFO } from '../roulette/board';
 import type { OutsideSpot } from '../roulette/board';
 import { CAVE_LABELS } from '../raccoonHunt/caves';
 
-/** 관리자 게임 기록의 베팅 위치. bets.target 코드를 화면 말로 바꾼다. 룰렛은 한 줄에 여러 자리가 있어 spots("RED:1000,17:500")로 보여 준다. */
+/** 관리자 게임 기록의 베팅 위치. bets.target 코드를 화면 말로 바꾼다. 룰렛은 한 줄에 여러 자리가 있어 spots("RED:1000,17:500")로, 크래시는 멈춘 배수("2.35")를 spots로 받는다. */
 const TARGETS: Record<string, string> = {
   PLAYER: '플레이어', BANKER: '뱅커', TIE: '타이',
   HAND_1: '첫 번째 손', HAND_2: '두 번째 손(스플릿)', DOUBLE_1: '첫 번째 손 더블', DOUBLE_2: '두 번째 손 더블', INSURANCE: '보험',
@@ -35,6 +35,7 @@ export function betPlace(target: unknown, spots?: unknown): string {
       return `${rouletteSpot(spot)} ${Number(amount).toLocaleString('ko-KR')}`;
     }).join(' · ');
   }
+  if (code === 'CRASH') return typeof spots === 'string' && spots ? `크래시 · ${Number(spots).toFixed(2)}배 멈춤` : '크래시';
   if (code.startsWith('SIC_BO_')) return sicBo(code.slice('SIC_BO_'.length)) ?? code;
   return TARGETS[code] ?? (code || '—');
 }
