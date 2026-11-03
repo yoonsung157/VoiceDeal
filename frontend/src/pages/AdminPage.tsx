@@ -8,7 +8,7 @@ import { MessageComposer } from '../features/admin/MessageComposer';
 import { adminInquiries } from '../features/inquiry/api';
 import type { InquiryStatus } from '../features/inquiry/api';
 import { AnswerEditor, IgnoreButton } from '../features/inquiry/AnswerEditor';
-import { adminReports, parseClientErrors } from '../features/report/api';
+import { adminReports, parseClientErrors, reportImageUrl } from '../features/report/api';
 import type { ReportStatus } from '../features/report/api';
 import { ResolveButton } from '../features/report/ReportDialog';
 import { betOutcome, betPlace, outcomeTone } from '../features/admin/betPlace';
@@ -161,6 +161,9 @@ export function AdminPage() {
           {lines.length > 0 ? <details className="report-errors"><summary>화면 오류 {lines.length}줄</summary><ol>{lines.map((line, i) => <li key={i}>{line}</li>)}</ol></details>
             : <p className="admin-note">함께 온 화면 오류 없음</p>}
           {row.resolved_at != null && <p className="admin-note">처리 완료 @{display(row.resolved_by_login_id)} · {time(row.resolved_at)}</p>}
+          {Number(row.image_count) > 0 && <div className="report-thumbs">{Array.from({ length: Number(row.image_count) }, (_, i) => i + 1).map((position) =>
+            <a key={position} className="report-thumb" href={reportImageUrl(Number(row.id), position)} target="_blank" rel="noreferrer">
+              <img src={reportImageUrl(Number(row.id), position)} alt={`신고 #${display(row.id)} 사진 ${position}`} loading="lazy" /></a>)}</div>}
           <ResolveButton key={`resolve-${String(row.id)}-${String(row.resolved_at)}`} id={Number(row.id)} resolved={row.resolved_at != null} onSaved={() => setVersion((v) => v+1)} />
         </li>; })}</ul>
         {!list.items.length && <p>오류 신고가 없어요.</p>}{pagination(list)}</>}

@@ -1,7 +1,8 @@
 import { call, isNumber, isObject, json } from '../../shared/api/client';
 
 /** 회원 오류 신고. clientErrors는 브라우저가 모아 둔 최근 화면 오류(최대 20줄)다. */
-export interface ReportCommand { requestId: string; message: string; route: string; userAgent: string; appVersion: string; clientErrors: string[] }
+export interface ReportCommand { requestId: string; message: string; route: string; userAgent: string; appVersion: string; clientErrors: string[];
+  images: { mimeType: string; data: string }[] }
 export interface ReportResult { requestId: string; reportId: number }
 export interface ResolveCommand { requestId: string; resolved: boolean }
 export type ReportStatus = 'OPEN' | 'RESOLVED' | 'ALL';
@@ -14,6 +15,8 @@ export const sendReport = (command: ReportCommand) => call('/api/error-reports',
 export const adminReports = (query: string, signal: AbortSignal) => call('/api/admin/error-reports?' + query, { signal },
   (v): v is { items: Record<string, unknown>[]; total: number; page: number; pageSize: number } =>
     isObject(v) && Array.isArray(v.items) && v.items.every(isObject) && isNumber(v.total) && isNumber(v.page) && isNumber(v.pageSize));
+/** 관리자 화면의 신고 사진 주소(1~3번째). 같은 출처라 로그인 쿠키로 열린다. */
+export const reportImageUrl = (id: number, position: number) => `/api/admin/error-reports/${id}/images/${position}`;
 export const resolveReport = (id: number, command: ResolveCommand) =>
   call(`/api/admin/error-reports/${id}/resolve`, json('POST', command, AbortSignal.timeout(15000)), isResolveResult);
 

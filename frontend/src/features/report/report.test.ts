@@ -1,6 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
 import { clearClientErrors, recentClientErrors, recordClientError } from '../../shared/errorLog';
 import { parseClientErrors, reportError } from './api';
+import { dataUrlBytes, imageProblem } from './images';
 
 afterEach(() => clearClientErrors());
 
@@ -23,4 +24,16 @@ it('관리자 화면은 JSON 글자의 오류 목록을 줄로 바꾸고, 모양
   expect(parseClientErrors('{"a":1}')).toEqual([]);
   expect(parseClientErrors('깨진 글자')).toEqual([]);
   expect(parseClientErrors(null)).toEqual([]);
+});
+
+it('사진은 3장까지, 사진 파일만 붙인다', () => {
+  expect(imageProblem(0, { type: 'image/png' })).toBeNull();
+  expect(imageProblem(3, { type: 'image/png' })).toContain('3장');
+  expect(imageProblem(0, { type: 'application/pdf' })).toContain('사진 파일만');
+});
+
+it('data URL의 실제 바이트 수를 센다', () => {
+  expect(dataUrlBytes('data:image/png;base64,AAAA')).toBe(3);
+  expect(dataUrlBytes('data:image/png;base64,AAA=')).toBe(2);
+  expect(dataUrlBytes('data:image/png;base64,AA==')).toBe(1);
 });
