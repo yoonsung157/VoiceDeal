@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 · `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal` PC · 너구리 찾기의 너구리를 상점 기본 카드 뒷면 너구리 얼굴로 교체 · `C:/Users/yoons/vd-worktrees/raccoon-hunt-art` · `codex/raccoon-hunt-art` · `features/raccoonHunt/`, 새 `shared/assets/raccoon-face.svg`, `styles.css` 카드 뒷면 첫 규칙(같은 그림을 파일로 옮김)·너구리 찾기 절
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 얼티밋 홀덤(**V19 예약**) 먼저, 이어서 멀티 텍사스 홀덤(**V20 예약**) — 한 세션에서 차례로(원격 조작 중이라 새 세션을 열 수 없음) · `C:/Users/yoons/vd-worktrees/ultimate-holdem` · `codex/ultimate-holdem` 다음 `codex/holdem` · `backend/.../ultimateholdem/`·`holdem/`, `V19__add_ultimate_holdem.sql`·`V20__add_holdem.sql`, `frontend/src/features/holdem/`, 라우트·로비 카드·관리자 게임 필터, `styles.css` 끝 홀덤 부분
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 펭귄 딜러 그림을 사용자가 준 사진으로 교체(마이그레이션 없음) · `C:/Users/yoons/vd-worktrees/penguin-photo` · `codex/penguin-photo` · `frontend/src/shared/assets/` 펭귄 그림, `shared/ui/dealerArt.ts`·`RaccoonDealer.tsx`, `pages/ShopPage.tsx`, `styles.css` 딜러 부분
 
