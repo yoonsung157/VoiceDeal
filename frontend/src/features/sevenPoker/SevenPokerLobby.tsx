@@ -19,7 +19,7 @@ export function roomSlots(rooms: RoomSummary[]): (RoomSummary | null)[] {
 }
 
 /** 마우스로 가로 목록을 끌어 넘긴다. 터치는 브라우저 기본 가로 스크롤(scroll-snap)을 쓴다. */
-function useDragScroll() {
+export function useDragScroll() {
   const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
   const [dragging, setDragging] = useState(false);
   return {

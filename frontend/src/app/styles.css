@@ -1126,3 +1126,37 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
   .uth-chip-rack .ghost { padding: 5px 6px; font-size: .7rem; white-space: nowrap; }
   .uth-actions button { flex: 1; padding: 10px 6px; }
 }
+
+/* 텍사스 홀덤 — 세븐 포커 방 화면(.poker-*)을 그대로 쓰고, 가운데 보드·팟과 좌석의 버튼·블라인드 표시, 레이즈 칸만 더한다. */
+.game-holdem .game-en { color: var(--green-light); }
+.he-felt { margin-top: 16px; padding: 18px 14px; }
+.he-board-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px 24px; }
+.he-board { gap: 8px; min-height: 0; }
+.he-board .card { width: 60px; height: 86px; font-size: 1.2rem; }
+.he-pot { text-align: center; min-width: 180px; }
+.he-pot p { margin: 2px 0; }
+.he-pot b { font-size: 1.3rem; color: var(--gold); }
+.he-seats { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.he-seat .poker-cards .card { width: 46px; height: 66px; font-size: 1.05rem; }
+.he-pos { margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: .62rem; font-weight: 900; background: var(--panel-deep); border: 1px solid var(--line-strong); }
+.he-pos-d { color: var(--gold); border-color: var(--gold-dark); }
+.he-pos-sb, .he-pos-bb { color: var(--cyan); }
+.he-allin { color: var(--rose); font-weight: 900; }
+.he-actions { margin-top: 16px; display: grid; gap: 10px; }
+.he-actions .poker-actions { margin-top: 0; }
+.he-allin-button { border-color: var(--rose); color: var(--rose); }
+.he-raise { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-deep); }
+.he-raise-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.he-raise-presets .picked { border-color: var(--gold); color: var(--gold); }
+.he-raise-input { display: grid; gap: 4px; font-size: .75rem; color: var(--text-secondary); width: 130px; }
+.he-raise-input input { padding: 8px 10px; }
+.he-raise .muted { flex-basis: 100%; margin: 0; font-size: .8rem; }
+@media (max-width: 720px) {
+  .he-board .card { width: 48px; height: 68px; font-size: 1rem; }
+  .he-board { gap: 5px; }
+  .he-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .he-seat { padding: 8px; }
+  .he-seat .poker-cards .card { width: 38px; height: 54px; font-size: .9rem; }
+  .he-seat .seat-chips { font-size: .75rem; }
+  .he-raise-input { width: 110px; }
+}

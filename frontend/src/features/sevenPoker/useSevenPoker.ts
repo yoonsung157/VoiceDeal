@@ -20,7 +20,7 @@ export const LOBBY_HREF = '#/seven-poker';
  * 알림이 올 때마다 load를 부른다. 조회가 진행 중이면 끝난 뒤 한 번만 더 부른다(알림이 몰려도 요청은 최대 2개).
  * 연결 상태도 함께 돌려준다.
  */
-function useWatchedLoad(roomId: number | null, load: () => Promise<void>): LinkStatus {
+export function useWatchedLoad(roomId: number | null, load: () => Promise<void>): LinkStatus {
   const [link, setLink] = useState<LinkStatus>('connecting');
   const latest = useRef(load);
   latest.current = load;

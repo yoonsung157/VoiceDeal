@@ -1,0 +1,95 @@
+import { useRef, useState } from 'react';
+import { PushToTalk } from '../voice/PushToTalk';
+import { BrowserSpeechInput, RecorderMockInput, recognitionConstructor } from '../voice/inputs';
+import { VoiceSession } from '../voice/session';
+import type { VoiceState } from '../voice/session';
+import type { RoomView } from './api';
+import { myPlayer } from './flow';
+import type { useHoldemRoom } from './useHoldem';
+import { decideVoice, parseHoldemCommand, voiceTicket } from './voiceCommand';
+import type { VoiceTicket } from './voiceCommand';
+
+type Game = ReturnType<typeof useHoldemRoom>;
+type Feedback = { transcript: string; source: 'mock' | 'browser' | 'text'; message: string; applied: boolean };
+
+/** 가짜 응답은 지금 할 수 있는 대표 명령을 돌려줘 실제 마이크 없이도 흐름을 시험할 수 있게 한다. */
+function mockTranscript(room: RoomView | null): string {
+  const hand = room?.hand;
+  if (hand?.myActions.CALL !== undefined) return '콜';
+  if (hand?.myActions.CHECK !== undefined) return '체크';
+  return '폴드';
+}
+
+/** 홀덤 방의 음성 명령. 행동은 버튼과 같은 요청을 바로 보낸다(세븐 포커 음성과 같은 방식). */
+export function HoldemVoice({ game }: { game: Game }) {
+  const [mode, setMode] = useState<'mock' | 'browser'>('mock');
+  const [consent, setConsent] = useState(false);
+  const [state, setState] = useState<VoiceState>({ phase: 'idle' });
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [typed, setTyped] = useState('');
+  // 누른 순간의 판 번호·버전. 세션 콜백은 처음 렌더의 것이므로 처리 함수도 ref로 최신 것을 쓴다.
+  const ticket = useRef<VoiceTicket | null | undefined>(undefined);
+  const handle = useRef<(transcript: string, source: Feedback['source']) => void>(() => {});
+  handle.current = (transcript, source) => {
+    const sent = ticket.current;
+    ticket.current = undefined;
+    if (sent === undefined) return;
+    const decision = game.busy
+      ? { kind: 'reject' as const, message: '지금은 처리 중이라 음성 결과를 적용하지 않았어요.' }
+      : decideVoice(parseHoldemCommand(transcript), sent, game.room);
+    if (decision.kind === 'play') game.play(decision.action, decision.amount);
+    setFeedback({ transcript, source, message: decision.message, applied: decision.kind !== 'reject' });
+  };
+  const [session] = useState(() => new VoiceSession((next) => {
+    setState(next);
+    if (next.phase === 'success' && next.result) handle.current(next.result.transcript, next.result.source);
+    else if (next.phase === 'error' || next.phase === 'canceled') ticket.current = undefined;
+  }));
+
+  const me = game.room ? myPlayer(game.room) : null;
+  const running = Boolean(game.room?.hand && game.room.hand.phase !== 'SETTLED');
+  const supported = Boolean(recognitionConstructor());
+  const busy = ['permission', 'recording', 'processing'].includes(state.phase);
+  const ready = !game.busy && running && Boolean(me && !me.folded);
+  const blocked = !ready || state.phase === 'processing' || (mode === 'browser' && (!supported || !consent));
+  const begin = () => {
+    ticket.current = voiceTicket(game.room);
+    const phrase = mockTranscript(game.room);
+    void session.begin(() => mode === 'mock' ? new RecorderMockInput(phrase) : new BrowserSpeechInput());
+  };
+
+  return <div className="table-voice" aria-labelledby="sp-voice-title">
+    <div className="voice-heading">
+      <p className="label" id="sp-voice-title">VOICE PLAY</p>
+      <select className="voice-mode" value={mode} disabled={busy} aria-label="음성 입력 방식"
+        onChange={(event) => { session.cancel(); setMode(event.target.value as 'mock' | 'browser'); }}>
+        <option value="mock">가짜 응답 (지금 상황의 대표 명령)</option>
+        <option value="browser" disabled={!supported}>실제 브라우저 인식{!supported ? ' (미지원)' : ''}</option>
+      </select>
+    </div>
+    {mode === 'browser' && <label className="notice consent"><input type="checkbox" checked={consent} disabled={busy}
+      onChange={(event) => setConsent(event.target.checked)} />브라우저 제공업체의 외부 서비스로 음성이 전송될 수 있음을 확인했어요.</label>}
+    <PushToTalk session={session} busy={busy} recording={state.phase === 'recording'} disabled={blocked} onBegin={begin} label="누르고 명령 말하기" />
+    <p className="voice-help">예: “콜”, “체크”, “레이즈 오백”(이번 라운드 총액), “하프”, “팟”, “올인”, “폴드” · 말하면 바로 보내요</p>
+    {busy && <p className="voice-help" role="status">{state.phase === 'recording' ? '듣고 있어요 · 놓으면 종료' : state.phase === 'processing' ? '음성 처리 중' : '마이크 시작을 기다리는 중'}</p>}
+    {(state.phase === 'error' || state.phase === 'canceled') && <p className="voice-help" role="status">{state.message}</p>}
+
+    {feedback && <div className={`voice-candidate${feedback.applied ? '' : ' rejected'}`} role="status" aria-live="polite">
+      <span className="badge">{feedback.source === 'mock' ? '가짜 응답' : feedback.source === 'text' ? '직접 입력' : '실제 인식'}</span>
+      <p className="transcript">“{feedback.transcript}”</p>
+      <p>{feedback.message}</p>
+    </div>}
+
+    <form className="voice-typed" onSubmit={(event) => {
+      event.preventDefault();
+      if (!typed.trim() || !ready) return;
+      ticket.current = voiceTicket(game.room);
+      handle.current(typed.trim(), 'text');
+      setTyped('');
+    }}>
+      <input value={typed} maxLength={50} placeholder="개발용: 인식 문장 직접 입력" aria-label="개발용 인식 문장 직접 입력"
+        disabled={!ready} onChange={(event) => setTyped(event.target.value)} />
+      <button type="submit" className="cancel" disabled={!ready || !typed.trim()}>해석</button>
+    </form>
+  </div>;
+}
