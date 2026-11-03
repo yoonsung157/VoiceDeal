@@ -28,6 +28,7 @@
 
 ### 목록
 
+- **운영 배포 중**(2026-11-03 KST, 쌓이는 기록 정리 + V37, 배포 전 백업) · 기본 클론 main — 끝날 때까지 기본 클론에 합치지 말 것
 - 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 열네 번째 게임 너구리 경주(3마리 공유 판, 1등 한 마리 2.9배) · `C:/Users/yoons/vd-worktrees/raccoon-race` · `codex/raccoon-race` · 새 `raccoonrace` 패키지·화면, 로비·관리자 게임 목록, **V38** 예약(V37은 기록 정리 세션 몫)
 - 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 상점에 닉네임 테두리 추가 · `C:/Users/yoons/vd-worktrees/name-frame` · `codex/name-frame` · `shop`·`user`·채팅·랭킹·멀티 자리·크래시 닉네임 표시, `ShopPage`, **V39** 예약(V38은 너구리 경주 세션 몫)
 
