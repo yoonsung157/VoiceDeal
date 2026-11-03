@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 무료 충전 하루 4번 제한(한국 시간 자정 초기화, 마이그레이션 없음) · `C:/Users/yoons/vd-worktrees/topup-limit` · `codex/topup-limit` · `chip/ChipService.java`, 충전 버튼(각 게임 훅의 `charge`)·`features/chips` — 로비(`HomePage`)·랭킹은 건드리지 않음
+- 없음
 
 ## 사용자 지시 작업 — 최우선
 
