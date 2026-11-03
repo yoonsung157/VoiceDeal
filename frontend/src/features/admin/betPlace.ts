@@ -42,3 +42,6 @@ export function betPlace(target: unknown, spots?: unknown): string {
 const OUTCOMES: Record<string, string> = { WIN: '이김', LOSE: '짐', PUSH: '비김', VOID: '환불' };
 /** 아직 정산 전이면 결과가 없어 "진행 중"이다. */
 export const betOutcome = (outcome: unknown) => typeof outcome === 'string' ? OUTCOMES[outcome] ?? outcome : '진행 중';
+/** 게임 기록 줄의 결과 색(CSS `.outcome-*`). 이김 초록·짐 빨강·비김 금색·환불 회색·진행 중 하늘색. */
+export const outcomeTone = (outcome: unknown): 'win' | 'lose' | 'push' | 'void' | 'open' =>
+  outcome === 'WIN' ? 'win' : outcome === 'LOSE' ? 'lose' : outcome === 'PUSH' ? 'push' : outcome === 'VOID' ? 'void' : 'open';

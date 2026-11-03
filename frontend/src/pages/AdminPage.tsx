@@ -11,7 +11,7 @@ import { AnswerEditor, IgnoreButton } from '../features/inquiry/AnswerEditor';
 import { adminReports, parseClientErrors } from '../features/report/api';
 import type { ReportStatus } from '../features/report/api';
 import { ResolveButton } from '../features/report/ReportDialog';
-import { betOutcome, betPlace } from '../features/admin/betPlace';
+import { betOutcome, betPlace, outcomeTone } from '../features/admin/betPlace';
 import { StatusEditor } from '../features/admin/StatusEditor';
 
 type Tab = 'dashboard' | 'users' | 'games' | 'transactions' | 'messages' | 'inquiries' | 'errors';
@@ -173,8 +173,8 @@ export function AdminPage() {
       </form>
       {list && <><p className="admin-note">{tab==='games' ? '베팅 항목별 기록입니다. 블랙잭은 한 판에 여러 항목이 있을 수 있어요.':'베팅 관련 게임만 게임 필터에 포함돼요. 초기 지급·충전·관리자 수정은 전체에서 확인해 주세요.'}</p>
         <div className="admin-table-wrap"><table><thead><tr><th>번호 / 회원</th><th>일시 (한국 시간)</th><th>게임 / 판</th>{tab==='games' ? <><th>베팅 / 지급</th><th>베팅 위치 / 결과</th></> : <><th>종류</th><th>증감 / 잔액</th><th>수정 관리자 / 사유</th></>}</tr></thead>
-          <tbody>{list.items.map((row) => <tr key={String(row.id)}><td>#{display(row.id)}<br />@{display(row.login_id)} (회원 {display(row.user_id)}){tab==='games' && <><br /><span className="admin-note">지금 잔액 {display(row.current_balance)}칩</span></>}</td><td>{time(row.created_at)}</td><td>{games[String(row.game_type)] ?? '—'}<br />{display(row.round_id)}</td>
-            {tab==='games' ? <><td>{display(row.stake_amount)} / {display(row.payout_amount)}</td><td>{betPlace(row.target, row.roulette_spots)}<br />{betOutcome(row.outcome)}</td></>
+          <tbody>{list.items.map((row) => <tr key={String(row.id)} className={tab==='games' ? `outcome-${outcomeTone(row.outcome)}` : undefined}><td>#{display(row.id)}<br />@{display(row.login_id)} (회원 {display(row.user_id)}){tab==='games' && <><br /><span className="admin-note">지금 잔액 {display(row.current_balance)}칩</span></>}</td><td>{time(row.created_at)}</td><td>{games[String(row.game_type)] ?? '—'}<br />{display(row.round_id)}</td>
+            {tab==='games' ? <><td>{display(row.stake_amount)} / {display(row.payout_amount)}</td><td>{betPlace(row.target, row.roulette_spots)}<br /><span className="outcome-badge">{betOutcome(row.outcome)}</span></td></>
               : <><td>{types[String(row.type)] ?? display(row.type)}</td><td>{display(row.amount)} / {display(row.balance_after)}</td><td>{row.admin_login_id ? '@'+String(row.admin_login_id):'—'}<br />{display(row.reason)}{row.balance_before != null && <><br />수정 전 {display(row.balance_before)}</>}</td></>}</tr>)}</tbody></table></div>
         {!list.items.length && <p>조회 결과가 없어요.</p>}{pagination(list)}</>}
     </>}

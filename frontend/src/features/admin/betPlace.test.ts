@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { betOutcome, betPlace } from './betPlace';
+import { betOutcome, betPlace, outcomeTone } from './betPlace';
 
 it('베팅 코드를 게임마다 화면 말로 바꾼다', () => {
   expect(betPlace('BANKER')).toBe('뱅커');
@@ -23,4 +23,12 @@ it('결과는 이김·짐·비김·환불, 정산 전은 진행 중이다', () =
   expect(betOutcome('WIN')).toBe('이김');
   expect(betOutcome('PUSH')).toBe('비김');
   expect(betOutcome(null)).toBe('진행 중');
+});
+
+it('결과마다 줄 색을 정한다', () => {
+  expect(outcomeTone('WIN')).toBe('win');
+  expect(outcomeTone('LOSE')).toBe('lose');
+  expect(outcomeTone('PUSH')).toBe('push');
+  expect(outcomeTone('VOID')).toBe('void');
+  expect(outcomeTone(null)).toBe('open');
 });
