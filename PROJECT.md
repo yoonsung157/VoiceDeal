@@ -28,7 +28,6 @@
 
 ### 목록
 
-- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 로비에 "멀티플레이" 줄을 따로 만들어 세븐 포커를 옮김(멀티 홀덤 카드도 이 줄에 넣을 것) · `C:/Users/yoons/vd-worktrees/lobby-multi` · `codex/lobby-multi` · `frontend/src/pages/HomePage.tsx`, `styles.css` 로비 게임 줄 부분
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 멀티 텍사스 홀덤(**V20 예약**, 얼티밋 홀덤 V19는 `main`에 합침) · `C:/Users/yoons/vd-worktrees/holdem` · `codex/holdem` · `backend/.../holdem/`, `V20__add_holdem.sql`, `frontend/src/features/holdem/`, 라우트·로비 카드·관리자 게임 필터, `styles.css` 끝 홀덤 부분
 
 ## 사용자 지시 작업 — 최우선
