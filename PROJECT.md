@@ -29,6 +29,7 @@
 ### 목록
 
 - 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 같은 IP 하루 가입 1개 제한 · `C:/Users/yoons/vd-worktrees/signup-ip-limit` · `codex/signup-ip-limit` · `user/AccountService`·`AuthController`, **V36** 예약
+- 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 음성 시작 확인 버튼 없애고 바로 시작(7게임) · `C:/Users/yoons/vd-worktrees/voice-instant-start` · `codex/voice-instant-start` · 프론트 `features/*/…Voice.tsx`·`use*.ts`, 마이그레이션 없음
 
 ## 사용자 지시 작업 — 최우선
 
