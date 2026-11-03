@@ -17,9 +17,9 @@ const GAMES = [
 
 /** 로비에서 한 줄씩 보여 줄 분류. 한 줄이 화면보다 길면 옆으로 넘겨 본다. 다른 사람과 함께하는 게임은 멀티플레이 줄에 모은다. */
 const GROUPS = [
-  { key: 'multi', title: '멀티플레이', en: 'MULTIPLAYER', games: ['poker', 'holdem'] },
   { key: 'card', title: '카드 게임', en: 'CARD', games: ['baccarat', 'blackjack', 'videopoker', 'dragontiger', 'ultimateholdem'] },
   { key: 'table', title: '머신·테이블 게임', en: 'MACHINE & TABLE', games: ['slot', 'roulette', 'sicbo', 'raccoonhunt'] },
+  { key: 'multi', title: '멀티플레이', en: 'MULTIPLAYER', games: ['poker', 'holdem'] },
 ];
 
 /** 마우스로도 줄을 잡아 끌어 넘길 수 있게 한다(터치는 브라우저 기본 스크롤). 끌었으면 카드 클릭을 막는다. */
