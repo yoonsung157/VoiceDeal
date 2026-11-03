@@ -81,6 +81,12 @@ function New-Release {
     Invoke-Native { npm --prefix $frontend run build } 'Frontend build failed.'
     Invoke-Native { npm --prefix $frontend test } 'Frontend tests failed.'
     Use-Java21
+    # DB tests (migrations, settlement, chip totals) only run when TEST_DB_URL is set and are skipped otherwise,
+    # so start the local test DB and load its settings here instead of relying on the caller's shell.
+    $localDb = Join-Path $root 'scripts/local-db.ps1'
+    & $localDb test-db | Out-Null
+    & $localDb test-env | Out-Null
+    if (!$env:TEST_DB_URL) { throw 'Test DB settings are missing, so DB tests would be skipped. Run scripts/local-db.ps1 init first.' }
     Push-Location (Join-Path $root 'backend')
     try {
         Invoke-Native { .\mvnw.cmd -q package } 'Backend build or tests failed.'
