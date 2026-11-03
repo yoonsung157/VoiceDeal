@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 음성 명령을 시험 모드 없이 실제 인식으로(텍사스 홀덤부터) · `C:/Users/yoons/vd-worktrees/voice-real` · `codex/voice-real` · `features/holdem/HoldemVoice.tsx`(이후 다른 게임 `*Voice.tsx`), `features/voice/`
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 멀티플레이 자기 캐릭터(상점 캐릭터 3종, **V24 예약**) · `C:/Users/yoons/vd-worktrees/avatars` · `codex/avatars` · `shop/`, `V24__add_avatars.sql`, 세븐 포커·홀덤·하이로우 방 상태의 자리 정보와 방 화면 자리, `ShopPage.tsx`, `MeResponse`
 
 ## 사용자 지시 작업 — 최우선
