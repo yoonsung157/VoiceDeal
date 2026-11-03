@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 모든 게임 음성 칸에서 가짜 응답 빼고 실제 인식만(홀덤과 같은 방식) · `C:/Users/yoons/vd-worktrees/voice-real-all` · `codex/voice-real-all` · 각 게임 `features/*/*Voice.tsx`
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 바카라·드래곤 타이거를 모두가 보는 공유 테이블로(서버가 판을 계속 진행, **V26 예약**) · `C:/Users/yoons/vd-worktrees/live-tables` · `codex/live-tables` · `baccarat/`, `dragontiger/`, 새 `livetable/`(가칭), `V26__live_tables.sql`, `features/baccarat/`, `features/dragonTiger/`, `CoreSchemaMigrationTest`
 
 ## 사용자 지시 작업 — 최우선
