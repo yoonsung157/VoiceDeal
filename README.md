@@ -109,8 +109,9 @@ cd backend
 | --- | --- |
 | `GET /api/chips/balance` | 잔액 |
 | `POST /api/chips/top-up` `{requestId}` | 잔액 100칩 미만·미정산 게임 없음일 때 10,000칩 충전. 회원마다 하루(한국 시간 0시 기준) 4번까지, 응답 `remainingToday`, 다 쓰면 409 `TOP_UP_DAILY_LIMIT` |
-| `GET /api/baccarat/state` | 잔액과 마지막 판 번호 |
-| `POST /api/baccarat/rounds` `{requestId, target, stake, expectedRoundNo}` | 베팅 접수부터 정산까지 한 번에 처리 |
+| `GET /api/baccarat/table` · `GET /api/dragon-tiger/table` | 공유 테이블 상태: 단계(`IDLE`·`BETTING`·`CLOSING`·`SHOWING`), 판 번호, 단계 끝 시각·결과 시각·서버 시각, 슈 번호·새 슈·남은 카드, 접속자 수, 자리별 합계·인원, 내 베팅(정산 뒤 결과·지급), 결과(정산된 판), 잔액, 이 슈의 결과 기록 |
+| `POST /api/baccarat/table/bets` · `/api/dragon-tiger/table/bets` `{requestId, roundId, bets:[{spot, stake}]}` | 이번 판에 걸기(바로 차감, 한 판에 한 번). 바카라는 한 자리, 드래곤 타이거는 `DRAGON`·`TIGER`·`TIE`·`SUITED_TIE` 여러 자리. 오류 `BETTING_CLOSED`·`STALE_ROUND`·`ALREADY_BET`·`INVALID_BET`·`INSUFFICIENT_BALANCE` |
+| `POST /api/baccarat/table/cancel` · `/api/dragon-tiger/table/cancel` `{requestId, roundId}` | 마감 전 이번 판 내 베팅을 모두 물림(`NO_BET`). 알림은 `/api/live-tables/ws?game=BACCARAT`(또는 `DRAGON_TIGER`)의 `table-changed` |
 | `GET /api/blackjack/state` | 잔액, 마지막 판 번호, 가장 최근 판의 공개 상태(진행 중이면 이어서 진행) |
 | `POST /api/blackjack/rounds` `{requestId, stake, expectedRoundNo}` | 블랙잭 시작. 본 베팅 차감 후 카드를 나누고, 블랙잭이면 바로 정산 |
 | `POST /api/blackjack/rounds/{roundId}/actions` `{requestId, action, expectedVersion}` | `INSURE`·`DECLINE_INSURANCE`·`HIT`·`STAND`·`DOUBLE`·`SPLIT`. 보험·더블·스플릿은 추가 금액 차감 |
@@ -123,8 +124,6 @@ cd backend
 | `GET /api/ultimate-holdem/state` | 잔액, 마지막 판 번호, 최근 판(진행 중이면 이어서 할 판. 딜러 카드·안 연 보드는 없음) |
 | `POST /api/ultimate-holdem/rounds` `{requestId, ante, trips, expectedRoundNo}` | 얼티밋 홀덤 카드 받기. 앤티·블라인드(= 앤티)·트립스 차감 후 내 카드 2장 |
 | `POST /api/ultimate-holdem/rounds/{roundId}/actions` `{requestId, action, expectedVersion}` | `PLAY_4X`·`PLAY_3X`(프리플롭), `PLAY_2X`(플롭), `PLAY_1X`·`FOLD`(리버), `CHECK`. 체크는 다음 카드를 열고, 플레이·폴드는 바로 정산(딜러 카드, 족보, 자리별 결과) |
-| `GET /api/dragon-tiger/state` | 잔액과 마지막 판 번호 |
-| `POST /api/dragon-tiger/rounds` `{requestId, bets:[{spot, stake}], expectedRoundNo}` | 드래곤 타이거 한 판. 자리별 차감·카드 두 장·결과·자리별 지급을 한 번에 처리(드래곤·타이거 카드와 서열 1~13, 승자, 같은 무늬 타이 여부, 자리별 결과 WIN·LOSE·HALF). 자리는 `DRAGON`·`TIGER`·`TIE`·`SUITED_TIE` |
 | `GET /api/raccoon-hunt/state` | 잔액과 마지막 판 번호 |
 | `POST /api/raccoon-hunt/rounds` `{requestId, cave, stake, expectedRoundNo}` | 너구리 찾기 한 판. 차감·동굴 결과·지급을 한 번에 처리(들어간 동굴·나온 동굴 1~3, WIN·LOSE, 맞히면 원금 포함 2.9배). `cave`는 1~3, `stake`는 100~10,000칩 100 단위 |
 | `GET /api/video-poker/state` | 잔액, 마지막 판 번호, 최근 판(카드를 받고 아직 안 바꾼 판이면 이어서 할 5장) |
