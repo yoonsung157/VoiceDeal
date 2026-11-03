@@ -29,6 +29,7 @@
 ### 목록
 
 - 2026-11-03 · `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal` PC · 관리자가 회원에게 오늘 무료 충전 횟수 더 주기(**V29 예약**) · `C:/Users/yoons/vd-worktrees/topup-bonus` · `codex/topup-bonus` · `chip/ChipService`·관리자 API·`AdminPage` 회원 화면, `V29__top_up_bonus.sql` · 상태: main에 합침, **배포 중**
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 상점 캐릭터에 원숭이 3종 추가(**V30 예약**) · `C:/Users/yoons/vd-worktrees/monkey` · `codex/monkey` · `V30__add_monkey_avatars.sql`, `R__shop_prices.sql`, `shared/assets/avatar-monkey-*.webp`, `shared/ui/avatarArt.ts`, `CoreSchemaMigrationTest`
 
 ## 사용자 지시 작업 — 최우선
 
@@ -41,6 +42,7 @@
 
 ### 대기·진행 중
 
+- 2026-11-03 · "C:/Users/yoons/OneDrive/문서 여기에 monkey 보고 상점 내 캐릭터에 추가하자" · 진행 중(`codex/monkey`). 그림은 투명 PNG 한 장에 원숭이 3마리(누더기·모자·왕). 사용자 결정: "너구리랑 같은데 누더기 원숭이 5만" → 누더기 원숭이 50,000, 모자 원숭이 80,000, 왕 원숭이 200,000(기본 캐릭터는 누더기 너구리 그대로).
 - 없음
 
 ## 다음에 할 일 — 항상 3개 유지
