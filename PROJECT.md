@@ -29,6 +29,7 @@
 ### 목록
 
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · **운영 배포 중**(로비 게임 칸 축소·최근 게임, 마이그레이션 없음) · 기본 클론 `main` 그대로
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 홀덤 레이즈 빠른 선택을 누르면 바로 레이즈(프론트만) · `C:/Users/yoons/vd-worktrees/holdem-tap` · `codex/holdem-tap` · `features/holdem/HoldemRoom.tsx` ActionBar, `HoldemHelp.tsx`, `styles.css` 홀덤 부분
 
 ## 사용자 지시 작업 — 최우선
 
@@ -41,6 +42,7 @@
 
 ### 대기·진행 중
 
+- 2026-11-03 · "텍사스 홀덤 배팅할때 팟 누르고 레이즈 누르고 하는게 아니라 3분의1팟만 눌러도 바로 배팅되게 해" · 진행 중(`codex/holdem-tap`).
 - 없음
 
 ## 다음에 할 일 — 항상 3개 유지
