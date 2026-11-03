@@ -29,7 +29,7 @@ public class LiveTableNotifier extends TextWebSocketHandler {
 
 	private static final Logger log = LoggerFactory.getLogger(LiveTableNotifier.class);
 	private static final String GAME_ATTRIBUTE = "liveTableGame";
-	private static final Set<String> GAMES = Set.of("BACCARAT", "DRAGON_TIGER", "CRASH");
+	private static final Set<String> GAMES = Set.of("BACCARAT", "DRAGON_TIGER", "CRASH", "RACCOON_RACE");
 	private static final int SEND_TIME_LIMIT_MS = 5000;
 	private static final int BUFFER_LIMIT_BYTES = 64 * 1024;
 

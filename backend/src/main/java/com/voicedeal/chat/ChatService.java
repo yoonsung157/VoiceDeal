@@ -29,7 +29,7 @@ public class ChatService {
 	/** 채팅을 남기는 기간. 화면 읽기와 정리 작업이 같이 쓴다. */
 	static final String KEEP = "1 day";
 	static final Set<String> GAMES = Set.of("baccarat", "blackjack", "seven-poker", "slot", "roulette", "sic-bo",
-			"video-poker", "dragon-tiger", "raccoon-hunt", "ultimate-holdem", "holdem", "hilo", "crash");
+			"video-poker", "dragon-tiger", "raccoon-hunt", "ultimate-holdem", "holdem", "hilo", "crash", "raccoon-race");
 	static final Set<String> ROOM_GAMES = Set.of("seven-poker", "holdem", "hilo");
 	private static final Pattern CHANNEL = Pattern.compile("^([a-z]+(?:-[a-z]+)*)(?:/([1-9][0-9]{0,14}))?$");
 	// 줄바꿈·탭 등 제어 문자는 공백으로, 연속 공백은 하나로 줄인다.

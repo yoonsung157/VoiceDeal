@@ -17,12 +17,13 @@ export const GAMES: LobbyGame[] = [
   { key: 'ultimateholdem', type: 'ULTIMATE_HOLDEM', name: '얼티밋 홀덤', en: "ULTIMATE HOLD'EM", href: ROUTE_HREF['ultimate-holdem'] },
   { key: 'raccoonhunt', type: 'RACCOON_HUNT', name: '너구리 찾기', en: 'RACCOON HUNT', href: ROUTE_HREF['raccoon-hunt'] },
   { key: 'crash', type: 'CRASH', name: '너구리 크래시', en: 'CRASH', href: ROUTE_HREF.crash },
+  { key: 'raccoonrace', type: 'RACCOON_RACE', name: '너구리 경주', en: 'RACCOON RACE', href: ROUTE_HREF['raccoon-race'] },
 ];
 
 /** 로비에서 묶어 보여 줄 분류. 다른 사람과 함께하는 게임은 멀티플레이에 모은다. */
 export const GROUPS = [
   { key: 'card', title: '카드 게임', games: ['baccarat', 'blackjack', 'videopoker', 'dragontiger', 'ultimateholdem'] },
-  { key: 'table', title: '머신·테이블 게임', games: ['crash', 'slot', 'roulette', 'sicbo', 'raccoonhunt'] },
+  { key: 'table', title: '머신·테이블 게임', games: ['crash', 'raccoonrace', 'slot', 'roulette', 'sicbo', 'raccoonhunt'] },
   { key: 'multi', title: '멀티플레이', games: ['poker', 'holdem', 'hilo'] },
 ];
 

@@ -19,7 +19,7 @@ type Tab = 'dashboard' | 'users' | 'games' | 'transactions' | 'messages' | 'inqu
 const tabs: Record<Tab,string> = { dashboard: '대시보드', users: '회원 관리', games: '게임 기록', transactions: '칩 거래', messages: '메시지 보내기', inquiries: '문의함', errors: '오류 신고' };
 const reportStatuses: Record<ReportStatus,string> = { OPEN: '처리 전', RESOLVED: '처리 완료', ALL: '전체' };
 const statuses: Record<InquiryStatus,string> = { OPEN: '답변 대기', ANSWERED: '답변 완료', IGNORED: '닫음(무시)', ALL: '전체' };
-const games: Record<string,string> = { BACCARAT:'바카라', BLACKJACK:'블랙잭', SEVEN_POKER:'세븐 포커', SLOT:'슬롯', ROULETTE:'룰렛', SIC_BO:'다이사이', VIDEO_POKER:'비디오 포커', DRAGON_TIGER:'드래곤 타이거', RACCOON_HUNT:'너구리 찾기', ULTIMATE_HOLDEM:'얼티밋 홀덤', HOLDEM:'텍사스 홀덤', HILO:'하이로우', CRASH:'너구리 크래시' };
+const games: Record<string,string> = { BACCARAT:'바카라', BLACKJACK:'블랙잭', SEVEN_POKER:'세븐 포커', SLOT:'슬롯', ROULETTE:'룰렛', SIC_BO:'다이사이', VIDEO_POKER:'비디오 포커', DRAGON_TIGER:'드래곤 타이거', RACCOON_HUNT:'너구리 찾기', ULTIMATE_HOLDEM:'얼티밋 홀덤', HOLDEM:'텍사스 홀덤', HILO:'하이로우', CRASH:'너구리 크래시', RACCOON_RACE:'너구리 경주' };
 const types: Record<string,string> = { INITIAL_GRANT:'초기 지급', TOP_UP:'무료 충전', BET_DEBIT:'베팅 차감', POT_DEBIT:'포커 베팅', POT_RETURN:'포커 반환', SETTLEMENT:'정산', REFUND:'환불', ADMIN_ADJUSTMENT:'관리자 수정', MESSAGE_GIFT:'메시지 칩', SHOP_PURCHASE:'상점 구매' };
 const display = (value: unknown) => typeof value === 'number' ? value.toLocaleString('ko-KR') : value == null ? '—' : String(value);
 const time = (value: unknown) => {

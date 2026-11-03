@@ -36,6 +36,7 @@ export function betPlace(target: unknown, spots?: unknown): string {
     }).join(' · ');
   }
   if (code === 'CRASH') return typeof spots === 'string' && spots ? `크래시 · ${Number(spots).toFixed(2)}배 멈춤` : '크래시';
+  if (/^RR_[1-3]$/.test(code)) return `너구리 경주 ${code.slice(3)}번`;
   if (code.startsWith('SIC_BO_')) return sicBo(code.slice('SIC_BO_'.length)) ?? code;
   return TARGETS[code] ?? (code || '—');
 }
