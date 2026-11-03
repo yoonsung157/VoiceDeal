@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 펭귄 딜러 추가(**V17 예약**) · `C:/Users/yoons/vd-worktrees/penguin-dealer` · `codex/penguin-dealer` · `V17__add_penguin_dealer.sql`, `shared/assets/` 펭귄 SVG, `shared/ui/RaccoonDealer.tsx`, `pages/ShopPage.tsx`, `styles.css` 딜러 부분
 
 ## 사용자 지시 작업 — 최우선
 
@@ -41,7 +41,7 @@
 
 ### 대기·진행 중
 
-- 없음
+- 2026-11-03 딜러 캐릭터에 펭귄 추가 — 진행 중(`codex/penguin-dealer`). 사용자 결정: 그림은 직접 그린 SVG(그림체가 너구리와 다를 수 있음을 알림), 가격은 제안한 10,000칩.
 
 ## 다음에 할 일 — 항상 3개 유지
 
