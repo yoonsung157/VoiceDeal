@@ -52,8 +52,9 @@ public class AdminService {
         long rooms = jdbc.sql("SELECT count(*) FROM seven_poker_rooms p JOIN game_sessions s ON s.id=p.session_id WHERE s.status='OPEN'")
             .query(Long.class).single();
         long inquiries = jdbc.sql("SELECT count(*) FROM inquiries WHERE answer IS NULL AND ignored_at IS NULL").query(Long.class).single();
+        long errorReports = jdbc.sql("SELECT count(*) FROM error_reports WHERE resolved_at IS NULL").query(Long.class).single();
         return Map.of("date", LocalDate.now(SEOUL).toString(), "timezone", "Asia/Seoul", "members", members, "games", games, "openRooms", rooms,
-            "openInquiries", inquiries);
+            "openInquiries", inquiries, "openErrorReports", errorReports);
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
