@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 관리자 회원 관리 목록에서 탈퇴 회원 빼기(마이그레이션 없음) · `C:/Users/yoons/vd-worktrees/hide-withdrawn` · `codex/hide-withdrawn` · `admin/AdminService.java`(members), `AdminApiTest`
 
 ## 사용자 지시 작업 — 최우선
 
