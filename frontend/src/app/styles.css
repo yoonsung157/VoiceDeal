@@ -382,6 +382,16 @@ a.game-card:hover, a.game-card:focus-visible { border-color: var(--cyan); box-sh
 .game-card.soon { opacity: .6; }
 .game-card.soon .game-en { color: var(--text-muted); }
 
+/* 로비 칩 랭킹: 1~3위를 한 줄에 금·은·동 색으로. 좁은 화면은 세로로 쌓는다. */
+.ranking-sub { margin-left: 8px; font-size: .8rem; font-weight: 400; color: var(--text-muted); }
+.ranking { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ranking li { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--panel-deep); border: 1px solid var(--line); min-width: 0; }
+.rank-no { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: 1rem; color: #1a1205; }
+.rank-1 .rank-no { background: #f5c542; } .rank-2 .rank-no { background: #c9d1dc; } .rank-3 .rank-no { background: #d08a4c; }
+.rank-1 { border-color: rgb(245 197 66 / .55); }
+.rank-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.rank-chips { flex: none; color: var(--cyan); font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) { .ranking { grid-template-columns: 1fr; gap: 8px; } .ranking li { padding: 10px 14px; } }
 .steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 .steps li { display: flex; gap: 12px; padding: 16px; border-radius: 12px; background: var(--panel-deep); border: 1px solid var(--line); }
 .steps h3 { margin: 0 0 4px; font-size: 1rem; }

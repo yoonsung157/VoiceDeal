@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ROUTE_HREF } from '../app/routes';
+import { RankingSection } from '../features/ranking/RankingSection';
 
 const GAMES = [
   { key: 'baccarat', name: '바카라', en: 'BACCARAT', desc: '플레이어·뱅커·타이 중 하나에 걸고 9에 가까운 쪽을 맞혀요.', meta: '8덱 슈 · 플레이어 2.00x · 뱅커 1.95x · 타이 9.00x', href: ROUTE_HREF.baccarat },
@@ -76,6 +77,8 @@ export function HomePage({ account }: { account?: ReactNode }) {
         </div>
       </div>)}
     </section>
+
+    <RankingSection />
 
     <section className="lobby-section" aria-labelledby="voice-how-title">
       <p className="eyebrow">HOW TO VOICE BET</p>
