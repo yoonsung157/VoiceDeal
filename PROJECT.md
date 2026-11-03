@@ -28,8 +28,8 @@
 
 ### 목록
 
+- 2026-11-03 · `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal` PC · 운영 배포 중(로비 랭킹 옆 고정·무료 충전 하루 4번, 마이그레이션 없음) · `C:/Users/yoons/vd-worktrees/deploy-ranking`(main 그대로) · **배포 중**
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 다음 할 일 3번 운영 서버 상태(디스크·메모리·오류 수)를 관리자 대시보드에 · `C:/Users/yoons/vd-worktrees/server-status` · `codex/server-status` · `admin/` 백엔드(새 `AdminServerStatus`·`AdminController` 대시보드), `features/admin`·`AdminPage.tsx` 대시보드, `styles.css` 관리자 부분
-- 없음
 
 ## 사용자 지시 작업 — 최우선
 
