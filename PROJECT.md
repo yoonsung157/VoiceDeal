@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 펭귄 딜러 그림을 황제펭귄 새끼 모습으로 다시 그리기(마이그레이션 없음) · `C:/Users/yoons/vd-worktrees/penguin-chick` · `codex/penguin-chick` · `frontend/src/shared/assets/penguin-dealer.svg`
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 멀티 텍사스 홀덤(**V19 예약**, 얼티밋 홀덤은 다른 세션이 **V20 예약**) · `C:/Users/yoons/vd-worktrees/holdem` · `codex/holdem` · `backend/.../holdem/`, `V19__add_holdem.sql`, `frontend/src/features/holdem/`, 라우트·로비 카드·관리자 게임 필터, `styles.css` 끝 홀덤 부분
 
 ## 사용자 지시 작업 — 최우선
 
@@ -41,7 +41,8 @@
 
 ### 대기·진행 중
 
-- 2026-11-03 펭귄 딜러를 사용자가 보여 준 사진(황제펭귄 새끼: 회색 솜털 몸통, 검은 머리에 흰 얼굴 무늬, 감은 눈)처럼 다시 그리기 — 진행 중(`codex/penguin-chick`).
+- 2026-11-03 멀티 텍사스 홀덤 추가("홀덤도 만들자", "멀티 텍사스 홀덤이랑 얼티밋홀덤 둘다 만들자") — 진행 중(이 세션, V19). 사용자 결정: 노리밋, 한 방 2~6명, 블라인드 50/100, 사람끼리(세븐 포커와 같은 방·실시간 구조).
+- 2026-11-03 얼티밋 텍사스 홀덤(딜러 상대 싱글) 추가 — 진행 중(별도 세션, V20). 사용자 결정: 표준 규칙 + 트립스 사이드(앤티=블라인드, 프리플롭 4·3배·플롭 2배·리버 1배 플레이, 딜러 원페어 이상 자격), 멀티 홀덤과 동시 진행 후 끝나는 대로 합침.
 
 ## 다음에 할 일 — 항상 3개 유지
 
@@ -635,6 +636,7 @@ VoiceDeal/
 
 - 사용자 지시로 아홉 번째 게임 너구리 찾기를 만들었다(`codex/raccoon-hunt`, 작업 폴더 `C:/Users/yoons/vd-worktrees/raccoon-hunt`). 규칙은 사용자 선택대로 2.9배·한 동굴·땅굴 이동 연출("너구리 찾기 규칙"). 백엔드 `test-env` 후 `mvnw verify` 397개 통과(실패·건너뜀 0), 프론트 Vitest 435개 통과, 빌드 성공. 로컬(백엔드 8086·스키마 `vd_rh_check`, Vite 5178)에서 시험 가입 → 가운데 1,000칩: 왼쪽으로 들어가 1→2→3→1→2 아래를 지나 가운데에서 나옴, 2,900칩 지급, 상단 잔액은 결과 뒤 10,000→11,900. 음성 직접 입력 "오른쪽 동굴 오백 걸고 시작" → 확인 → 왼쪽에서 나와 놓침. 잔액 13,300 일치, 375px 가로 넘침 없음, 로비 카드 연결 확인. V17(펭귄 딜러)이 main에 들어온 뒤 main을 합쳐 다시 검증하고(백엔드 397개·프론트 436개 통과) main에 합쳤다. 운영 배포는 하지 않았다.
 
+- 사용자 지시("펭귄 이런식으로 다시 만들어봐", 황제펭귄 새끼 사진)로 펭귄 딜러 그림(`shared/assets/penguin-dealer.svg`)을 다시 그렸다(`codex/penguin-chick`, 마이그레이션 없음). 회색 솜털 몸통은 가장자리를 흔드는 SVG 필터(`feTurbulence`·`feDisplacementMap`)와 옅은 솜털 결로, 머리는 검은 머리에 눈가에서 볼까지 넓은 흰 얼굴 무늬·감은 눈·부리 둘레만 검게 했다. 처음엔 흰 무늬 아래 검은 부분이 수염처럼 보였고, 다음엔 흰 무늬가 너무 커 머리가 테두리만 남아 두 번 고쳤다. 딜러라서 작은 나비넥타이와 부채꼴 카드는 남겼다. 프론트 빌드·Vitest 426개 통과, 흰·어두운 배경에서 그림 확인. 운영 배포는 아직이다.
 - 사용자 지시로 딜러 캐릭터에 펭귄을 더했다(`codex/penguin-dealer`, V17). 사용자가 그림은 직접 그리기(SVG), 가격은 제안한 10,000칩으로 정했다. 이어 사용자 지시("배포해")로 운영에 배포했다: 서버 `voicedeal-backup`(`/var/backups/voicedeal/voicedeal-20261103T004414Z.dump`) 후 `deploy-lightsail.ps1 deploy`(`origin/main` c149cad, 프론트 426개·백엔드 테스트 통과, 서버 health UP), 공개 `/api/health` UP, 운영 DB Flyway 최신 17·`DEALER_PENGUIN` 10,000칩, 운영 번들에 펭귄 그림 포함을 확인했다. 운영에서 직접 사 보지는 않았다. 자세한 내용은 코드 작성 과정.
 
 - 사용자 지시("배포")로 상점(V16)과 드래곤 타이거 칩·카드 넘침 수정을 운영에 배포했다. 서버에서 `voicedeal-backup`(`/var/backups/voicedeal/voicedeal-20261103T002630Z.dump`) 후 `deploy-lightsail.ps1 deploy`(`origin/main` d29c401, 프론트 425개·백엔드 테스트 통과, 서버 health UP), 공개 `/api/health` UP, 운영 DB Flyway 최신 16·`shop_items` 9개, 비로그인 `/api/shop` 401(경로 있음), 운영 번들에 `#/shop` 포함을 확인했다. 운영에서 직접 사 보지는 않았다.
