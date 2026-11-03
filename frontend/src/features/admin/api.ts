@@ -4,9 +4,10 @@ import type { BackupStatus } from './backup';
 import { isServerStatus } from './server';
 import type { ServerStatus } from './server';
 
-/** status: ACTIVE·SUSPENDED(정지)·WITHDRAWN(탈퇴). 상세 조회에는 마지막 상태 변경의 사유·관리자가 함께 온다. */
+/** status: ACTIVE·SUSPENDED(정지)·WITHDRAWN(탈퇴). 상세 조회에는 마지막 상태 변경의 사유·관리자와 오늘 무료 충전 쓴 횟수·한도가 함께 온다. */
 export interface Member { id: number; login_id: string; nickname: string; chip_balance: number; status: string; role: string; created_at: string;
-  suspended_at?: string | null; withdrawn_at?: string | null; status_reason?: string | null; status_changed_at?: string | null; status_admin_login_id?: string | null }
+  suspended_at?: string | null; withdrawn_at?: string | null; status_reason?: string | null; status_changed_at?: string | null; status_admin_login_id?: string | null;
+  top_up_used_today?: number; top_up_limit_today?: number }
 export type MemberStatus = 'ACTIVE' | 'SUSPENDED' | 'WITHDRAWN';
 export const STATUS_LABELS: Record<string, string> = { ACTIVE: '활동 중', SUSPENDED: '정지', WITHDRAWN: '탈퇴' };
 export interface StatusCommand { requestId: string; status: MemberStatus; reason: string }
@@ -40,6 +41,19 @@ export const changeStatus = (id: number, command: StatusCommand) => call(`/api/a
   json('POST', command, AbortSignal.timeout(15000)), isStatusResult);
 export const statusReasonError = (reason: string) =>
   reason.trim().length < 5 || reason.trim().length > 300 ? '사유를 5~300자로 입력해 주세요.' : undefined;
+
+/** 그 회원에게 오늘(한국 시간)만 무료 충전을 더 준다. 한 번에 1~20번. */
+export const TOP_UP_BONUS_MAX = 20;
+export interface TopUpBonusCommand { requestId: string; extra: number; reason: string }
+export interface TopUpBonusResult { requestId: string; userId: number; extra: number; usedToday: number; limitToday: number; reason: string }
+export const isTopUpBonusResult = (v: unknown): v is TopUpBonusResult => isObject(v) && typeof v.requestId === 'string' && isNumber(v.userId)
+  && isNumber(v.extra) && isNumber(v.usedToday) && isNumber(v.limitToday) && typeof v.reason === 'string';
+export const grantTopUps = (id: number, command: TopUpBonusCommand) => call(`/api/admin/users/${id}/top-up-bonus`,
+  json('POST', command, AbortSignal.timeout(15000)), isTopUpBonusResult);
+export function topUpBonusError(text: string, reason: string): string | undefined {
+  if (!/^\d+$/.test(text) || Number(text) < 1 || Number(text) > TOP_UP_BONUS_MAX) return `더 줄 횟수를 1~${TOP_UP_BONUS_MAX}번으로 입력해 주세요.`;
+  return statusReasonError(reason);
+}
 
 export function balanceError(text: string, reason: string): string | undefined {
   if (!/^\d+$/.test(text) || !Number.isSafeInteger(Number(text)) || Number(text) > 1_000_000_000_000) return '잔액은 0~1,000,000,000,000 사이의 정수로 입력해 주세요.';

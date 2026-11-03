@@ -13,6 +13,7 @@ import type { ReportStatus } from '../features/report/api';
 import { ResolveButton } from '../features/report/ReportDialog';
 import { betOutcome, betPlace, outcomeTone } from '../features/admin/betPlace';
 import { StatusEditor } from '../features/admin/StatusEditor';
+import { TopUpBonusEditor } from '../features/admin/TopUpBonusEditor';
 
 type Tab = 'dashboard' | 'users' | 'games' | 'transactions' | 'messages' | 'inquiries' | 'errors';
 const tabs: Record<Tab,string> = { dashboard: '대시보드', users: '회원 관리', games: '게임 기록', transactions: '칩 거래', messages: '메시지 보내기', inquiries: '문의함', errors: '오류 신고' };
@@ -111,6 +112,7 @@ export function AdminPage() {
           <button className="cancel" onClick={() => { const id=selected.id; switchTab('messages'); setMessageTarget(id); }}>메시지 보내기</button>
           <button className="cancel" disabled={selecting} onClick={() => void selectMember(selected.id)}>회원 다시 조회</button></div>
         <BalanceEditor key={selected.id} user={selected} onSaved={(fresh) => { setSelected(fresh); setUsers((old) => old && {...old,items:old.items.map((row) => row.id===fresh.id ? fresh:row)}); }} />
+        {selected.status !== 'WITHDRAWN' && <TopUpBonusEditor key={`top-up-${selected.id}`} user={selected} onSaved={setSelected} />}
         <StatusEditor key={`status-${selected.id}-${selected.status}`} user={selected} onSaved={(fresh) => { setSelected(fresh);
           // 탈퇴 처리한 회원은 목록에서 바로 뺀다(서버 목록도 탈퇴 회원을 돌려주지 않는다).
           setUsers((old) => old && (fresh.status === 'WITHDRAWN'

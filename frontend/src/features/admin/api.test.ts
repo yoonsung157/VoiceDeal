@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { balanceError, changeBalance, isBalanceResult, isMember, statusReasonError } from './api';
+import { balanceError, changeBalance, isBalanceResult, isMember, isTopUpBonusResult, statusReasonError, topUpBonusError } from './api';
 import { parseRoute } from '../../app/routes';
 afterEach(() => vi.unstubAllGlobals());
 it.each(['-1','1.5','1e3','','1000000000001','Infinity'])('거절할 잔액: %s', (value) => expect(balanceError(value,'게임 오류 보상')).toBeDefined());
@@ -21,6 +21,14 @@ it('동일 요청 확인은 UUID와 본문을 바꾸지 않고 재전송한다',
   expect(fetcher.mock.calls[0][0]).toBe('/api/admin/users/2/balance');
 });
 
+it.each(['0','21','-1','1.5','','두 번'])('거절할 추가 충전 횟수: %s', (value) => expect(topUpBonusError(value,'이벤트 보상 지급')).toBeDefined());
+it('추가 충전 횟수는 1~20번이고 사유가 있어야 한다', () => {
+  expect(topUpBonusError('1','이벤트 보상 지급')).toBeUndefined();
+  expect(topUpBonusError('20','이벤트 보상 지급')).toBeUndefined();
+  expect(topUpBonusError('3','짧음')).toBeDefined();
+  expect(isTopUpBonusResult({requestId:'r',userId:1,extra:2,usedToday:4,limitToday:6,reason:'이벤트 보상 지급'})).toBe(true);
+  expect(isTopUpBonusResult({requestId:'r',userId:1,extra:2})).toBe(false);
+});
 it('정지·탈퇴 사유는 5~300자다', () => {
   expect(statusReasonError('짧음')).toBeDefined();
   expect(statusReasonError('가'.repeat(301))).toBeDefined();
