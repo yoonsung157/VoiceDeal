@@ -374,7 +374,7 @@ class BlackjackRoundTest {
 	// --- 잘못된 요청 ---
 
 	@ParameterizedTest
-	@ValueSource(longs = { 0, 50, 99, 150, 10_100, 20_000 })
+	@ValueSource(longs = { 0, 50, 99, 150, 10_150 })
 	void rejectsInvalidStake(long stake) {
 		assertThatThrownBy(() -> BlackjackRound.deal(stake, new Deck("10 9 7 8")))
 				.isInstanceOf(IllegalArgumentException.class);

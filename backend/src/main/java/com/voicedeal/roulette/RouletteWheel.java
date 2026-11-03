@@ -13,7 +13,6 @@ public final class RouletteWheel {
 
 	public static final int POCKETS = 37;
 	public static final long MIN_TOTAL = 100;
-	public static final long MAX_TOTAL = 10_000;
 	public static final long STAKE_UNIT = 100;
 
 	public static final Set<Integer> RED = Set.of(1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36);
@@ -58,9 +57,6 @@ public final class RouletteWheel {
 				throw new IllegalArgumentException("amount must be in units of " + STAKE_UNIT + ": " + bet.amount());
 			}
 			total += bet.amount();
-			if (total > MAX_TOTAL) {
-				throw new IllegalArgumentException("total must be at most " + MAX_TOTAL);
-			}
 		}
 		if (total < MIN_TOTAL) {
 			throw new IllegalArgumentException("total must be at least " + MIN_TOTAL);

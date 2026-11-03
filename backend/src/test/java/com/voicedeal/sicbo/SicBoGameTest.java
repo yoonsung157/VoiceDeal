@@ -98,9 +98,9 @@ class SicBoGameTest {
 		assertThatThrownBy(() -> SicBoGame.validateBets(
 				List.of(new Bet(SicBoSpot.BIG, 100), new Bet(SicBoSpot.BIG, 100))))
 				.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> SicBoGame.validateBets(
-				List.of(new Bet(SicBoSpot.BIG, 5_000), new Bet(SicBoSpot.SMALL, 5_100))))
-				.isInstanceOf(IllegalArgumentException.class);
+		// 한 판 합계의 최대는 없다(잔액까지).
+		assertThat(SicBoGame.validateBets(List.of(new Bet(SicBoSpot.BIG, 5_000), new Bet(SicBoSpot.SMALL, 250_000))))
+				.isEqualTo(255_000);
 		assertThat(SicBoGame.validateBets(List.of(new Bet(SicBoSpot.BIG, 5_000), new Bet(SicBoSpot.SMALL, 5_000))))
 				.isEqualTo(10_000);
 	}

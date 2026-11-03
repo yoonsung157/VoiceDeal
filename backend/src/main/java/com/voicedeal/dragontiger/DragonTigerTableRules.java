@@ -20,13 +20,13 @@ import com.voicedeal.livetable.LiveTableService;
 
 import tools.jackson.databind.ObjectMapper;
 
-/** 공유 드래곤 타이거 테이블의 규칙. 자리 4개에 나눠 걸 수 있고 한도는 예전과 같다(자리마다 100칩 단위, 한 판 합계 100~10,000칩). */
+/** 공유 드래곤 타이거 테이블의 규칙. 자리 4개에 나눠 걸 수 있고 자리마다 100칩 단위, 한 판 합계 100칩 이상이다(최대 없음, 잔액까지 — 2026-11-03 사용자 결정). */
 @Component
 @Profile("!skeleton")
 public class DragonTigerTableRules implements LiveTableRules<DragonTigerTableRules.Result> {
 
 	static final String GAME_TYPE = "DRAGON_TIGER";
-	static final int RULES_VERSION = 2;
+	static final int RULES_VERSION = 3;
 	/** 화면의 첫 카드·두 번째 카드 공개와 결과 표시(frontend useDragonTiger의 시간과 같게) 뒤 가운데 결과를 2.5초 둔다. */
 	static final long SHOW_MS = 500 + 1_000 + 1_200 + 2_500;
 
@@ -74,7 +74,7 @@ public class DragonTigerTableRules implements LiveTableRules<DragonTigerTableRul
 		try {
 			DragonTigerGame.validateBets(parsed);
 		} catch (IllegalArgumentException e) {
-			throw ApiException.badRequest("INVALID_BET", "자리마다 100칩 단위, 같은 자리는 한 번, 한 판 합계 100~10,000칩이에요.");
+			throw ApiException.badRequest("INVALID_BET", "자리마다 100칩 단위, 같은 자리는 한 번, 한 판 합계 100칩 이상이에요.");
 		}
 		return parsed.stream().map(bet -> new Stake(bet.spot().target(), bet.stake())).toList();
 	}
@@ -150,7 +150,7 @@ public class DragonTigerTableRules implements LiveTableRules<DragonTigerTableRul
 		rules.put("oddsExcludingStake", odds);
 		rules.put("tieReturnsHalfOfDragonTiger", true);
 		rules.put("minStakePerSpot", DragonTigerGame.MIN_STAKE);
-		rules.put("maxTotalStake", DragonTigerGame.MAX_TOTAL_STAKE);
+		rules.put("maxTotalStake", "BALANCE");
 		rules.put("stakeUnit", DragonTigerGame.STAKE_UNIT);
 		return mapper.writeValueAsString(rules);
 	}

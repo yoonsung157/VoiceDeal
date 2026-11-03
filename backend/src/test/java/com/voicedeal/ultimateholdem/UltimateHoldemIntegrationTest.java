@@ -280,7 +280,7 @@ class UltimateHoldemIntegrationTest {
 		long userId = newUser();
 		mvc.perform(post("/api/ultimate-holdem/rounds").contentType(MediaType.APPLICATION_JSON)
 				.content(dealBody(100, 0))).andExpect(status().isUnauthorized());
-		for (String bad : new String[] { dealBody(50, 0), dealBody(1_600, 0), dealBody(100, 150), dealBody(100, 1_100) }) {
+		for (String bad : new String[] { dealBody(50, 0), dealBody(1_650, 0), dealBody(100, 150), dealBody(100, 1_150) }) {
 			mvc.perform(post("/api/ultimate-holdem/rounds").header(DevHeaderAuthenticationFilter.HEADER, userId)
 					.contentType(MediaType.APPLICATION_JSON).content(bad))
 					.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_STAKE"));

@@ -222,9 +222,7 @@ class SicBoRollIntegrationTest {
 		for (String bad : new String[] { body(UUID.randomUUID(), 0, "BIG", 150), body(UUID.randomUUID(), 0, "TOTAL_3", 100),
 				"{\"requestId\":\"" + UUID.randomUUID() + "\",\"expectedRoundNo\":0,\"bets\":[]}",
 				"{\"requestId\":\"" + UUID.randomUUID() + "\",\"expectedRoundNo\":0,\"bets\":["
-						+ "{\"spot\":\"BIG\",\"stake\":100},{\"spot\":\"BIG\",\"stake\":100}]}",
-				"{\"requestId\":\"" + UUID.randomUUID() + "\",\"expectedRoundNo\":0,\"bets\":["
-						+ "{\"spot\":\"BIG\",\"stake\":10000},{\"spot\":\"SMALL\",\"stake\":100}]}" }) {
+						+ "{\"spot\":\"BIG\",\"stake\":100},{\"spot\":\"BIG\",\"stake\":100}]}" }) {
 			mvc.perform(post("/api/sic-bo/rolls").header(DevHeaderAuthenticationFilter.HEADER, userId)
 					.contentType(MediaType.APPLICATION_JSON).content(bad))
 					.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_BET"));

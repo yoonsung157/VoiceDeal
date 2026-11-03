@@ -45,7 +45,7 @@ class RaccoonHuntGameTest {
 
 	@Test
 	void rejectsInvalidCaveAndStake() {
-		for (long stake : new long[] { 0, 50, 150, 10_100 }) {
+		for (long stake : new long[] { 0, 50, 150, 10_150 }) {
 			assertThatThrownBy(() -> RaccoonHuntGame.validate(1, stake)).isInstanceOf(IllegalArgumentException.class);
 		}
 		for (int cave : new int[] { 0, 4, -1 }) {

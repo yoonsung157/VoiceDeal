@@ -34,7 +34,7 @@ class CoreSchemaMigrationTest {
 	private final String password = System.getenv("TEST_DB_PASSWORD");
 	private final String schema = "vd_test_" + UUID.randomUUID().toString().replace("-", "");
 	private Connection connection;
-	private static final int LATEST_VERSION = 27;
+	private static final int LATEST_VERSION = 28;
 	/** 버전 없이 돌며 고칠 때마다 다시 도는 반복 마이그레이션(R__) 수. 지금은 상점 가격표 하나. */
 	private static final int REPEATABLE = 1;
 
@@ -255,15 +255,20 @@ class CoreSchemaMigrationTest {
 		long userId = insertUser(10_000);
 		long playerId = insertPlayer(queryId("INSERT INTO game_sessions (game_type, status) VALUES ('BLACKJACK', 'OPEN') RETURNING id"), userId, 1);
 		long roundId = insertRound(sessionOf(playerId));
-		for (long invalid : new long[] { 0, 25, 75, 5_050 }) {
+		for (long invalid : new long[] { 0, 25, 75, 5_025 }) {
 			assertRejected(() -> insertBet(roundId, playerId, "INSURANCE", invalid), "bets_stake_amount");
 		}
-		for (long invalid : new long[] { 50, 150, 10_100 }) {
+		for (long invalid : new long[] { 50, 150, 10_150 }) {
 			assertRejected(() -> insertBet(roundId, playerId, "HAND_1", invalid), "bets_stake_amount");
 			assertRejected(() -> insertBet(roundId, playerId, "DOUBLE_1", invalid), "bets_stake_amount");
 		}
 		insertBet(roundId, playerId, "INSURANCE", 50);
 		insertBet(roundId, playerId, "HAND_1", 100);
+		// 최대 베팅은 없다(V28). 단위만 맞으면 10,000칩을 넘어도 받는다.
+		long bigPlayer = insertPlayer(queryId("INSERT INTO game_sessions (game_type, status) VALUES ('BLACKJACK', 'OPEN') RETURNING id"), userId, 1);
+		long bigRound = insertRound(sessionOf(bigPlayer));
+		insertBet(bigRound, bigPlayer, "HAND_1", 250_000);
+		insertBet(bigRound, bigPlayer, "INSURANCE", 125_000);
 	}
 
 	@Test
@@ -372,7 +377,10 @@ class CoreSchemaMigrationTest {
 		long playerId = insertPlayer(sessionId, userId, 1);
 		long roundId = insertRound(sessionId);
 		insertBet(roundId, playerId, "ROULETTE", 10_000);
-		assertRejected(() -> insertBet(insertRound2(sessionId), playerId, "ROULETTE", 10_100), "bets_stake_amount");
+		long secondRound = insertRound2(sessionId);
+		assertRejected(() -> insertBet(secondRound, playerId, "ROULETTE", 10_150), "bets_stake_amount");
+		// 최대 베팅은 없다(V28).
+		insertBet(secondRound, playerId, "ROULETTE", 250_000);
 
 		String insert = "INSERT INTO roulette_results (round_id, winning_number, bets, total_payout) VALUES (" + roundId + ", ";
 		String bets = "'[{\"spot\":\"RED\",\"amount\":10000,\"multiplier\":2,\"won\":true,\"payout\":20000}]'";

@@ -12,7 +12,6 @@ public final class SlotMachine {
 	public static final int REELS = 3;
 	public static final int ROWS = 3;
 	public static final long MIN_STAKE = 100;
-	public static final long MAX_STAKE = 10_000;
 	public static final long STAKE_UNIT = 100;
 
 	/** 세 릴이 함께 쓰는 32칸 띠. 그림 수와 배치는 환수율 96.44%에 맞춘 값이라 바꾸면 테스트를 다시 맞춰야 한다. */
@@ -35,9 +34,10 @@ public final class SlotMachine {
 	}
 
 	public static void validateStake(long stake) {
-		if (stake < MIN_STAKE || stake > MAX_STAKE || stake % STAKE_UNIT != 0) {
+		// 최대 금액은 없다(2026-11-03 사용자 결정 "싹다 배팅제한 없애고", 잔액까지). 잔액 검사는 베팅을 받는 서비스가 한다.
+		if (stake < MIN_STAKE || stake % STAKE_UNIT != 0) {
 			throw new IllegalArgumentException(
-					"stake must be " + MIN_STAKE + "~" + MAX_STAKE + " in units of " + STAKE_UNIT + ": " + stake);
+					"stake must be at least " + MIN_STAKE + " in units of " + STAKE_UNIT + ": " + stake);
 		}
 	}
 

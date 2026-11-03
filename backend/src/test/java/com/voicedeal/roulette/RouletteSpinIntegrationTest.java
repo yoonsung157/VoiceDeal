@@ -239,8 +239,7 @@ class RouletteSpinIntegrationTest {
 				.content(body(UUID.randomUUID(), "[{\"spot\":\"RED\",\"amount\":100}]", 0)))
 				.andExpect(status().isUnauthorized());
 		for (String bets : List.of("[]", "[{\"spot\":\"RED\",\"amount\":150}]", "[{\"spot\":\"37\",\"amount\":100}]",
-				"[{\"spot\":\"RED\",\"amount\":100},{\"spot\":\"RED\",\"amount\":100}]",
-				"[{\"spot\":\"RED\",\"amount\":10000},{\"spot\":\"1\",\"amount\":100}]")) {
+				"[{\"spot\":\"RED\",\"amount\":100},{\"spot\":\"RED\",\"amount\":100}]")) {
 			mvc.perform(post("/api/roulette/spins").header(DevHeaderAuthenticationFilter.HEADER, userId)
 					.contentType(MediaType.APPLICATION_JSON).content(body(UUID.randomUUID(), bets, 0)))
 					.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_BETS"));

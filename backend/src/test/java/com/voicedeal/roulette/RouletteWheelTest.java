@@ -91,8 +91,8 @@ class RouletteWheelTest {
 	void validatesSpotsAmountsAndTotal() {
 		assertThat(RouletteWheel.validate(List.of(new Bet("RED", 5_000), new Bet("0", 5_000)))).isEqualTo(10_000);
 		assertThatThrownBy(() -> RouletteWheel.validate(List.of())).isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> RouletteWheel.validate(List.of(new Bet("RED", 5_000), new Bet("BLACK", 5_100))))
-				.isInstanceOf(IllegalArgumentException.class);
+		// 한 판 합계의 최대는 없다(잔액까지).
+		assertThat(RouletteWheel.validate(List.of(new Bet("RED", 5_000), new Bet("BLACK", 250_000)))).isEqualTo(255_000);
 		assertThatThrownBy(() -> RouletteWheel.validate(List.of(new Bet("RED", 150))))
 				.isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> RouletteWheel.validate(List.of(new Bet("RED", 100), new Bet("RED", 100))))

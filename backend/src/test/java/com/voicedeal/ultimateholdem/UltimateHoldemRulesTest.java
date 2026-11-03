@@ -82,7 +82,9 @@ class UltimateHoldemRulesTest {
 	void stakeLimits() {
 		UltimateHoldemRules.validateStakes(1_500, 1_000);
 		UltimateHoldemRules.validateStakes(100, 0);
-		for (long[] bad : new long[][] { { 50, 0 }, { 1_600, 0 }, { 150, 0 }, { 100, 50 }, { 100, 1_100 } }) {
+		// 앤티·트립스 최대는 없다(잔액까지).
+		UltimateHoldemRules.validateStakes(100_000, 50_000);
+		for (long[] bad : new long[][] { { 50, 0 }, { 150, 0 }, { 100, 50 }, { 100, 1_150 } }) {
 			assertThatThrownBy(() -> UltimateHoldemRules.validateStakes(bad[0], bad[1]))
 					.isInstanceOf(IllegalArgumentException.class);
 		}

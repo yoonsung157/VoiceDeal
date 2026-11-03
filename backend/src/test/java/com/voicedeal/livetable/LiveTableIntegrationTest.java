@@ -100,7 +100,7 @@ class LiveTableIntegrationTest extends PostgresIntegrationTest {
 		service.advance("DRAGON_TIGER", 1);
 		Player a = player();
 		long roundId = roundId("DRAGON_TIGER");
-		a.client().post("/api/dragon-tiger/table/bets", body(roundId, "{\"spot\":\"DRAGON\",\"stake\":6000},{\"spot\":\"TIE\",\"stake\":5000}"))
+		a.client().post("/api/dragon-tiger/table/bets", body(roundId, "{\"spot\":\"DRAGON\",\"stake\":1050},{\"spot\":\"TIE\",\"stake\":500}"))
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_BET"));
 		a.client().post("/api/dragon-tiger/table/bets", body(roundId, "{\"spot\":\"DRAGON\",\"stake\":1000},{\"spot\":\"TIE\",\"stake\":500}"))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(8_500));

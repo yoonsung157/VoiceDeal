@@ -107,12 +107,14 @@ class DragonTigerGameTest {
 		Card c = card(Rank.TWO, Suit.SPADES);
 		for (List<Bet> bad : List.of(List.<Bet>of(), List.of(new Bet(DragonTigerSpot.DRAGON, 150)),
 				List.of(new Bet(DragonTigerSpot.DRAGON, 0)),
-				List.of(new Bet(DragonTigerSpot.TIE, 100), new Bet(DragonTigerSpot.TIE, 100)),
-				List.of(new Bet(DragonTigerSpot.DRAGON, 10_000), new Bet(DragonTigerSpot.TIGER, 100)))) {
+				List.of(new Bet(DragonTigerSpot.TIE, 100), new Bet(DragonTigerSpot.TIE, 100)))) {
 			assertThatThrownBy(() -> DragonTigerGame.play(c, c, bad)).isInstanceOf(IllegalArgumentException.class);
 		}
 		assertThat(DragonTigerGame.validateBets(List.of(new Bet(DragonTigerSpot.DRAGON, 5_000),
 				new Bet(DragonTigerSpot.TIGER, 5_000)))).isEqualTo(10_000);
+		// 최대 베팅은 없다(잔액까지). 단위만 맞으면 합계가 10,000칩을 넘어도 받는다.
+		assertThat(DragonTigerGame.validateBets(List.of(new Bet(DragonTigerSpot.DRAGON, 250_000),
+				new Bet(DragonTigerSpot.TIGER, 100)))).isEqualTo(250_100);
 	}
 
 	@Test

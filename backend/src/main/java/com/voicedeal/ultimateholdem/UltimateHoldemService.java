@@ -43,7 +43,7 @@ public class UltimateHoldemService {
 	/** 카드를 받은 뒤 이만큼 지나면 다음 상태 조회·새 판 시작·충전 때 폴드로 정산한다(기다려서 이득을 볼 수 없게). */
 	static final int IDLE_HOURS = 3;
 	static final String GAME_TYPE = "ULTIMATE_HOLDEM";
-	static final int RULES_VERSION = 1;
+	static final int RULES_VERSION = 2;
 
 	/** trips는 0이면 걸지 않는다. expectedRoundNo는 클라이언트가 알고 있는 마지막 판 번호(처음이면 0)다. */
 	public record DealRequest(UUID requestId, Long ante, Long trips, Integer expectedRoundNo) {
@@ -316,7 +316,7 @@ public class UltimateHoldemService {
 		try {
 			UltimateHoldemRules.validateStakes(request.ante(), request.trips());
 		} catch (IllegalArgumentException e) {
-			throw ApiException.badRequest("INVALID_STAKE", "앤티는 100~1,500칩, 트립스는 0 또는 100~1,000칩, 100칩 단위입니다.");
+			throw ApiException.badRequest("INVALID_STAKE", "앤티는 100칩 이상, 트립스는 0 또는 100칩 이상, 100칩 단위입니다.");
 		}
 	}
 
@@ -332,8 +332,8 @@ public class UltimateHoldemService {
 		rules.put("tripsPayoutExcludingStake", Map.of("ROYAL_FLUSH", 50, "STRAIGHT_FLUSH", 40, "FOUR_OF_A_KIND", 30,
 				"FULL_HOUSE", 8, "FLUSH", 7, "STRAIGHT", 4, "THREE_OF_A_KIND", 3));
 		rules.put("minAnte", UltimateHoldemRules.MIN_ANTE);
-		rules.put("maxAnte", UltimateHoldemRules.MAX_ANTE);
-		rules.put("maxTrips", UltimateHoldemRules.MAX_TRIPS);
+		rules.put("maxAnte", "BALANCE");
+		rules.put("maxTrips", "BALANCE");
 		rules.put("stakeUnit", UltimateHoldemRules.STAKE_UNIT);
 		return mapper.writeValueAsString(rules);
 	}
