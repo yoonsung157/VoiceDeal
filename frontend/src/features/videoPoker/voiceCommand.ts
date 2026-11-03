@@ -18,6 +18,8 @@ export const isStale = (ticket: VoiceTicket, current: VoiceTicket) =>
 
 // "1번", "일번", "첫 번째", "다섯째"처럼 카드 자리를 부르는 말. 숫자 바로 뒤에 "번"이나 "째"가 있어야 자리로 본다.
 const SLOT = /([1-5]|일|이|삼|사|오|첫|두|세|네|다섯)(?:번째|번|째)/g;
+// "이번엔 다 바꿔"의 "이번"(이번 판)은 2번 카드가 아니다. 뒤에 조사가 붙은 "이번"은 자리를 찾기 전에 지운다.
+const THIS_TIME = /이번(?:에는|엔|에|판)/g;
 const SLOT_WORDS: Record<string, number> = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 일: 0, 이: 1, 삼: 2, 사: 3, 오: 4, 첫: 0, 두: 1, 세: 2, 네: 3, 다섯: 4 };
 const ALL = /전부|다|모두|모든|싹/;
 const HOLD = /남겨|남기|남길|홀드|hold|킵|keep|잡아|살려|둬|놔둬|그대로/;
@@ -28,7 +30,7 @@ const CANCEL = /취소/;
 const NEGATION = /말고|아니|빼고|하지마|안해|안할|않|싫어/;
 
 export function parseVoiceCommand(transcript: string): VoiceCommand {
-  const text = transcript.toLowerCase().replace(/[\s.,!?·~]/g, '');
+  const text = transcript.toLowerCase().replace(/[\s.,!?·~]/g, '').replace(THIS_TIME, '');
   if (NEGATION.test(text)) return { kind: 'reject', reason: '부정 표현이 있어 실행하지 않았어요. 남길 카드만 다시 말해 주세요.' };
 
   const slots = [...text.matchAll(SLOT)].map((m) => SLOT_WORDS[m[1]]);
@@ -44,6 +46,8 @@ export function parseVoiceCommand(transcript: string): VoiceCommand {
     // "다 바꿔"는 하나도 남기지 않고, "다 남겨"는 다섯 장을 모두 남긴다. "풀어"는 고른 것을 모두 푼다.
     if (release || (all && draw && !hold && !slots.length)) return { kind: 'hold', held: [], draw };
     if (all && hold && !slots.length) return { kind: 'hold', held: [0, 1, 2, 3, 4], draw };
+    // "2번 바꿔"·"1번 버려"처럼 남기라는 말 없이 바꾸라고만 하면 부른 자리를 바꾸고 나머지를 남긴다.
+    if (slots.length && draw && !hold) return { kind: 'hold', held: [0, 1, 2, 3, 4].filter((slot) => !slots.includes(slot)), draw };
     if (slots.length) return { kind: 'hold', held: [...slots].sort((a, b) => a - b), draw };
     if (draw) return { kind: 'hold', held: null, draw: true };
     return { kind: 'reject', reason: '몇 번 카드를 남길지 말해 주세요. 예: "1번 3번 남겨".' };

@@ -17,6 +17,18 @@ it('전부 남기기·전부 바꾸기·지금 고른 대로 바꾸기·풀기�
   expect(parseVoiceCommand('다 풀어')).toEqual({ kind: 'hold', held: [], draw: false });
 });
 
+it('남기라는 말 없이 자리를 부르며 바꾸라고 하면 그 자리를 바꾼다', () => {
+  expect(parseVoiceCommand('2번 바꿔')).toEqual({ kind: 'hold', held: [0, 2, 3, 4], draw: true });
+  expect(parseVoiceCommand('1번 5번 버려')).toEqual({ kind: 'hold', held: [1, 2, 3], draw: true });
+  expect(parseVoiceCommand('1번 남기고 나머지 버려')).toEqual({ kind: 'hold', held: [0], draw: true });
+});
+
+it('"이번엔"의 이번은 2번 카드로 읽지 않는다', () => {
+  expect(parseVoiceCommand('이번엔 다 바꿔')).toEqual({ kind: 'hold', held: [], draw: true });
+  expect(parseVoiceCommand('이번에는 1번 남기고 바꿔')).toEqual({ kind: 'hold', held: [0], draw: true });
+  expect(parseVoiceCommand('이번 사번 남겨')).toEqual({ kind: 'hold', held: [1, 3], draw: false });
+});
+
 it('베팅·시작·취소는 블랙잭과 같은 방식으로 읽는다', () => {
   expect(parseVoiceCommand('천 칩 걸고 시작')).toEqual({ kind: 'bet', stake: 1000, start: true });
   expect(parseVoiceCommand('오백')).toEqual({ kind: 'bet', stake: 500, start: false });

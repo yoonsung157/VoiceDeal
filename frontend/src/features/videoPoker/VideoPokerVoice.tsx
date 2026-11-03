@@ -63,7 +63,7 @@ export function VideoPokerVoice({ game }: { game: Game }) {
     {mode === 'browser' && <label className="notice consent"><input type="checkbox" checked={consent} disabled={busy}
       onChange={(event) => setConsent(event.target.checked)} />브라우저 제공업체의 외부 서비스로 음성이 전송될 수 있음을 확인했어요.</label>}
     <PushToTalk session={session} busy={busy} recording={state.phase === 'recording'} disabled={blocked} onBegin={begin} label="누르고 명령 말하기" />
-    <p className="voice-help">예: “천 칩 걸고 시작”, “1번 3번 남겨”, “바꿔”, “1번 2번 남기고 바꿔”, “다 바꿔”, “다 남겨” · 바꾸기는 바로 실행되고 시작만 확인 후 진행돼요</p>
+    <p className="voice-help">예: “천 칩 걸고 시작”, “1번 3번 남겨”, “바꿔”, “1번 2번 남기고 바꿔”, “3번 바꿔”, “다 바꿔”, “다 남겨” · 바꾸기는 바로 실행되고 시작만 확인 후 진행돼요</p>
     {busy && <p className="voice-help" role="status">{state.phase === 'recording' ? '듣고 있어요 · 놓으면 종료' : state.phase === 'processing' ? '음성 처리 중' : '마이크 시작을 기다리는 중'}</p>}
     {(state.phase === 'error' || state.phase === 'canceled') && <p className="voice-help" role="status">{state.message}</p>}
 
