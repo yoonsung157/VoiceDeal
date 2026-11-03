@@ -27,20 +27,22 @@ class ShopApiTest extends PostgresIntegrationTest {
             .andExpect(jsonPath("$.dealer").value("DEALER_CLASSIC")).andExpect(jsonPath("$.balance").value(10000))
             .andExpect(jsonPath("$.items[?(@.id=='BACK_RACCOON')].owned").value(true))
             .andExpect(jsonPath("$.items[?(@.id=='BACK_NEON')].owned").value(false))
-            .andExpect(jsonPath("$.items[?(@.id=='DEALER_PENGUIN')].price").value(10000));
+            .andExpect(jsonPath("$.items[?(@.id=='DEALER_PENGUIN')].price").value(50000))
+            .andExpect(jsonPath("$.items[?(@.id=='BACK_GOLD')].price").value(30000));
         user.client.get("/api/me").andExpect(jsonPath("$.cardBack").value("BACK_RACCOON")).andExpect(jsonPath("$.dealer").value("DEALER_CLASSIC"));
         user.client.post("/api/shop/BACK_RACCOON/buy", buy(UUID.randomUUID())).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_OWNED"));
     }
 
     @Test void buyingIsIdempotentChargesOnceAndThenEquips() throws Exception {
         var user = actor(); UUID key = UUID.randomUUID();
+        jdbc.sql("UPDATE users SET chip_balance=27000 WHERE id=:id").param("id",user.id).update();
         user.client.post("/api/shop/equip", equip("BACK_NEON")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_OWNED"));
         user.client.post("/api/shop/BACK_NEON/buy", buy(key)).andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(7000));
         user.client.post("/api/shop/BACK_NEON/buy", buy(key)).andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(7000));
         user.client.post("/api/shop/BACK_NEON/buy", buy(UUID.randomUUID())).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_OWNED"));
         assertThat(balance(user.id)).isEqualTo(7000);
         var ledger = jdbc.sql("SELECT type, amount, balance_after FROM chip_transactions WHERE user_id=:id ORDER BY id DESC LIMIT 1").param("id",user.id).query().singleRow();
-        assertThat(ledger).containsEntry("type","SHOP_PURCHASE").containsEntry("amount",-3000L).containsEntry("balance_after",7000L);
+        assertThat(ledger).containsEntry("type","SHOP_PURCHASE").containsEntry("amount",-20000L).containsEntry("balance_after",7000L);
 
         user.client.post("/api/shop/equip", equip("BACK_NEON")).andExpect(status().isOk()).andExpect(jsonPath("$.cardBack").value("BACK_NEON"));
         user.client.post("/api/shop/equip", equip("BACK_NEON")).andExpect(status().isOk());

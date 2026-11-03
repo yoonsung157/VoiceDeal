@@ -267,11 +267,12 @@ class UltimateHoldemIntegrationTest {
 				.param(dealt.roundId()).update();
 		assertThat(chips.topUp(userId, UUID.randomUUID()).balanceAfter()).isEqualTo(50 + ChipService.TOP_UP_AMOUNT);
 
+		setBalance(userId, 30_000);
 		RoundView next = holdem.deal(userId, deal(1, 100, 0));
 		jdbc.sql("UPDATE ultimate_holdem_rounds SET last_action_at = now() - interval '4 hours' WHERE round_id = ?")
 				.param(next.roundId()).update();
 		assertThat(shop.buy(userId, "BACK_NEON", UUID.randomUUID()).balanceAfter())
-				.isEqualTo(50 + ChipService.TOP_UP_AMOUNT - 200 - 3_000);
+				.isEqualTo(30_000 - 200 - neonPrice());
 	}
 
 	@Test
@@ -308,6 +309,10 @@ class UltimateHoldemIntegrationTest {
 
 	private long balance(long userId) {
 		return jdbc.sql("SELECT chip_balance FROM users WHERE id = ?").param(userId).query(Long.class).single();
+	}
+
+	private long neonPrice() {
+		return jdbc.sql("SELECT price FROM shop_items WHERE id = 'BACK_NEON'").query(Long.class).single();
 	}
 
 	private void setBalance(long userId, long balance) {
