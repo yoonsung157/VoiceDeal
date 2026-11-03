@@ -36,6 +36,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.voicedeal.card.Card;
+import com.voicedeal.chip.ChipService;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.DevHeaderAuthenticationFilter;
 import com.voicedeal.ultimateholdem.UltimateHoldemRules.Action;
@@ -43,6 +44,7 @@ import com.voicedeal.ultimateholdem.UltimateHoldemRules.Phase;
 import com.voicedeal.ultimateholdem.UltimateHoldemService.ActionRequest;
 import com.voicedeal.ultimateholdem.UltimateHoldemService.DealRequest;
 import com.voicedeal.ultimateholdem.UltimateHoldemService.RoundView;
+import com.voicedeal.shop.ShopService;
 import com.voicedeal.user.UserService;
 
 /**
@@ -115,6 +117,12 @@ class UltimateHoldemIntegrationTest {
 
 	@Autowired
 	ScriptedDecks decks;
+
+	@Autowired
+	ChipService chips;
+
+	@Autowired
+	ShopService shop;
 
 	@BeforeEach
 	void clearScript() {
@@ -246,6 +254,24 @@ class UltimateHoldemIntegrationTest {
 		assertThat(state.round().folded()).isTrue();
 		assertThat(state.round().totalPayout()).isEqualTo(800);
 		assertThat(balance(userId)).isEqualTo(10_000 - 300 + 800);
+	}
+
+	@Test
+	void idleRoundDoesNotBlockTopUpOrShop() {
+		long userId = newUser();
+		flushDeck();
+		RoundView dealt = holdem.deal(userId, deal(0, 100, 0));
+		setBalance(userId, 50);
+		// 방치된 판은 충전 앞에서 폴드로 정산되고, 진행 중인 게임이 없어졌으므로 충전된다.
+		jdbc.sql("UPDATE ultimate_holdem_rounds SET last_action_at = now() - interval '4 hours' WHERE round_id = ?")
+				.param(dealt.roundId()).update();
+		assertThat(chips.topUp(userId, UUID.randomUUID()).balanceAfter()).isEqualTo(50 + ChipService.TOP_UP_AMOUNT);
+
+		RoundView next = holdem.deal(userId, deal(1, 100, 0));
+		jdbc.sql("UPDATE ultimate_holdem_rounds SET last_action_at = now() - interval '4 hours' WHERE round_id = ?")
+				.param(next.roundId()).update();
+		assertThat(shop.buy(userId, "BACK_NEON", UUID.randomUUID()).balanceAfter())
+				.isEqualTo(50 + ChipService.TOP_UP_AMOUNT - 200 - 3_000);
 	}
 
 	@Test
