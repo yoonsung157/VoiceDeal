@@ -234,7 +234,7 @@ public class SevenPokerService {
 		return response;
 	}
 
-	/** 판 도중이면 그 판은 자기 차례에 다이로 처리하고 판이 끝나면 자리를 비운다. 다이했거나 판 밖이면 바로 일어난다. */
+	/** 판 도중이면 그 판은 자기 차례에 다이로 처리하고 판이 끝나면 자리를 비운다. 이미 다이했어도 판이 끝날 때 일어나고, 판 밖이면 바로 일어난다. */
 	@Transactional
 	public RoomView leave(long userId, long roomId, RoomRequest request) {
 		requireRequestId(request.requestId());
@@ -255,9 +255,11 @@ public class SevenPokerService {
 
 		long actionRequestId = requests.begin(userId, request.requestId(), ACTION_LEAVE, hash);
 		int seat = hand == null ? -1 : hand.seatOf(userId);
-		if (seat >= 0 && !hand.round.folded(seat)) {
+		// 다이했어도 이 판에 참여했으면 판이 끝날 때까지 자리를 지킨다. 바로 일어나면 다른 게임을 시작해 잔액이 바뀌고,
+		// 정산 때 잔액이 엔진 칩과 어긋나 판이 끝나지 않는다.
+		if (seat >= 0) {
 			poker.markLeaveAfterHand(mine.sessionPlayerId());
-			if (hand.round.phase() == SevenPokerRound.Phase.BETTING && hand.round.actor() == seat) {
+			if (!hand.round.folded(seat) && hand.round.phase() == SevenPokerRound.Phase.BETTING && hand.round.actor() == seat) {
 				afterChange(room, hand, SevenPokerRules.BET_SECONDS);
 			}
 		}

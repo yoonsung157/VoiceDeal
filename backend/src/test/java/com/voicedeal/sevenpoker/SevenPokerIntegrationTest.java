@@ -399,6 +399,42 @@ class SevenPokerIntegrationTest {
 	}
 
 	@Test
+	void foldedPlayerWhoLeavesKeepsSeatUntilHandSettles() {
+		long host = newUser();
+		long second = newUser();
+		long third = newUser();
+		long roomId = create(host);
+		join(second, roomId);
+		join(third, roomId);
+		poker.start(host, roomId, new RoomRequest(UUID.randomUUID()));
+		long roundId = poker.room(host, roomId).hand().roundId();
+		for (long user : List.of(host, second, third)) {
+			poker.choose(user, roundId, new ChoiceRequest(UUID.randomUUID(), 0, 3));
+		}
+
+		// 처음 차례인 사람이 다이하고 나가기를 눌러도, 판이 끝날 때까지는 자리에 남아 다른 게임을 시작할 수 없다.
+		long folder = userAt(poker.room(host, roomId), poker.room(host, roomId).hand().actorSeatNo());
+		act(folder, roomId, SevenPokerAction.DIE);
+		RoomView left = poker.leave(folder, roomId, new RoomRequest(UUID.randomUUID()));
+		assertThat(left.mySeatNo()).isNotNull();
+		assertThat(left.seats()).filteredOn(seat -> seat.userId() == folder).singleElement()
+				.extracting(SevenPokerService.SeatView::leaving).isEqualTo(true);
+		assertCode(() -> blackjack.start(folder, new BlackjackService.StartRequest(UUID.randomUUID(), 100L, 0)),
+				"SEATED_IN_SEVEN_POKER");
+
+		// 남은 두 사람이 끝까지 치면 판이 정산되고 다이한 사람은 그때 일어난다.
+		RoomView view = poker.room(host, roomId);
+		while (view.hand().phase() == SevenPokerRound.Phase.BETTING) {
+			long actor = userAt(view, view.hand().actorSeatNo());
+			view = actAny(actor, roomId, SevenPokerAction.CHECK, SevenPokerAction.CALL, SevenPokerAction.BBING);
+		}
+		assertThat(view.hand().phase()).isEqualTo(SevenPokerRound.Phase.SETTLED);
+		assertThat(view.seats()).extracting(SevenPokerService.SeatView::userId).doesNotContain(folder);
+		assertThat(balance(host) + balance(second) + balance(third) + fees(roundId)).isEqualTo(30_000);
+		blackjack.start(folder, new BlackjackService.StartRequest(UUID.randomUUID(), 100L, 0));
+	}
+
+	@Test
 	void playerBelowAnteStandsUpBeforeNextHandAndLastLeaverClosesRoom() {
 		long host = newUser();
 		long guest = newUser();
@@ -482,6 +518,23 @@ class SevenPokerIntegrationTest {
 			view = act(view.hand().actorSeatNo() == 1 ? host : guest, roomId, action);
 		}
 		return view;
+	}
+
+	private static long userAt(RoomView room, int seatNo) {
+		return seat(room, seatNo).userId();
+	}
+
+	/** 차례인 사람이 앞에서부터 할 수 있는 첫 행동을 한다. */
+	private RoomView actAny(long userId, long roomId, SevenPokerAction... actions) {
+		for (SevenPokerAction action : actions) {
+			try {
+				return act(userId, roomId, action);
+			}
+			catch (ApiException e) {
+				// 이 행동이 지금 안 되면 다음 행동을 해 본다
+			}
+		}
+		throw new AssertionError("no action allowed");
 	}
 
 	private static PlayerView player(HandView hand, int seatNo) {

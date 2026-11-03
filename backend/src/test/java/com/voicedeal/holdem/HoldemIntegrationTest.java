@@ -283,6 +283,34 @@ class HoldemIntegrationTest {
 	}
 
 	@Test
+	void foldedPlayerWhoLeavesKeepsSeatUntilHandSettles() {
+		long host = newUser();
+		long second = newUser();
+		long third = newUser();
+		long roomId = create(host);
+		join(second, roomId);
+		join(third, roomId);
+		holdem.start(host, roomId, new RoomRequest(UUID.randomUUID()));
+
+		// 처음 차례인 사람이 폴드하고 나가기를 눌러도, 판이 끝날 때까지는 자리에 남아 다른 게임을 시작할 수 없다.
+		RoomView before = holdem.room(host, roomId);
+		long folder = seat(before, before.hand().actorSeatNo()).userId();
+		act(folder, roomId, HoldemAction.FOLD);
+		RoomView left = holdem.leave(folder, roomId, new RoomRequest(UUID.randomUUID()));
+		assertThat(left.mySeatNo()).isNotNull();
+		assertCode(() -> ultimate.deal(folder, new UltimateHoldemService.DealRequest(UUID.randomUUID(), 100L, 0L, 0)),
+				"SEATED_IN_HOLDEM");
+
+		RoomView view = holdem.room(host, roomId);
+		while (view.hand().phase() == HoldemRound.Phase.BETTING) {
+			long actor = seat(view, view.hand().actorSeatNo()).userId();
+			view = actAny(actor, roomId, HoldemAction.CHECK, HoldemAction.CALL);
+		}
+		assertThat(view.seats()).extracting(HoldemService.SeatView::userId).doesNotContain(folder);
+		ultimate.deal(folder, new UltimateHoldemService.DealRequest(UUID.randomUUID(), 100L, 0L, 0));
+	}
+
+	@Test
 	void seatedPlayersCannotSitElsewhereOrStartOtherGames() {
 		long host = newUser();
 		long roomId = create(host);
@@ -368,6 +396,19 @@ class HoldemIntegrationTest {
 			view = act(view.hand().actorSeatNo() == 1 ? host : guest, roomId, action);
 		}
 		return view;
+	}
+
+	/** 차례인 사람이 앞에서부터 할 수 있는 첫 행동을 한다. */
+	private RoomView actAny(long userId, long roomId, HoldemAction... actions) {
+		for (HoldemAction action : actions) {
+			try {
+				return act(userId, roomId, action);
+			}
+			catch (ApiException e) {
+				// 이 행동이 지금 안 되면 다음 행동을 해 본다
+			}
+		}
+		throw new AssertionError("no action allowed");
 	}
 
 	private static PlayerView player(HandView hand, int seatNo) {
