@@ -1,0 +1,63 @@
+package com.voicedeal.shop;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import com.voicedeal.support.ApiClient;
+import com.voicedeal.support.PostgresIntegrationTest;
+
+class ShopApiTest extends PostgresIntegrationTest {
+    record Actor(long id, ApiClient client) {}
+    Actor actor() throws Exception {
+        String login = uniqueLoginId();
+        var client = newClient().primeCsrf();
+        client.post("/api/auth/signup", "{\"loginId\":\""+login+"\",\"password\":\"correct-horse\",\"nickname\":\"상점시험\"}").andExpect(status().isCreated());
+        long id = jdbc.sql("SELECT id FROM users WHERE login_id=:login").param("login",login).query(Long.class).single();
+        return new Actor(id,client);
+    }
+    String buy(UUID request) { return "{\"requestId\":\""+request+"\"}"; }
+    String equip(String item) { return "{\"itemId\":\""+item+"\"}"; }
+    long balance(long id) { return jdbc.sql("SELECT chip_balance FROM users WHERE id=:id").param("id",id).query(Long.class).single(); }
+
+    @Test void anonymousCannotUseShopAndDefaultsAreOwnedAndEquipped() throws Exception {
+        newClient().get("/api/shop").andExpect(status().isUnauthorized());
+        var user = actor();
+        user.client.get("/api/shop").andExpect(status().isOk()).andExpect(jsonPath("$.cardBack").value("BACK_RACCOON"))
+            .andExpect(jsonPath("$.dealer").value("DEALER_LAVENDER")).andExpect(jsonPath("$.balance").value(10000))
+            .andExpect(jsonPath("$.items[?(@.id=='BACK_RACCOON')].owned").value(true))
+            .andExpect(jsonPath("$.items[?(@.id=='BACK_NEON')].owned").value(false));
+        user.client.get("/api/me").andExpect(jsonPath("$.cardBack").value("BACK_RACCOON")).andExpect(jsonPath("$.dealer").value("DEALER_LAVENDER"));
+        user.client.post("/api/shop/BACK_RACCOON/buy", buy(UUID.randomUUID())).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_OWNED"));
+    }
+
+    @Test void buyingIsIdempotentChargesOnceAndThenEquips() throws Exception {
+        var user = actor(); UUID key = UUID.randomUUID();
+        user.client.post("/api/shop/equip", equip("BACK_NEON")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_OWNED"));
+        user.client.post("/api/shop/BACK_NEON/buy", buy(key)).andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(7000));
+        user.client.post("/api/shop/BACK_NEON/buy", buy(key)).andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(7000));
+        user.client.post("/api/shop/BACK_NEON/buy", buy(UUID.randomUUID())).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_OWNED"));
+        assertThat(balance(user.id)).isEqualTo(7000);
+        var ledger = jdbc.sql("SELECT type, amount, balance_after FROM chip_transactions WHERE user_id=:id ORDER BY id DESC LIMIT 1").param("id",user.id).query().singleRow();
+        assertThat(ledger).containsEntry("type","SHOP_PURCHASE").containsEntry("amount",-3000L).containsEntry("balance_after",7000L);
+
+        user.client.post("/api/shop/equip", equip("BACK_NEON")).andExpect(status().isOk()).andExpect(jsonPath("$.cardBack").value("BACK_NEON"));
+        user.client.post("/api/shop/equip", equip("BACK_NEON")).andExpect(status().isOk());
+        user.client.get("/api/me").andExpect(jsonPath("$.cardBack").value("BACK_NEON")).andExpect(jsonPath("$.dealer").value("DEALER_LAVENDER"));
+        user.client.post("/api/shop/equip", equip("BACK_RACCOON")).andExpect(status().isOk()).andExpect(jsonPath("$.cardBack").value("BACK_RACCOON"));
+        user.client.post("/api/shop/equip", equip("NOPE")).andExpect(status().isNotFound());
+        user.client.post("/api/shop/NOPE/buy", buy(UUID.randomUUID())).andExpect(status().isNotFound());
+    }
+
+    @Test void insufficientBalanceAndOpenPokerSeatAreRejected() throws Exception {
+        var poor = actor();
+        jdbc.sql("UPDATE users SET chip_balance=9000 WHERE id=:id").param("id",poor.id).update();
+        poor.client.post("/api/shop/BACK_GOLD/buy", buy(UUID.randomUUID())).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INSUFFICIENT_BALANCE"));
+        assertThat(balance(poor.id)).isEqualTo(9000);
+
+        var seated = actor();
+        seated.client.post("/api/seven-poker/rooms", "{\"requestId\":\""+UUID.randomUUID()+"\",\"name\":\"상점 시험방\"}").andExpect(status().isOk());
+        seated.client.post("/api/shop/DEALER_MINT/buy", buy(UUID.randomUUID())).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("GAME_IN_PROGRESS"));
+        assertThat(jdbc.sql("SELECT count(*) FROM user_items WHERE user_id=:id").param("id",seated.id).query(Long.class).single()).isZero();
+    }
+}
