@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 KST · `C:/Users/yoons/code/VoiceDeal` · 다음 할 일 3번 화면 컴포넌트 테스트 환경·공통 음성 칸 테스트 · `C:/Users/yoons/vd-worktrees/component-test` · `codex/component-test` · 프론트 `package.json`·`features/voice/`, 마이그레이션 없음
 
 ## 사용자 지시 작업 — 최우선
 
