@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 · `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal` PC · 로비 칩 랭킹을 PC 폭에서 옆에 고정한 네모 칸으로 · `C:/Users/yoons/vd-worktrees/ranking-side` · `codex/ranking-side` · `features/ranking/RankingSection.tsx`, `pages/HomePage.tsx`, `styles.css` 로비·랭킹 부분
 
 ## 사용자 지시 작업 — 최우선
 
