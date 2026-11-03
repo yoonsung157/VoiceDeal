@@ -5,6 +5,7 @@ import kingImage from '../assets/avatar-king.webp';
 import monkeyBeggarImage from '../assets/avatar-monkey-beggar.webp';
 import monkeyHoodieImage from '../assets/avatar-monkey-hoodie.webp';
 import monkeyKingImage from '../assets/avatar-monkey-king.webp';
+import monkeyDealerImage from '../assets/avatar-monkey-dealer.webp';
 
 const ART: Record<string, { src: string; alt: string }> = {
   AVATAR_BEGGAR: { src: beggarImage, alt: '누더기 너구리' },
@@ -13,6 +14,7 @@ const ART: Record<string, { src: string; alt: string }> = {
   AVATAR_MONKEY_BEGGAR: { src: monkeyBeggarImage, alt: '누더기 원숭이' },
   AVATAR_MONKEY_HOODIE: { src: monkeyHoodieImage, alt: '모자 원숭이' },
   AVATAR_MONKEY_KING: { src: monkeyKingImage, alt: '왕 원숭이' },
+  AVATAR_MONKEY_DEALER: { src: monkeyDealerImage, alt: '딜러 원숭이' },
 };
 
 export const avatarArt = (avatar?: string | null) => (avatar && ART[avatar]) || ART.AVATAR_BEGGAR;
