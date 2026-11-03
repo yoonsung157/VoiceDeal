@@ -1070,3 +1070,56 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
   .rh-raccoon, .rh-glow { transition: none; animation: none; }
   .rh-raccoon.entering { opacity: .4; }
 }
+
+/* 얼티밋 홀덤 — 위에서부터 딜러·보드·플레이어 카드, 아래 베팅 원 4개(앤티·블라인드·플레이·트립스). 넓은 화면은 오른쪽에 조작 칸. */
+.ultimate-holdem { max-width: none; }
+.game-ultimateholdem .game-en { color: var(--gold); }
+.uth-layout { display: grid; gap: 16px 24px; margin-top: 16px; }
+.uth-felt { margin-top: 0; display: grid; gap: 10px; justify-items: center; padding: 16px 12px 18px; }
+.uth-row { display: grid; justify-items: center; gap: 6px; padding: 6px 12px; border-radius: 16px; transition: box-shadow .3s; }
+.uth-row-title { margin: 0; font-size: .75rem; letter-spacing: .14em; font-weight: 900; color: var(--text-secondary); white-space: nowrap; }
+.uth-row-title b { color: var(--text); letter-spacing: 0; }
+.uth-player .uth-row-title { color: var(--cyan); }
+.uth-player.won { box-shadow: 0 0 22px rgb(245 197 66 / .45); }
+.uth-felt .hand-cards { gap: 8px; min-height: 0; }
+.uth-felt .card { width: 60px; height: 86px; font-size: 1.2rem; }
+.uth-zones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 520px; margin-top: 6px; }
+.uth-zone { position: relative; display: grid; place-items: center; aspect-ratio: 1; min-height: 72px; padding: 0; border-radius: 50%;
+  border: 1.5px dashed var(--line-strong); background: var(--panel); }
+.uth-zone:disabled { opacity: 1; cursor: default; }
+.uth-zone-name { position: absolute; top: 14%; font-size: .68rem; font-weight: 900; letter-spacing: .06em; color: var(--text-secondary); }
+.uth-zone .zone-stake { bottom: 12%; font-size: .72rem; }
+.uth-zone .chip-stack .chip.mini { width: 26px; height: 26px; }
+.uth-zone .chip-stack .chip + .chip { margin-bottom: -21px; }
+.uth-zone.selected { border: 2px solid var(--gold); box-shadow: 0 0 18px rgb(245 197 66 / .45); }
+.uth-ante .uth-zone-name { color: var(--cyan); } .uth-trips .uth-zone-name { color: var(--purple-light); } .uth-play .uth-zone-name { color: var(--gold); }
+.uth-zone.win { border: 2px solid var(--green-light); box-shadow: 0 0 16px rgb(52 211 153 / .45); }
+.uth-zone.lose { opacity: .55; }
+.uth-zone-result { position: absolute; bottom: -18px; font-size: .68rem; font-weight: 800; color: var(--text-soft); white-space: nowrap; }
+.uth-zone.win .uth-zone-result { color: var(--green-light); }
+.uth-controls { min-width: 0; }
+.uth-controls > :first-child { margin-top: 0; }
+.uth-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.uth-actions button { min-height: 48px; }
+.uth-actions small { font-weight: 700; opacity: .8; }
+.uth-chip-rack { margin-bottom: 4px; }
+@media (min-width: 1000px) {
+  .uth-layout { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+}
+@media (max-width: 720px) {
+  .ultimate-holdem { padding: 14px; }
+  .ultimate-holdem .table-hud .eyebrow { display: none; }
+  .uth-felt { gap: 4px; padding: 10px 6px 22px; }
+  .uth-row { padding: 2px 6px; gap: 4px; }
+  .uth-felt .hand-cards { gap: 5px; }
+  .uth-felt .card { width: 48px; height: 68px; font-size: 1rem; }
+  .uth-zones { gap: 6px; }
+  .uth-zone { min-height: 0; }
+  .uth-zone-name { font-size: .58rem; }
+  .uth-chips-label { margin: 0 0 6px; font-size: .75rem; }
+  .uth-chips-label .muted { display: block; }
+  .uth-chip-rack { flex-wrap: nowrap; gap: 5px; }
+  .uth-chip-rack .chip { width: 34px; height: 34px; font-size: .65rem; }
+  .uth-chip-rack .ghost { padding: 5px 6px; font-size: .7rem; white-space: nowrap; }
+  .uth-actions button { flex: 1; padding: 10px 6px; }
+}
