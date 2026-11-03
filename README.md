@@ -108,7 +108,7 @@ cd backend
 | 메서드·경로 | 설명 |
 | --- | --- |
 | `GET /api/chips/balance` | 잔액 |
-| `POST /api/chips/top-up` `{requestId}` | 잔액 100칩 미만·미정산 게임 없음일 때 10,000칩 충전. 회원마다 하루(한국 시간 0시 기준) 4번까지, 응답 `remainingToday`, 다 쓰면 409 `TOP_UP_DAILY_LIMIT` |
+| `POST /api/chips/top-up` `{requestId}` | 잔액 100칩 미만·미정산 게임 없음일 때 10,000칩 충전. 회원마다 하루(한국 시간 0시 기준) 4번 + 관리자가 그날 더 준 횟수까지, 응답 `remainingToday`, 다 쓰면 409 `TOP_UP_DAILY_LIMIT` |
 | `GET /api/baccarat/table` · `GET /api/dragon-tiger/table` | 공유 테이블 상태: 단계(`IDLE`·`BETTING`·`CLOSING`·`SHOWING`), 판 번호, 단계 끝 시각·결과 시각·서버 시각, 슈 번호·새 슈·남은 카드, 접속자 수, 자리별 합계·인원, 내 베팅(정산 뒤 결과·지급), 결과(정산된 판), 잔액, 이 슈의 결과 기록 |
 | `POST /api/baccarat/table/bets` · `/api/dragon-tiger/table/bets` `{requestId, roundId, bets:[{spot, stake}]}` | 이번 판에 걸기(바로 차감, 한 판에 한 번). 바카라는 한 자리, 드래곤 타이거는 `DRAGON`·`TIGER`·`TIE`·`SUITED_TIE` 여러 자리. 오류 `BETTING_CLOSED`·`STALE_ROUND`·`ALREADY_BET`·`INVALID_BET`·`INSUFFICIENT_BALANCE` |
 | `POST /api/baccarat/table/cancel` · `/api/dragon-tiger/table/cancel` `{requestId, roundId}` | 마감 전 이번 판 내 베팅을 모두 물림(`NO_BET`). 알림은 `/api/live-tables/ws?game=BACCARAT`(또는 `DRAGON_TIGER`)의 `table-changed` |
@@ -171,6 +171,8 @@ cd backend
 회원 잔액 수정은 회원 상세에서 **변경 후 잔액**(0~1,000,000,000,000 정수), **사유**(5~300자), 확인 체크를 입력합니다. 100칩 단위 제한은 적용하지 않습니다. 수정 전 잔액이 달라지면 재조회해야 하며, 정지·탈퇴 계정·미정산 게임·포커 착석 중에는 수정할 수 없습니다.
 
 회원 정지·탈퇴 처리는 회원 상세 **회원 상태**에서 사유(5~300자)를 쓰고 버튼을 두 번 눌러 확정합니다(`POST /api/admin/users/{id}/status` `{requestId, status: SUSPENDED|ACTIVE|WITHDRAWN, reason}`). 정지하면 그 회원의 로그인 세션이 모두 끝나고, 로그인하면 비밀번호가 맞을 때 정지 안내(423 `ACCOUNT_SUSPENDED`)를 받습니다. 정지는 풀 수 있고 탈퇴는 되돌리지 않습니다. 관리자 계정과 자기 계정은 대상이 아니며, 진행 중인 판이나 포커 자리가 있으면 바꾸지 않습니다(방치된 판은 먼저 끝냄). 내역은 `admin_status_audits`(`V22__member_suspension.sql`), 회원 상세에 마지막 변경의 사유·관리자가 나옵니다.
+
+무료 충전 횟수는 회원 상세 **무료 충전 횟수**에서 오늘 쓴 횟수/한도를 보고, 그 회원에게 오늘(한국 시간)만 1~20번을 사유와 함께 더 줄 수 있습니다(`POST /api/admin/users/{id}/top-up-bonus` `{requestId, extra, reason}`, 응답 `usedToday`·`limitToday`). 여러 번 주면 더해지고 0시에 기본 4번으로 돌아갑니다. 내역은 `admin_top_up_grants`(`V29__top_up_bonus.sql`).
 
 로비(`#/`)의 게임은 분류(카드·머신·테이블·멀티플레이)별로 이름만 담은 작은 칸을 여러 줄로 놓습니다(PC는 한 줄에 여러 칸, 휴대폰은 세 칸이고 영문 이름은 감춤). 규칙 설명은 각 게임의 도움말에 있습니다. 로그인하면 맨 위에 **최근 플레이한 게임**이 최대 4개 나옵니다(`GET /api/me/recent-games`, `[{game, lastPlayedAt}]`, 게임마다 마지막으로 건 시각 — 포커처럼 베팅 줄이 없는 게임은 자리에 앉은 시각 — 의 최근 순). 아직 플레이한 게임이 없으면 줄을 감춥니다.
 
