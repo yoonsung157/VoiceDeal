@@ -44,7 +44,12 @@ public class RequestLookupController {
 		long userId = currentUser.requireUserId(http);
 		users.awaitPendingWrites(userId);
 		return requests.find(userId, requestId)
-				.map(stored -> new LookupResponse(requestId, stored.actionType(), mapper.readTree(stored.responseBody())))
+				.map(stored -> {
+					if (stored.expired()) {
+						throw IdempotentRequests.expired();
+					}
+					return new LookupResponse(requestId, stored.actionType(), mapper.readTree(stored.responseBody()));
+				})
 				.orElseThrow(() -> ApiException.notFound("REQUEST_NOT_FOUND", "처리된 요청이 없습니다."));
 	}
 }
