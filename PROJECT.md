@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 로비 칩 랭킹 상위 3명(마이그레이션 없음) · `C:/Users/yoons/vd-worktrees/ranking` · `codex/ranking` · `user/`(랭킹 API), `SecurityConfig.java`, `pages/HomePage.tsx`, `styles.css` 로비 부분
 
 ## 사용자 지시 작업 — 최우선
 
