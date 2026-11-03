@@ -1,0 +1,153 @@
+package com.voicedeal.chat;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.voicedeal.admin.AdminAccess;
+import com.voicedeal.common.ApiException;
+
+/**
+ * 게임 화면 채팅. 채널은 게임 주소 이름이고 방이 있는 게임은 방 번호를 붙인다(seven-poker/12).
+ * 한 사람은 1초에 한 번까지 보내고, 한 메시지는 200자까지다. 관리자는 메시지를 지울 수 있다(기록은 남김).
+ */
+@Service
+@Profile("!skeleton")
+public class ChatService {
+
+	static final int MAX_LENGTH = 200;
+	static final int RECENT = 50;
+	static final Set<String> GAMES = Set.of("baccarat", "blackjack", "seven-poker", "slot", "roulette", "sic-bo",
+			"video-poker", "dragon-tiger", "raccoon-hunt", "ultimate-holdem", "holdem", "hilo", "crash");
+	static final Set<String> ROOM_GAMES = Set.of("seven-poker", "holdem", "hilo");
+	private static final Pattern CHANNEL = Pattern.compile("^([a-z]+(?:-[a-z]+)*)(?:/([1-9][0-9]{0,14}))?$");
+	// 줄바꿈·탭 등 제어 문자는 공백으로, 연속 공백은 하나로 줄인다.
+	private static final Pattern CONTROL = Pattern.compile("[\\p{Cc}\\p{Cf}\\u2028\\u2029]+");
+
+	public record Message(long id, String nickname, String body, OffsetDateTime createdAt, boolean mine, boolean admin) {
+	}
+
+	public record Page(String channel, List<Message> messages, boolean canModerate) {
+	}
+
+	public record SendRequest(String channel, String body) {
+	}
+
+	private final JdbcClient jdbc;
+	private final AdminAccess admins;
+	private final ChatNotifier notifier;
+
+	public ChatService(JdbcClient jdbc, AdminAccess admins, ChatNotifier notifier) {
+		this.jdbc = jdbc;
+		this.admins = admins;
+		this.notifier = notifier;
+	}
+
+	/** 채널 이름이 맞는지. 맞지 않으면 null. */
+	static String channel(String raw) {
+		if (raw == null) {
+			return null;
+		}
+		var m = CHANNEL.matcher(raw);
+		if (!m.matches() || !GAMES.contains(m.group(1)) || (m.group(2) != null && !ROOM_GAMES.contains(m.group(1)))) {
+			return null;
+		}
+		return raw;
+	}
+
+	private static String requireChannel(String raw) {
+		String channel = channel(raw);
+		if (channel == null) {
+			throw ApiException.badRequest("INVALID_CHANNEL", "채팅방을 찾을 수 없습니다.");
+		}
+		return channel;
+	}
+
+	/** 메시지 본문을 다듬는다(제어 문자 제거, 앞뒤·연속 공백 정리). */
+	static String clean(String body) {
+		if (body == null) {
+			return "";
+		}
+		return CONTROL.matcher(body).replaceAll(" ").replaceAll(" {2,}", " ").strip();
+	}
+
+	/** 채널의 메시지(오래된 것부터). after가 있으면 그보다 새 것만, 없으면 최근 50개. */
+	@Transactional(readOnly = true)
+	public Page read(long userId, String rawChannel, Long after) {
+		String channel = requireChannel(rawChannel);
+		List<Message> messages = jdbc.sql("""
+				SELECT * FROM (
+				  SELECT m.id, u.nickname, m.body, m.created_at, m.user_id = :userId AS mine, u.role = 'ADMIN' AS admin
+				  FROM chat_messages m JOIN users u ON u.id = m.user_id
+				  WHERE m.channel = :channel AND m.deleted_at IS NULL AND m.id > :after
+				  ORDER BY m.id DESC LIMIT :limit) recent
+				ORDER BY id
+				""")
+				.param("userId", userId)
+				.param("channel", channel)
+				.param("after", after == null ? 0L : after)
+				.param("limit", RECENT)
+				.query((rs, n) -> new Message(rs.getLong("id"), rs.getString("nickname"), rs.getString("body"),
+						rs.getObject("created_at", OffsetDateTime.class), rs.getBoolean("mine"), rs.getBoolean("admin")))
+				.list();
+		return new Page(channel, messages, admins.isAdmin(userId));
+	}
+
+	@Transactional
+	public Message send(long userId, SendRequest request) {
+		String channel = requireChannel(request == null ? null : request.channel());
+		String body = clean(request.body());
+		if (body.isEmpty()) {
+			throw ApiException.badRequest("EMPTY_MESSAGE", "보낼 말을 적어 주세요.");
+		}
+		if (body.codePointCount(0, body.length()) > MAX_LENGTH) {
+			throw ApiException.badRequest("MESSAGE_TOO_LONG", "채팅은 200자까지 보낼 수 있어요.");
+		}
+		// 같은 사람의 요청을 한 줄씩 처리해 1초 제한을 확실히 지킨다.
+		jdbc.sql("SELECT id FROM users WHERE id = :id AND status = 'ACTIVE' FOR UPDATE").param("id", userId)
+				.query(Long.class).optional()
+				.orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "CHAT_NOT_ALLOWED", "채팅을 보낼 수 없는 계정이에요."));
+		boolean tooFast = jdbc.sql("""
+				SELECT EXISTS (SELECT 1 FROM chat_messages WHERE user_id = :id AND created_at > now() - interval '1 second')
+				""").param("id", userId).query(Boolean.class).single();
+		if (tooFast) {
+			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "CHAT_TOO_FAST", "조금 천천히 보내 주세요.");
+		}
+		Message message = jdbc.sql("""
+				WITH m AS (INSERT INTO chat_messages (channel, user_id, body) VALUES (:channel, :userId, :body)
+				           RETURNING id, user_id, body, created_at)
+				SELECT m.id, u.nickname, m.body, m.created_at, u.role = 'ADMIN' AS admin FROM m JOIN users u ON u.id = m.user_id
+				""")
+				.param("channel", channel)
+				.param("userId", userId)
+				.param("body", body)
+				.query((rs, n) -> new Message(rs.getLong("id"), rs.getString("nickname"), rs.getString("body"),
+						rs.getObject("created_at", OffsetDateTime.class), true, rs.getBoolean("admin")))
+				.single();
+		notifier.changed(channel);
+		return message;
+	}
+
+	/** 관리자만 지운다. 지운 메시지는 화면에서 빠지고 기록은 남는다. */
+	@Transactional
+	public void delete(long adminId, long messageId) {
+		admins.require(adminId);
+		String channel = jdbc.sql("""
+				UPDATE chat_messages SET deleted_at = now(), deleted_by = :adminId
+				WHERE id = :id AND deleted_at IS NULL RETURNING channel
+				""")
+				.param("adminId", adminId)
+				.param("id", messageId)
+				.query(String.class)
+				.optional()
+				.orElseThrow(() -> ApiException.notFound("MESSAGE_NOT_FOUND", "메시지를 찾을 수 없습니다."));
+		notifier.changed(channel);
+	}
+}

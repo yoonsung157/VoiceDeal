@@ -1,0 +1,82 @@
+package com.voicedeal.chat;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+
+import com.voicedeal.support.ApiClient;
+import com.voicedeal.support.PostgresIntegrationTest;
+
+/** 게임 채팅의 채널 검사·보내기·1초 제한·200자 제한·관리자 삭제를 실제 DB에서 확인한다. */
+class ChatApiTest extends PostgresIntegrationTest {
+
+	record Player(long id, ApiClient client) {
+	}
+
+	@Test
+	void playersChatPerGameChannelAndAdminsCanDeleteMessages() throws Exception {
+		Player a = player("채팅너구리");
+		Player b = player("채팅원숭이");
+		a.client().post("/api/chat", "{\"channel\":\"baccarat\",\"body\":\"  안녕\\n하세요  \"}").andExpect(status().isOk())
+				.andExpect(jsonPath("$.body").value("안녕 하세요")).andExpect(jsonPath("$.mine").value(true));
+		// 1초 안에 또 보내면 막는다.
+		a.client().post("/api/chat", "{\"channel\":\"baccarat\",\"body\":\"또\"}").andExpect(status().isTooManyRequests())
+				.andExpect(jsonPath("$.code").value("CHAT_TOO_FAST"));
+		b.client().post("/api/chat", "{\"channel\":\"seven-poker/12\",\"body\":\"방 채팅\"}").andExpect(status().isOk());
+		b.client().post("/api/chat", "{\"channel\":\"baccarat/3\",\"body\":\"x\"}").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_CHANNEL"));
+		jdbc.sql("UPDATE chat_messages SET created_at = created_at - interval '2 seconds'").update();
+		b.client().post("/api/chat", "{\"channel\":\"unknown\",\"body\":\"x\"}").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_CHANNEL"));
+		b.client().post("/api/chat", "{\"channel\":\"baccarat\",\"body\":\"   \"}").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("EMPTY_MESSAGE"));
+		b.client().post("/api/chat", "{\"channel\":\"baccarat\",\"body\":\"" + "가".repeat(201) + "\"}")
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("MESSAGE_TOO_LONG"));
+		b.client().post("/api/chat", "{\"channel\":\"baccarat\",\"body\":\"반가워요\"}").andExpect(status().isOk());
+
+		b.client().get("/api/chat?channel=baccarat").andExpect(status().isOk())
+				.andExpect(jsonPath("$.messages.length()").value(2))
+				.andExpect(jsonPath("$.messages[0].nickname").value("채팅너구리")).andExpect(jsonPath("$.messages[0].mine").value(false))
+				.andExpect(jsonPath("$.messages[1].body").value("반가워요")).andExpect(jsonPath("$.messages[1].mine").value(true))
+				.andExpect(jsonPath("$.canModerate").value(false));
+		b.client().get("/api/chat?channel=seven-poker/12").andExpect(jsonPath("$.messages.length()").value(1));
+
+		long first = jdbc.sql("SELECT min(id) FROM chat_messages WHERE channel = 'baccarat'").query(Long.class).single();
+		b.client().delete("/api/chat/" + first, null).andExpect(status().isForbidden());
+		jdbc.sql("UPDATE users SET role = 'ADMIN' WHERE id = :id").param("id", a.id()).update();
+		a.client().get("/api/chat?channel=baccarat").andExpect(jsonPath("$.canModerate").value(true));
+		a.client().delete("/api/chat/" + first, null).andExpect(status().isNoContent());
+		b.client().get("/api/chat?channel=baccarat").andExpect(jsonPath("$.messages.length()").value(1));
+		assertThat(jdbc.sql("SELECT deleted_by FROM chat_messages WHERE id = :id").param("id", first).query(Long.class).single())
+				.isEqualTo(a.id());
+	}
+
+	@Test
+	void socketAddressIsNotTakenByTheDeleteAddress() throws Exception {
+		Player a = player("소켓너구리");
+		// 업그레이드 없는 요청에 WebSocket 처리기는 400을 준다. 삭제 주소가 가로채면 405가 된다.
+		a.client().get("/api/chat/ws?channel=crash").andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void channelNamesFollowTheGameRoutes() {
+		assertThat(ChatService.channel("crash")).isEqualTo("crash");
+		assertThat(ChatService.channel("hilo/5")).isEqualTo("hilo/5");
+		assertThat(ChatService.channel("hilo/0")).isNull();
+		assertThat(ChatService.channel("crash/1")).isNull();
+		assertThat(ChatService.channel("Crash")).isNull();
+		assertThat(ChatService.channel(null)).isNull();
+		assertThat(ChatService.clean(" a\t\tb \u0000 c ")).isEqualTo("a b c");
+	}
+
+	private Player player(String nickname) throws Exception {
+		String login = uniqueLoginId();
+		ApiClient client = newClient().primeCsrf();
+		client.post("/api/auth/signup", "{\"loginId\":\"" + login + "\",\"password\":\"correct-horse\",\"nickname\":\"" + nickname + "\"}")
+				.andExpect(status().isCreated());
+		long id = jdbc.sql("SELECT id FROM users WHERE login_id = :login").param("login", login).query(Long.class).single();
+		return new Player(id, client);
+	}
+}

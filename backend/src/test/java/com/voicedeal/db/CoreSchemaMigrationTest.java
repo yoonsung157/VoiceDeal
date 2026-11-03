@@ -44,10 +44,7 @@ class CoreSchemaMigrationTest {
 
 	@BeforeAll
 	void migrate() {
-		// 다른 세션이 예약한 번호가 아직 안 들어와 번호가 빌 수 있어(V34 예약 중 V35 먼저) 개수 대신 마지막 버전을 본다.
-		var result = flyway().migrate();
-		assertThat(result.targetSchemaVersion).isEqualTo(String.valueOf(LATEST_VERSION));
-		assertThat(result.migrations).filteredOn(m -> m.version == null || m.version.isEmpty()).hasSize(REPEATABLE);
+		assertThat(flyway().migrate().migrationsExecuted).isEqualTo(LATEST_VERSION + REPEATABLE);
 	}
 
 	@AfterAll
