@@ -29,7 +29,6 @@
 ### 목록
 
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 로비 게임 칸 작게(설명 지움)·최근 플레이한 게임(마이그레이션 없음) · `C:/Users/yoons/vd-worktrees/lobby-compact` · `codex/lobby-compact` · `pages/HomePage.tsx`, `styles.css` 로비 부분, 새 `GET /api/me/recent-games`(새 `game/RecentGames*`)
-- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 결과 공개 전에 상단 잔액이 먼저 오르는 문제 고치기(프론트만) · `C:/Users/yoons/vd-worktrees/hold-fix` · `codex/hold-fix` · `features/auth/WalletBadge.tsx`, `shared/api/client.ts`(holdChips)
 
 ## 사용자 지시 작업 — 최우선
 
