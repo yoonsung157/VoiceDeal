@@ -28,7 +28,6 @@
 
 ### 목록
 
-- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 모든 혼자 하는 게임 최대 베팅 없애기·바카라처럼 큰 칩(**V28 예약**) · `C:/Users/yoons/vd-worktrees/no-max` · `codex/no-max` · 블랙잭·드래곤 타이거·룰렛·다이사이·슬롯·비디오 포커·너구리 찾기·얼티밋 홀덤의 규칙(백엔드)·한도·칩(프론트)·음성 해석·도움말, `V28__no_max_bets.sql`
 - 2026-11-03 · `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal` PC · 관리자가 회원에게 오늘 무료 충전 횟수 더 주기(**V29 예약**) · `C:/Users/yoons/vd-worktrees/topup-bonus` · `codex/topup-bonus` · `chip/ChipService`·관리자 API·`AdminPage` 회원 화면, `V29__top_up_bonus.sql` · 상태: 구현·테스트 끝, 브랜치 푸시함. **V28이 main에 들어온 뒤** 합칠 차례(합칠 때 `CoreSchemaMigrationTest` 최신 번호를 29로)
 
 ## 사용자 지시 작업 — 최우선
