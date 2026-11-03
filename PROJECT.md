@@ -29,6 +29,7 @@
 ### 목록
 
 - 2026-11-03 · `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal` PC · 아홉 번째 게임 너구리 찾기(**V18 예약**) · `C:/Users/yoons/vd-worktrees/raccoon-hunt` · `codex/raccoon-hunt` · 새 `backend/.../raccoonhunt/`, `V18__add_raccoon_hunt.sql`, 새 `frontend/src/features/raccoonHunt/`, `routes.ts`·`App.tsx`·`HomePage.tsx`·`AdminPage.tsx`·`AdminService.java`, `styles.css` 너구리 찾기 절
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 멀티 텍사스 홀덤(**V19 예약**, 얼티밋 홀덤은 다른 세션이 **V20 예약**) · `C:/Users/yoons/vd-worktrees/holdem` · `codex/holdem` · `backend/.../holdem/`, `V19__add_holdem.sql`, `frontend/src/features/holdem/`, 라우트·로비 카드·관리자 게임 필터, `styles.css` 끝 홀덤 부분
 
 ## 사용자 지시 작업 — 최우선
 
@@ -42,6 +43,8 @@
 ### 대기·진행 중
 
 - 2026-11-03 너구리 찾기 게임 — 진행 중(`codex/raccoon-hunt`). 동굴 3개가 땅굴로 이어져 있고, 너구리가 동굴에 들어간 뒤 무작위 한 동굴에서 나오며 어디서 나올지 맞힌다. 사용자 결정: 맞히면 원금 포함 2.9배(환수율 96.7%), 한 판에 한 동굴만, 땅굴 속 이동을 보여 주는 연출(약 3초).
+- 2026-11-03 멀티 텍사스 홀덤 추가("홀덤도 만들자", "멀티 텍사스 홀덤이랑 얼티밋홀덤 둘다 만들자") — 진행 중(이 세션, V19). 사용자 결정: 노리밋, 한 방 2~6명, 블라인드 50/100, 사람끼리(세븐 포커와 같은 방·실시간 구조).
+- 2026-11-03 얼티밋 텍사스 홀덤(딜러 상대 싱글) 추가 — 진행 중(별도 세션, V20). 사용자 결정: 표준 규칙 + 트립스 사이드(앤티=블라인드, 프리플롭 4·3배·플롭 2배·리버 1배 플레이, 딜러 원페어 이상 자격), 멀티 홀덤과 동시 진행 후 끝나는 대로 합침.
 
 ## 다음에 할 일 — 항상 3개 유지
 
