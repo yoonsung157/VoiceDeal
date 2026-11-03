@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 문의 답변 없이 닫기(무시)·관리자 게임 기록에 회원 현재 잔액(**V21 예약**) · `C:/Users/yoons/vd-worktrees/inquiry-ignore` · `codex/inquiry-ignore` · `inquiry/`, `V21__inquiry_ignore.sql`, `admin/AdminService.java`(history·대시보드 문의 수), `features/inquiry/`, `pages/AdminPage.tsx`, `styles.css` 문의 부분
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 문의 답변 없이 닫기(무시)·관리자 게임 기록에 회원 현재 잔액·베팅 위치·관리자 회원 정지/탈퇴 처리(**V21·V22 예약**) · `C:/Users/yoons/vd-worktrees/inquiry-ignore` · `codex/inquiry-ignore` · `inquiry/`, `V21__inquiry_ignore.sql`, `admin/AdminService.java`(history·대시보드 문의 수), `features/inquiry/`, `pages/AdminPage.tsx`, `styles.css` 문의 부분
 
 ## 사용자 지시 작업 — 최우선
 
