@@ -3,10 +3,8 @@ import { PushToTalk } from '../voice/PushToTalk';
 import { BrowserSpeechInput, RecorderMockInput, recognitionConstructor } from '../voice/inputs';
 import { VoiceSession } from '../voice/session';
 import type { VoiceState } from '../voice/session';
-import { formatChips } from '../../shared/cards';
-import { SIDE_LABELS } from './betting';
 import type { useBaccarat } from './useBaccarat';
-import { isStale, parseBetCommand } from './voiceCommand';
+import { parseBetCommand } from './voiceCommand';
 import type { VoiceTicket } from './voiceCommand';
 
 type Game = ReturnType<typeof useBaccarat>;
@@ -15,12 +13,11 @@ type Feedback = { transcript: string; source: 'mock' | 'browser' | 'text'; messa
 /** 개발 서버에서만 가짜 응답·직접 입력으로 마이크 없이 흐름을 시험할 수 있다. 운영은 항상 실제 브라우저 인식이다. */
 const DEV = import.meta.env.DEV;
 
-/** 바카라 테이블의 음성 베팅. 대상·금액은 바로 선택에 반영하고 시작은 확인 버튼을 거친다. */
+/** 공유 바카라 테이블의 음성 베팅. 베팅 시간에 자리·금액을 말하면 바로 걸고, “취소”는 건 베팅을 물린다. */
 export function BaccaratVoice({ game }: { game: Game }) {
   const [mode, setMode] = useState<'mock' | 'browser'>('browser');
   const [state, setState] = useState<VoiceState>({ phase: 'idle' });
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [offer, setOffer] = useState<VoiceTicket | null>(null);
   const [typed, setTyped] = useState('');
   // 누른 순간의 판 번호·선택 버전. 세션 콜백은 처음 렌더의 것이므로 처리 함수도 ref로 최신 것을 쓴다.
   const ticket = useRef<VoiceTicket | null>(null);
@@ -31,7 +28,6 @@ export function BaccaratVoice({ game }: { game: Game }) {
     if (!sent) return;
     const outcome = game.applyVoice(parseBetCommand(transcript), sent);
     setFeedback({ transcript, source, message: outcome.message, applied: outcome.applied });
-    setOffer(outcome.start ?? null);
   };
   const [session] = useState(() => new VoiceSession((next) => {
     setState(next);
@@ -41,13 +37,12 @@ export function BaccaratVoice({ game }: { game: Game }) {
 
   const supported = Boolean(recognitionConstructor());
   const busy = ['permission', 'recording', 'processing'].includes(state.phase);
-  const blocked = !game.editable || state.phase === 'processing' || (mode === 'browser' && !supported);
+  const listening = Boolean(game.view) && !game.busy;
+  const blocked = !listening || state.phase === 'processing' || (mode === 'browser' && !supported);
   const begin = () => {
     ticket.current = game.voiceTicket();
-    setOffer(null);
     void session.begin(() => mode === 'mock' ? new RecorderMockInput() : new BrowserSpeechInput());
   };
-  const offerValid = offer !== null && game.editable && !isStale(offer, game.voiceTicket());
 
   return <div className="table-voice" aria-labelledby="table-voice-title">
     <div className="voice-heading">
@@ -60,35 +55,26 @@ export function BaccaratVoice({ game }: { game: Game }) {
     </div>
     {mode === 'browser' && !supported && <p className="voice-help" role="status">이 브라우저는 음성 인식을 지원하지 않아요. PC·안드로이드 Chrome에서 써 주세요. 버튼으로는 계속할 수 있어요.</p>}
     <PushToTalk session={session} busy={busy} recording={state.phase === 'recording'} disabled={blocked} onBegin={begin} label="누르고 베팅 말하기" />
-    <p className="voice-help">예: “뱅커에 오백 칩”, “플레이어 천 칩 걸고 시작”, “베팅 취소” · 시작은 확인 후 진행돼요 · 음성은 브라우저의 인식 서비스(Chrome은 Google)로 보내져 글자로 바뀌어요</p>
+    <p className="voice-help">예: “뱅커에 오백 칩”, “플레이어 천”, “취소” · 베팅 시간에 말하면 바로 걸려요 · 음성은 브라우저의 인식 서비스(Chrome은 Google)로 보내져 글자로 바뀌어요</p>
     {busy && <p className="voice-help" role="status">{state.phase === 'recording' ? '듣고 있어요 · 놓으면 종료' : state.phase === 'processing' ? '음성 처리 중' : '마이크 시작을 기다리는 중'}</p>}
     {(state.phase === 'error' || state.phase === 'canceled') && <p className="voice-help" role="status">{state.message}</p>}
 
     {feedback && <div className={`voice-candidate${feedback.applied ? '' : ' rejected'}`} role="status" aria-live="polite">
       <span className="badge">{feedback.source === 'mock' ? '가짜 응답' : feedback.source === 'text' ? '직접 입력' : '실제 인식'}</span>
       <p className="transcript">“{feedback.transcript}”</p>
-      <p>{offer && !offerValid ? '판이나 베팅 선택이 바뀌어 음성 시작 제안을 취소했어요.' : feedback.message}</p>
-      {offerValid && game.bet.target && <div className="voice-actions">
-        <button type="button" className="primary" onClick={() => {
-          setOffer(null);
-          setFeedback((f) => f && { ...f, message: '확인을 받아 게임 시작을 요청했어요.' });
-          game.confirmVoiceStart(offer);
-        }}>
-          {SIDE_LABELS[game.bet.target]} {formatChips(game.bet.stake)}칩으로 시작</button>
-        <button type="button" className="cancel" onClick={() => setOffer(null)}>시작 안 함</button>
-      </div>}
+      <p>{feedback.message}</p>
     </div>}
 
     {DEV && <form className="voice-typed" onSubmit={(event) => {
       event.preventDefault();
-      if (!typed.trim() || !game.editable) return;
+      if (!typed.trim() || !listening) return;
       ticket.current = game.voiceTicket();
       handle.current(typed.trim(), 'text');
       setTyped('');
     }}>
       <input value={typed} maxLength={50} placeholder="개발용: 인식 문장 직접 입력" aria-label="개발용 인식 문장 직접 입력"
-        disabled={!game.editable} onChange={(event) => setTyped(event.target.value)} />
-      <button type="submit" className="cancel" disabled={!game.editable || !typed.trim()}>해석</button>
+        disabled={!listening} onChange={(event) => setTyped(event.target.value)} />
+      <button type="submit" className="cancel" disabled={!listening || !typed.trim()}>해석</button>
     </form>}
   </div>;
 }

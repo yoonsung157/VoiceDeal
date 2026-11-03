@@ -1,10 +1,10 @@
 import type { Card } from '../../shared/api/client';
-import type { RoundResult } from './api';
+import type { BaccaratRound } from './api';
 
 export interface RevealStep { side: 'player' | 'banker'; index: number }
 
 /** 실제 배분 순서대로 공개한다: 플레이어 → 뱅커 → 플레이어 → 뱅커 → (플레이어 셋째) → (뱅커 셋째). */
-export function revealOrder(result: RoundResult): RevealStep[] {
+export function revealOrder(result: Pick<BaccaratRound, 'playerCards' | 'bankerCards'>): RevealStep[] {
   const steps: RevealStep[] = [
     { side: 'player', index: 0 }, { side: 'banker', index: 0 }, { side: 'player', index: 1 }, { side: 'banker', index: 1 },
   ];

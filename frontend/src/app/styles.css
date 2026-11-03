@@ -186,6 +186,19 @@ button:not(:disabled) { cursor: pointer; }
 .zone-name { font-size: .72rem; letter-spacing: .1em; font-weight: 800; }
 .bet-zone b { font-size: 1.1rem; font-weight: 900; color: var(--text); }
 .bet-zone small { color: var(--text-secondary); font-weight: 500; }
+/* 공유 테이블(바카라·드래곤 타이거) 진행 줄: 단계·남은 시간 막대·접속자 수. */
+.live-status { margin: 12px 0 8px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel); }
+.live-status-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; font-size: .85rem; }
+.live-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--text-secondary); font-size: .78rem; }
+.live-shoe { color: var(--gold); font-weight: 800; }
+.live-link { color: var(--rose); }
+.live-timer { margin-top: 8px; height: 4px; border-radius: 2px; background: var(--well); overflow: hidden; }
+.live-timer i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--cyan-2)); transform-origin: left; transition: transform .2s linear; }
+.live-status.hurry .live-timer i { background: var(--rose); }
+.live-status.hurry [role="timer"] { color: var(--rose); font-weight: 800; }
+.zone-total { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); z-index: 2; pointer-events: none;
+  white-space: nowrap; font-size: .62rem; color: var(--text-secondary); }
+.dt-ties .zone-total { left: 4px; transform: none; top: 3px; }
 .zone-stake { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 2; pointer-events: none;
   padding: 1px 8px; border-radius: 999px; background: rgb(0 0 0 / .55); color: var(--text); font-weight: 900; font-size: .85rem; white-space: nowrap; }
 .zone-player .zone-name { color: var(--cyan); }

@@ -34,6 +34,8 @@ export function isRelevant(data: unknown, roomId: number | null): boolean {
 interface Options {
   roomId: number | null;
   url: string;
+  /** 알림이 이 화면과 관련 있는지. 없으면 roomId로 판단한다(공유 테이블은 자기 판단을 넘긴다). */
+  relevant?: (data: unknown) => boolean;
   onChange: () => void;
   onStatus?: (status: LinkStatus) => void;
   create?: SocketFactory;
@@ -45,7 +47,7 @@ const browserSocket: SocketFactory = (url) => new WebSocket(url) as unknown as S
 const defaultSchedule = (run: () => void, ms: number) => { const id = setTimeout(run, ms); return () => clearTimeout(id); };
 
 /** 알림 연결을 열고 닫는 함수를 돌려준다. 연결될 때마다(처음 포함) onChange를 불러 상태를 다시 맞춘다. */
-export function watchChanges({ roomId, url, onChange, onStatus, create = browserSocket, schedule = defaultSchedule }: Options): () => void {
+export function watchChanges({ roomId, url, relevant, onChange, onStatus, create = browserSocket, schedule = defaultSchedule }: Options): () => void {
   let stopped = false;
   let attempt = 0;
   let socket: SocketLike | null = null;
@@ -56,7 +58,7 @@ export function watchChanges({ roomId, url, onChange, onStatus, create = browser
     onStatus?.('connecting');
     socket = create(url);
     socket.onopen = () => { attempt = 0; onStatus?.('live'); onChange(); };
-    socket.onmessage = (event) => { if (isRelevant(event.data, roomId)) onChange(); };
+    socket.onmessage = (event) => { if (relevant ? relevant(event.data) : isRelevant(event.data, roomId)) onChange(); };
     socket.onclose = () => {
       socket = null;
       if (stopped) return;
