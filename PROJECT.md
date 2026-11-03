@@ -29,6 +29,7 @@
 ### 목록
 
 - 2026-11-03 09:20 · `C:/Users/yoons/code/VoiceDeal` PC · 드래곤 타이거 칩을 바카라 방식으로·카드 공개 때 화면 넘침 · `C:/Users/yoons/vd-worktrees/dt-chips` · `codex/dt-chips` · `frontend/src/features/dragonTiger/`, `styles.css` 드래곤 타이거 부분
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 상점(카드 뒷면 무늬·딜러 캐릭터, 칩으로 영구 소장, **V16 예약**) · `C:/Users/yoons/vd-worktrees/shop` · `codex/shop` · `backend/.../shop/`, `V16__add_shop.sql`, `MeResponse`·`UserRepository`, `frontend/src/features/shop/`, `shared/ui/RaccoonDealer.tsx`, 라우트·상단·로비 링크, `styles.css` 카드 뒷면(`.card.back`)·상점 부분
 
 ## 사용자 지시 작업 — 최우선
 
@@ -42,6 +43,7 @@
 ### 대기·진행 중
 
 - 2026-11-03 드래곤 타이거 칩을 바카라와 같은 방식(자리 고르고 칩 던지기·칩 더미)으로, 카드가 공개될 때 화면을 넘어가는 문제 고치기 — 진행 중.
+- 2026-11-03 상점 만들기 — 진행 중(`codex/shop`). 사용자 결정: 카드 뒷면 무늬와 딜러 캐릭터를 칩으로 사서 영구 소장, 상점에서 착용. 딜러는 우선 기존 너구리 그림의 색을 바꾼 3종(1번안), 나중에 사용자가 그림을 줄 수 있음.
 
 ## 다음에 할 일 — 항상 3개 유지
 
