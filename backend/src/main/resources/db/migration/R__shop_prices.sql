@@ -1,0 +1,22 @@
+-- 상점 가격표. 버전 마이그레이션(V*) 뒤에 돌고, 이 파일을 고치면 다음 배포 때 다시 돈다. 가격을 바꿀 때는 여기만 고친다.
+-- 버전 번호를 쓰지 않아 다른 세션이 예약한 V 번호와 순서가 엉키지 않는다.
+-- 기본 상품(너구리 뒷면·기본 너구리)은 무료로 둔다. 이미 산 회원의 소장은 그대로다.
+-- 2026-11-03 사용자 결정: 카드 뒷면 20,000(골드 클래식 30,000), 너구리 색 20,000, 펭귄 50,000.
+-- 상점 표(V16) 전 버전까지만 올리는 시험(target)에서도 반복 마이그레이션은 돌므로, 표가 없으면 건너뛴다.
+DO $$
+BEGIN
+    IF to_regclass('shop_items') IS NOT NULL THEN
+        UPDATE shop_items SET price = CASE id
+            WHEN 'BACK_RACCOON'   THEN 0
+            WHEN 'BACK_NEON'      THEN 20000
+            WHEN 'BACK_ROYAL'     THEN 20000
+            WHEN 'BACK_STAR'      THEN 20000
+            WHEN 'BACK_GOLD'      THEN 30000
+            WHEN 'DEALER_CLASSIC' THEN 0
+            WHEN 'DEALER_MINT'    THEN 20000
+            WHEN 'DEALER_PINK'    THEN 20000
+            WHEN 'DEALER_GOLD'    THEN 20000
+            WHEN 'DEALER_PENGUIN' THEN 50000
+            ELSE price END;
+    END IF;
+END $$;

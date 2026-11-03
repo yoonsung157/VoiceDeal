@@ -35,6 +35,8 @@ class CoreSchemaMigrationTest {
 	private final String schema = "vd_test_" + UUID.randomUUID().toString().replace("-", "");
 	private Connection connection;
 	private static final int LATEST_VERSION = 22;
+	/** 버전 없이 돌며 고칠 때마다 다시 도는 반복 마이그레이션(R__) 수. 지금은 상점 가격표 하나. */
+	private static final int REPEATABLE = 1;
 
 	private Flyway flyway() {
 		return Flyway.configure().dataSource(url, user, password).schemas(schema).createSchemas(true).load();
@@ -42,7 +44,7 @@ class CoreSchemaMigrationTest {
 
 	@BeforeAll
 	void migrate() {
-		assertThat(flyway().migrate().migrationsExecuted).isEqualTo(LATEST_VERSION);
+		assertThat(flyway().migrate().migrationsExecuted).isEqualTo(LATEST_VERSION + REPEATABLE);
 	}
 
 	@AfterAll
