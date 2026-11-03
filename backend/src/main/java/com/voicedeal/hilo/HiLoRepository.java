@@ -23,7 +23,7 @@ public class HiLoRepository {
 	}
 
 	public record SeatRow(long sessionPlayerId, long userId, int seatNo, String nickname, boolean away,
-			boolean leaveAfterHand) {
+			boolean leaveAfterHand, String avatar) {
 	}
 
 	public record Bet(long id, long stake) {
@@ -138,7 +138,7 @@ public class HiLoRepository {
 	/** 지금 앉아 있는 좌석(좌석 번호 순). */
 	public List<SeatRow> seats(long roomId) {
 		return jdbc.sql("""
-				SELECT sp.id, sp.user_id, sp.seat_no, u.nickname, ps.away_since IS NOT NULL AS away, ps.leave_after_hand
+				SELECT sp.id, sp.user_id, sp.seat_no, u.nickname, ps.away_since IS NOT NULL AS away, ps.leave_after_hand, u.avatar
 				FROM session_players sp
 				JOIN hilo_seats ps ON ps.session_player_id = sp.id
 				JOIN users u ON u.id = sp.user_id
@@ -147,7 +147,7 @@ public class HiLoRepository {
 				""")
 				.param("id", roomId)
 				.query((rs, n) -> new SeatRow(rs.getLong("id"), rs.getLong("user_id"), rs.getInt("seat_no"),
-						rs.getString("nickname"), rs.getBoolean("away"), rs.getBoolean("leave_after_hand")))
+						rs.getString("nickname"), rs.getBoolean("away"), rs.getBoolean("leave_after_hand"), rs.getString("avatar")))
 				.list();
 	}
 

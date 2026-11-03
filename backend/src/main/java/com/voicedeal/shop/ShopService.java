@@ -15,14 +15,14 @@ import com.voicedeal.game.GameSessionRepository;
 import com.voicedeal.user.UserRepository;
 
 /**
- * 상점: 카드 뒷면 무늬와 딜러 캐릭터를 칩으로 사서 영구 소장하고 종류마다 하나를 착용한다.
+ * 상점: 카드 뒷면 무늬·딜러 캐릭터·내 캐릭터(멀티플레이 자리)를 칩으로 사서 영구 소장하고 종류마다 하나를 착용한다.
  * 사기는 요청 ID로 재전송해도 한 번만 처리된다. 가격 0인 기본 상품은 모두가 가진 것으로 본다.
  */
 @Service
 @Profile("!skeleton")
 public class ShopService {
     static final String ACTION_BUY = "SHOP_PURCHASE";
-    private static final Map<String, String> EQUIP_COLUMNS = Map.of("CARD_BACK", "card_back", "DEALER", "dealer");
+    private static final Map<String, String> EQUIP_COLUMNS = Map.of("CARD_BACK", "card_back", "DEALER", "dealer", "AVATAR", "avatar");
     private final JdbcClient jdbc;
     private final UserRepository users;
     private final IdempotentRequests requests;
@@ -34,12 +34,12 @@ public class ShopService {
     }
 
     public record Item(String id, String kind, String name, long price, boolean owned) {}
-    public record Shop(List<Item> items, String cardBack, String dealer, long balance) {}
+    public record Shop(List<Item> items, String cardBack, String dealer, String avatar, long balance) {}
     public record BuyResult(UUID requestId, String itemId, long price, long balanceAfter) {}
 
     @Transactional(readOnly = true)
     public Shop view(long userId) {
-        var me = jdbc.sql("SELECT card_back, dealer, chip_balance FROM users WHERE id=:user").param("user", userId).query().listOfRows()
+        var me = jdbc.sql("SELECT card_back, dealer, avatar, chip_balance FROM users WHERE id=:user").param("user", userId).query().listOfRows()
             .stream().findFirst().orElseThrow(ShopService::userNotFound);
         List<Item> items = jdbc.sql("""
             SELECT s.id, s.kind, s.name, s.price, (s.price = 0 OR u.item_id IS NOT NULL) AS owned
@@ -47,7 +47,7 @@ public class ShopService {
             ORDER BY s.kind, s.sort_order
             """).param("user", userId)
             .query((rs, n) -> new Item(rs.getString("id"), rs.getString("kind"), rs.getString("name"), rs.getLong("price"), rs.getBoolean("owned"))).list();
-        return new Shop(items, (String) me.get("card_back"), (String) me.get("dealer"), ((Number) me.get("chip_balance")).longValue());
+        return new Shop(items, (String) me.get("card_back"), (String) me.get("dealer"), (String) me.get("avatar"), ((Number) me.get("chip_balance")).longValue());
     }
 
     /**

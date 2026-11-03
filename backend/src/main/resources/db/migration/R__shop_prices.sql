@@ -2,6 +2,7 @@
 -- 버전 번호를 쓰지 않아 다른 세션이 예약한 V 번호와 순서가 엉키지 않는다.
 -- 기본 상품(너구리 뒷면·기본 너구리)은 무료로 둔다. 이미 산 회원의 소장은 그대로다.
 -- 2026-11-03 사용자 결정: 카드 뒷면 20,000(골드 클래식 30,000), 너구리 색 20,000, 펭귄 50,000.
+-- 같은 날 캐릭터(V24): 누더기 너구리 기본, 후드 너구리 80,000, 왕 너구리 200,000.
 -- 상점 표(V16) 전 버전까지만 올리는 시험(target)에서도 반복 마이그레이션은 돌므로, 표가 없으면 건너뛴다.
 DO $$
 BEGIN
@@ -17,6 +18,9 @@ BEGIN
             WHEN 'DEALER_PINK'    THEN 20000
             WHEN 'DEALER_GOLD'    THEN 20000
             WHEN 'DEALER_PENGUIN' THEN 50000
+            WHEN 'AVATAR_BEGGAR'  THEN 0
+            WHEN 'AVATAR_HOODIE'  THEN 80000
+            WHEN 'AVATAR_KING'    THEN 200000
             ELSE price END;
     END IF;
 END $$;

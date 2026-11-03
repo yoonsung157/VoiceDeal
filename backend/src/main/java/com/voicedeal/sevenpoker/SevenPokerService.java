@@ -73,7 +73,8 @@ public class SevenPokerService {
 	public record RoomList(Long myRoomId, List<SevenPokerRepository.RoomSummary> rooms) {
 	}
 
-	public record SeatView(int seatNo, long userId, String nickname, boolean host, boolean away, boolean leaving) {
+	/** avatar는 그 회원이 착용한 상점 캐릭터 ID(같은 테이블 모두에게 보임). */
+	public record SeatView(int seatNo, long userId, String nickname, boolean host, boolean away, boolean leaving, String avatar) {
 	}
 
 	/**
@@ -656,7 +657,7 @@ public class SevenPokerService {
 		List<SeatRow> seats = poker.seats(room.id());
 		List<SeatView> seatViews = seats.stream()
 				.map(seat -> new SeatView(seat.seatNo(), seat.userId(), seat.nickname(),
-						seat.userId() == current.hostUserId(), seat.away(), seat.leaveAfterHand()))
+						seat.userId() == current.hostUserId(), seat.away(), seat.leaveAfterHand(), seat.avatar()))
 				.toList();
 		Integer mySeatNo = seats.stream()
 				.filter(seat -> seat.userId() == viewerId)

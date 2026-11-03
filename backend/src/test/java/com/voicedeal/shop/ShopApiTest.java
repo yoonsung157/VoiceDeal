@@ -52,6 +52,23 @@ class ShopApiTest extends PostgresIntegrationTest {
         user.client.post("/api/shop/NOPE/buy", buy(UUID.randomUUID())).andExpect(status().isNotFound());
     }
 
+    @Test void avatarIsBoughtEquippedAndShownAtMultiplayerSeat() throws Exception {
+        var user = actor();
+        user.client.get("/api/shop").andExpect(jsonPath("$.avatar").value("AVATAR_BEGGAR"))
+            .andExpect(jsonPath("$.items[?(@.id=='AVATAR_BEGGAR')].owned").value(true))
+            .andExpect(jsonPath("$.items[?(@.id=='AVATAR_HOODIE')].price").value(80000))
+            .andExpect(jsonPath("$.items[?(@.id=='AVATAR_KING')].price").value(200000));
+        user.client.post("/api/shop/AVATAR_HOODIE/buy", buy(UUID.randomUUID())).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INSUFFICIENT_BALANCE"));
+        jdbc.sql("UPDATE users SET chip_balance=90000 WHERE id=:id").param("id",user.id).update();
+        user.client.post("/api/shop/AVATAR_HOODIE/buy", buy(UUID.randomUUID())).andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(10000));
+        user.client.post("/api/shop/equip", equip("AVATAR_KING")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_OWNED"));
+        user.client.post("/api/shop/equip", equip("AVATAR_HOODIE")).andExpect(status().isOk()).andExpect(jsonPath("$.avatar").value("AVATAR_HOODIE"))
+            .andExpect(jsonPath("$.cardBack").value("BACK_RACCOON")).andExpect(jsonPath("$.dealer").value("DEALER_CLASSIC"));
+
+        user.client.post("/api/seven-poker/rooms", "{\"requestId\":\""+UUID.randomUUID()+"\",\"name\":\"캐릭터 시험방\"}").andExpect(status().isOk())
+            .andExpect(jsonPath("$.seats[0].avatar").value("AVATAR_HOODIE"));
+    }
+
     @Test void insufficientBalanceAndOpenPokerSeatAreRejected() throws Exception {
         var poor = actor();
         jdbc.sql("UPDATE users SET chip_balance=9000 WHERE id=:id").param("id",poor.id).update();
