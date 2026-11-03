@@ -1,10 +1,13 @@
+import { useRef } from 'react';
 import type { Card } from '../../shared/api/client';
 import { cardFace, formatChips } from '../../shared/cards';
 import { bigRoad, ROAD_COLUMNS, ROAD_ROWS } from '../baccarat/road';
 import type { Side } from '../baccarat/api';
+import { Chip, ChipRack } from '../baccarat/ChipRack';
+import { chipStack } from '../baccarat/chips';
 import { DragonTigerHelp } from './DragonTigerHelp';
 import { DragonTigerVoice } from './DragonTigerVoice';
-import { CHIPS, SPOT_INFO, WINNER_LABELS, betTotal } from './spots';
+import { SPOT_INFO, WINNER_LABELS, betTotal } from './spots';
 import type { Spot, Winner } from './spots';
 import { useDragonTiger } from './useDragonTiger';
 import type { DragonTigerPhase } from './useDragonTiger';
@@ -49,6 +52,7 @@ function ResultRoad({ history }: { history: Winner[] }) {
 
 export function DragonTigerTable() {
   const game = useDragonTiger();
+  const stacks = useRef<Partial<Record<Spot, HTMLElement | null>>>({});
   const { table, result, phase, bets, revealed } = game;
   const done = phase === 'done' && result;
   const busy = ['dealing', 'retrying', 'revealing'].includes(phase);
@@ -61,12 +65,19 @@ export function DragonTigerTable() {
     const info = SPOT_INFO[key];
     const stake = bets[key];
     const betResult = done ? result.bets.find((b) => b.spot === key) : undefined;
-    return <button key={key} type="button" className={`dt-spot dt-${key.toLowerCase().replace('_', '-')}${winsSpot(key) ? ' win' : ''}${stake ? ' has-bet' : ''}`}
-      disabled={!game.editable} onClick={() => game.place(key)}
+    const selected = game.target === key;
+    const stack = stake ? chipStack(stake) : [];
+    // 바카라 베팅 자리와 같다: 누르면 칩을 올릴 자리로 고르고, 칩 더미와 금액은 글자 위에 겹쳐 띄운다.
+    return <button key={key} type="button" role="radio" aria-checked={selected}
+      className={`dt-spot dt-${key.toLowerCase().replace('_', '-')}${selected ? ' selected' : ''}${winsSpot(key) ? ' win' : ''}${stake ? ' has-bet' : ''}`}
+      disabled={!game.editable} onClick={() => game.pick(key)}
       aria-label={`${info.label} ${info.odds}${stake ? `, ${formatChips(stake)}칩` : ''}${betResult ? `, ${OUTCOME_TEXT[betResult.outcome]}` : ''}`}>
       <span className="spot-label">{info.label}</span>
       <span className="spot-odds">{info.odds}</span>
-      {stake ? <span className={`spot-chip${betResult && betResult.payout > 0 ? ' paid' : ''}`}>{formatChips(stake)}</span> : null}
+      <span className="chip-stack" ref={(el) => { stacks.current[key] = el; }}>
+        {stack.map((value, i) => <Chip key={i === stack.length - 1 ? `top-${stake}` : i} value={value} mini />)}
+      </span>
+      {stake ? <span className={`zone-stake${betResult && betResult.payout > 0 ? ' paid' : ''}`}>{formatChips(stake)}</span> : null}
     </button>;
   };
 
@@ -76,8 +87,10 @@ export function DragonTigerTable() {
     const rank = result && shown ? (side === 'DRAGON' ? result.dragonRank : result.tigerRank) : null;
     const won = done && (result.winner === side);
     return <div className={`dt-hand dt-hand-${side.toLowerCase()}${won ? ' won' : ''}`}>
-      <p className="dt-hand-title">{side === 'DRAGON' ? '🐉 DRAGON' : '🐯 TIGER'}{rank !== null && <b> · {rank}</b>}</p>
+      <p className="dt-hand-title">{side === 'DRAGON' ? '🐉 DRAGON' : '🐯 TIGER'}</p>
       <DealtCard card={card} shown={shown} />
+      {/* 서열은 카드 아래 늘 같은 자리에 둔다. 제목에 붙이면 카드가 열릴 때 칸이 넓어져 옆 칸을 밀어낸다. */}
+      <b className="dt-rank" aria-label={rank !== null ? `서열 ${rank}` : undefined}>{rank ?? ' '}</b>
       {won && <span className="win-tag">승</span>}
     </div>;
   };
@@ -110,17 +123,19 @@ export function DragonTigerTable() {
       </ul>
     </div>}
 
-    <div className="dt-board">
+    <div className="dt-board" role="radiogroup" aria-label="베팅 자리">
       {spot('DRAGON')}
       <div className="dt-ties">{spot('TIE')}{spot('SUITED_TIE')}</div>
       {spot('TIGER')}
     </div>
 
-    <p className="label">CHIP · 자리를 누를 때마다 올라가요 · 합계 <b className="stake">{formatChips(total)}칩</b> <span className="muted">/ 10,000</span></p>
-    <div className="slot-stake">
-      {CHIPS.map((amount) => <button key={amount} type="button" className={`stake-pill${game.chip === amount ? ' selected' : ''}`}
-        aria-pressed={game.chip === amount} disabled={!game.editable} onClick={() => game.setChip(amount)}>{formatChips(amount)}</button>)}
-      <button type="button" className="ghost" disabled={!game.editable || total === 0} onClick={game.clear}>지우기</button>
+    <p className="label dt-chips-label">CHIPS · 합계 <b className="stake">{formatChips(total)}칩</b> <span className="muted">
+      {game.target ? `${SPOT_INFO[game.target].label}에 올리기 (한 판 합계 10,000까지)` : '칩을 올릴 자리를 먼저 골라 주세요'}</span></p>
+    <div className="chip-rack dt-chip-rack">
+      <ChipRack disabled={!game.editable || !game.target} onAdd={game.add}
+        target={() => (game.target && stacks.current[game.target]) || null} />
+      <button type="button" className="ghost" disabled={!game.editable || total === 0} onClick={game.undo}>되돌리기</button>
+      <button type="button" className="ghost" disabled={!game.editable || total === 0} onClick={game.clear}>초기화</button>
     </div>
 
     <div className="table-actions">

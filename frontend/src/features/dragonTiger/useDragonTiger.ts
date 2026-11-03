@@ -6,7 +6,8 @@ import { deal, getState, lookupDeal } from './api';
 import type { DealResult, DragonTigerState } from './api';
 import { playDeal, recoverPending } from './dealFlow';
 import type { FlowDeps, PendingDeal } from './dealFlow';
-import { CHIPS, addChip, betList, blockReason } from './spots';
+import { chipStack } from '../baccarat/chips';
+import { addChip, betList, blockReason } from './spots';
 import type { Bets, Spot, Winner } from './spots';
 import { isStale } from './voiceCommand';
 import type { VoiceCommand, VoiceTicket } from './voiceCommand';
@@ -33,7 +34,10 @@ export function useDragonTiger() {
   const userId = me.id;
   const [table, setTable] = useState<DragonTigerState | null>(null);
   const [bets, setBets] = useState<Bets>({});
-  const [chip, setChip] = useState(CHIPS[0]);
+  // 칩을 올릴 자리(바카라처럼 자리를 먼저 고르고 칩을 던진다). 음성은 말한 자리에 바로 올린다.
+  const [target, setTarget] = useState<Spot | null>(null);
+  // 마지막에 던진 칩. 음성에서 금액을 말하지 않으면 이 칩만큼 올린다.
+  const [chip, setChip] = useState(100);
   const [phase, setPhase] = useState<DragonTigerPhase>('loading');
   const [result, setResult] = useState<DealResult | null>(null);
   // 뒤집힌 카드 수(0: 둘 다 뒷면, 1: 드래곤, 2: 둘 다). 결과·정산은 phase가 done일 때만 보인다.
@@ -47,6 +51,8 @@ export function useDragonTiger() {
   const generation = useRef(0);
   // 베팅이 바뀔 때마다 올린다. 말하는 동안 마우스로 바꾼 베팅을 늦게 온 음성 결과가 덮어쓰지 않게 한다.
   const betsVersion = useRef(0);
+  // 되돌리기용으로 올린 순서대로 [자리, 금액]을 쌓는다. 음성·지우기·새로고침 복원으로 바뀌면 비운다.
+  const added = useRef<[Spot, number][]>([]);
   // 음성 결과는 이전 렌더에서 만든 콜백으로 도착하므로 최신 상태를 ref로 읽는다.
   const latest = useRef({ table, phase, bets, chip });
   latest.current = { table, phase, bets, chip };
@@ -145,18 +151,36 @@ export function useDragonTiger() {
   const editable = isEditable(phase) && Boolean(table);
 
   /** 지난 결과가 보이는 중에 베팅을 바꾸면 결과 강조를 지우고 새 판으로 본다. */
-  const changeBets = (next: Bets) => {
+  const changeBets = (next: Bets, keepAdded = false) => {
+    if (!keepAdded) added.current = [];
     betsVersion.current++;
     setBets(next);
     setResult(null); setRevealed(0);
     if (latest.current.phase === 'done') setPhase('idle');
   };
 
-  const place = (spot: Spot) => {
+  /** 칩을 올릴 자리를 고른다. 칩은 아래 칩 줄에서 던진다. */
+  const pick = (spot: Spot) => { if (editable) { setTarget(spot); setMessage(''); } };
+  /** 고른 자리에 칩 하나를 더한다. 자리가 없거나 한도를 넘으면 false(칩이 날아가지 않는다). */
+  const add = (amount: number) => {
+    if (!editable || !target) return false;
+    const next = addChip(bets, target, amount);
+    if (!next) { setMessage('한 판 합계는 10,000칩까지예요.'); return false; }
+    added.current.push([target, next[target]! - (bets[target] ?? 0)]);
+    setChip(amount); setMessage('');
+    changeBets(next, true);
+    return true;
+  };
+  /** 마지막에 올린 칩을 뺀다. 기록이 없으면(음성으로 정한 금액 등) 고른 자리 더미의 맨 위 칩을 뺀다. */
+  const undo = () => {
     if (!editable) return;
-    const next = addChip(bets, spot, chip);
-    if (!next) { setMessage('한 판 합계는 10,000칩까지예요.'); return; }
-    changeBets(next); setMessage('');
+    const last = added.current.pop() ?? (target && bets[target] ? [target, chipStack(bets[target]!).at(-1)!] as [Spot, number] : null);
+    if (!last) return;
+    const [spot, amount] = last;
+    const left = (bets[spot] ?? 0) - amount;
+    const next = { ...bets };
+    if (left > 0) next[spot] = left; else delete next[spot];
+    changeBets(next, true);
   };
   const clear = () => { if (editable) { changeBets({}); setMessage(''); } };
 
@@ -194,6 +218,7 @@ export function useDragonTiger() {
       if (!placed) return { message: '한 판 합계는 10,000칩까지라 더 올릴 수 없어요.', applied: false };
       next = placed;
       changeBets(next);
+      setTarget(command.spot);
     }
     if (!command.start) return { message: '칩을 올렸어요. 칩은 시작할 때 빠져요.', applied: true };
     const reason = blockReason(next, current.balance);
@@ -208,9 +233,8 @@ export function useDragonTiger() {
   };
 
   return {
-    table, bets, chip, phase, result, revealed, history, message, editable,
-    setChip: (next: number) => { if (editable) setChip(next); },
-    place, clear, start, retry, charge, voiceTicket, applyVoice, confirmVoiceStart,
+    table, bets, target, chip, phase, result, revealed, history, message, editable,
+    pick, add, undo, clear, start, retry, charge, voiceTicket, applyVoice, confirmVoiceStart,
     blocked: table ? blockReason(bets, table.balance) : '서버 상태를 불러오는 중이에요.',
   };
 }

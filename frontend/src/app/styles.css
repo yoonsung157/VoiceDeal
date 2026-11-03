@@ -837,12 +837,13 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .dt-felt { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px 24px; margin-top: 20px; padding: 24px;
   border-radius: 24px; border: 1.5px solid var(--line-strong); background: radial-gradient(ellipse at 50% 0%, rgb(245 197 66 / .12), transparent 65%), var(--well); }
 .dt-cards { flex: 1; display: flex; justify-content: center; align-items: center; gap: 24px; min-width: 0; }
-.dt-hand { position: relative; display: grid; justify-items: center; gap: 10px; padding: 14px 22px; border-radius: 18px; border: 1.5px solid; transition: box-shadow .3s; }
+/* 칸 폭을 고정해 카드가 열려도(서열이 나타나도) 옆 칸을 밀지 않는다. */
+.dt-hand { position: relative; box-sizing: border-box; flex: 0 1 150px; min-width: 0; display: grid; justify-items: center; gap: 8px; padding: 14px 12px; border-radius: 18px; border: 1.5px solid; transition: box-shadow .3s; }
 .dt-hand-dragon { border-color: rgb(244 63 94 / .5); background: rgb(244 63 94 / .08); }
 .dt-hand-tiger { border-color: rgb(0 242 254 / .45); background: rgb(0 242 254 / .06); }
 .dt-hand-title { margin: 0; font-size: .8rem; letter-spacing: .14em; font-weight: 900; white-space: nowrap; }
 .dt-hand-dragon .dt-hand-title { color: var(--rose); } .dt-hand-tiger .dt-hand-title { color: var(--cyan); }
-.dt-hand-title b { color: var(--text); }
+.dt-rank { min-height: 1.4em; font-size: 1.15rem; font-weight: 900; line-height: 1.4; color: var(--text); }
 .dt-hand.won { box-shadow: 0 0 22px rgb(245 197 66 / .55); border-color: var(--gold); }
 .dt-hand .win-tag { position: absolute; top: -10px; right: -10px; margin: 0; }
 .dt-hand .card { width: 84px; height: 120px; font-size: 1.7rem; }
@@ -863,14 +864,32 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .dt-spot.dt-tie .spot-label { color: var(--green-light); }
 .dt-spot.dt-suited-tie .spot-label { color: var(--gold); }
 .dt-spot.has-bet { border-width: 2px; }
+.dt-spot .zone-stake { bottom: 8px; }
+.dt-spot .zone-stake.paid { background: var(--cyan); color: var(--on-cyan); }
+.dt-spot.selected { border-style: solid; border-width: 2px; }
+.dt-spot.dt-dragon.selected { border-color: var(--rose); box-shadow: 0 0 20px rgb(244 63 94 / .45); }
+.dt-spot.dt-tiger.selected { border-color: var(--cyan); box-shadow: var(--glow); }
+.dt-spot.dt-tie.selected { border-color: var(--green-light); box-shadow: 0 0 18px rgb(52 211 153 / .4); }
+.dt-spot.dt-suited-tie.selected { border-color: var(--gold); box-shadow: 0 0 18px rgb(245 197 66 / .45); }
+/* 타이 칸은 낮아서 칩 더미와 금액을 오른쪽에 둔다(글자를 가리지 않게). */
+.dt-ties .chip-stack { left: auto; right: 12px; transform: translateY(-50%); }
+.dt-ties .chip-stack .chip.mini { width: 24px; height: 24px; }
+.dt-ties .zone-stake { left: auto; right: 4px; bottom: 3px; transform: none; font-size: .7rem; }
+.dt-ties .chip-stack .chip + .chip { margin-bottom: -19px; }
+.dt-chip-rack { margin-bottom: 4px; }
 .dt-spot.win { border-color: var(--gold); box-shadow: 0 0 18px rgb(245 197 66 / .6); }
 .dt-spot:not(:disabled):hover { filter: brightness(1.15); }
 /* 휴대폰: 기록판은 카드 아래 가운데, 베팅 판은 드래곤·타이거 한 줄과 타이 두 칸 한 줄로 나눈다. */
 @media (max-width: 720px) {
   .dt-felt { flex-direction: column; align-items: stretch; padding: 14px; gap: 12px; }
   .dt-cards { gap: 12px; }
-  .dt-hand { padding: 10px 12px; }
   .dt-hand-title { font-size: .68rem; letter-spacing: .08em; }
+  .dt-hand { flex-basis: 120px; padding: 10px 8px; }
+  .dt-rank { font-size: 1rem; }
+  .dt-chips-label .muted { display: block; }
+  .dt-chip-rack { flex-wrap: nowrap; gap: 5px; }
+  .dt-chip-rack .chip { width: 34px; height: 34px; font-size: .65rem; }
+  .dt-chip-rack .ghost { padding: 5px 6px; font-size: .7rem; white-space: nowrap; }
   .dt-hand .card { width: 64px; height: 92px; font-size: 1.3rem; }
   .dt-felt .road { --cell: 15px; margin: 0 auto; padding: 6px; }
   .dt-board { grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -930,3 +949,12 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
   .vp-controls .table-status { font-size: .8rem; line-height: 1.4; }
 }
 @media (prefers-reduced-motion: reduce) { .vp-slot .card.vp-flip { animation: none; } .vp-slot .card { transition: none; } }
+/* 아주 좁은 휴대폰(380px 이하)에서는 카드·칸을 더 줄여 두 칸이 탁자 안에 들어가게 한다. */
+@media (max-width: 380px) {
+  .dt-felt { padding: 12px 8px; }
+  .dt-cards { gap: 6px; }
+  .dt-hand { padding: 8px 6px; }
+  .dt-hand .card { width: 52px; height: 76px; font-size: 1.1rem; }
+  .dt-hand-title { font-size: .62rem; letter-spacing: .04em; }
+  .dt-vs { font-size: 1.1rem; }
+}
