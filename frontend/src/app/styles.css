@@ -334,11 +334,18 @@ a.brand { text-decoration: none; }
 .wallet-notice { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: max-content; max-width: min(320px, calc(100vw - 32px)); margin: 0; padding: 8px 12px; border-radius: 10px;
   background: var(--panel); border: 1px solid rgb(0 242 254 / .5); color: var(--text); font-size: .85rem; line-height: 1.4; box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
 .wallet-notice.warn { border-color: var(--rose); }
+/* 좁은 화면은 한 줄에 다 들어가지 않아 로고와 링크가 겹치고 닉네임(마이페이지)이 사라졌다.
+   두 줄로 나눈다: 윗줄은 로고·메시지·잔액, 아랫줄은 관리자·상점·닉네임 링크.
+   topbar-side를 display: contents로 풀어 같은 DOM을 CSS order로만 옮기고, ::after를 줄바꿈으로 쓴다. */
 @media (max-width: 560px) {
-  .topbar { padding: 10px 24px; flex-wrap: nowrap; }
-  .topbar .brand { letter-spacing: .08em; font-size: .9rem; }
-  .topbar-side { flex-wrap: nowrap; gap: 10px; min-width: 0; }
-  .topbar-link.who { max-width: 6em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar { padding: 8px 16px 6px; flex-wrap: wrap; gap: 4px 14px; }
+  .topbar .brand { letter-spacing: .08em; font-size: .9rem; order: 0; }
+  .topbar-side { display: contents; }
+  .topbar .inbox { order: 1; margin-left: auto; }
+  .topbar .wallet-badge { order: 2; }
+  .topbar::after { content: ''; order: 2; flex-basis: 100%; height: 0; }
+  .topbar-link { order: 3; font-size: .85rem; }
+  .topbar-link.who { max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: auto; }
   .status-text { display: none; }
 }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: var(--text-muted); vertical-align: middle; }
@@ -649,9 +656,9 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .inbox-more { margin: 8px 0 0; font-size: .8rem; }
 /* 좁은 화면에서는 머리글 바로 아래에 화면 폭으로 연다. 흐림 효과가 있으면 머리글이 fixed의 기준이 되므로 끈다. */
 @media (max-width: 560px) {
-  .topbar { backdrop-filter: none; background: rgb(8 9 13 / .97); }
+  .topbar { backdrop-filter: none; background: rgb(8 9 13); }
   .inbox { position: static; }
-  .inbox-popover { position: fixed; top: 64px; left: 16px; right: 16px; display: block; }
+  .inbox-popover { position: fixed; top: 84px; left: 16px; right: 16px; display: block; }
   .inbox-panel { width: auto; }
   /* 화면이 좁아 옆에 둘 자리가 없으므로 목록 위를 왼쪽에서 덮는다. */
   .inbox-detail { position: absolute; inset: 0; min-height: 220px; max-height: none; width: auto; z-index: 1; }
@@ -712,6 +719,16 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .shop-name { display: flex; justify-content: space-between; gap: 8px; margin: 0; }
 .shop-name span { color: var(--text-secondary); white-space: nowrap; }
 .shop-grid .badge { justify-self: start; margin: 0; }
+/* 휴대폰은 한 줄에 하나씩이면 상품 12개가 너무 길어 두 칸으로 줄인다. */
+@media (max-width: 560px) {
+  .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .shop-grid li { padding: 10px; gap: 8px; }
+  .shop-preview { min-height: 100px; gap: 4px; }
+  .shop-preview .card { width: 46px; height: 66px; }
+  .shop-preview .dealer-image, .shop-preview .avatar-image { width: 90px; height: 90px; }
+  .shop-name { flex-direction: column; gap: 2px; font-size: .9rem; }
+  .shop-grid button { width: 100%; padding-left: 6px; padding-right: 6px; font-size: .85rem; }
+}
 .shop-confirm { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .shop-confirm p { grid-column: 1 / -1; margin: 0; color: var(--text-soft); }
 
