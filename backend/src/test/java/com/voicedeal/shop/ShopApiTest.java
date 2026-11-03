@@ -26,7 +26,8 @@ class ShopApiTest extends PostgresIntegrationTest {
         user.client.get("/api/shop").andExpect(status().isOk()).andExpect(jsonPath("$.cardBack").value("BACK_RACCOON"))
             .andExpect(jsonPath("$.dealer").value("DEALER_CLASSIC")).andExpect(jsonPath("$.balance").value(10000))
             .andExpect(jsonPath("$.items[?(@.id=='BACK_RACCOON')].owned").value(true))
-            .andExpect(jsonPath("$.items[?(@.id=='BACK_NEON')].owned").value(false));
+            .andExpect(jsonPath("$.items[?(@.id=='BACK_NEON')].owned").value(false))
+            .andExpect(jsonPath("$.items[?(@.id=='DEALER_PENGUIN')].price").value(10000));
         user.client.get("/api/me").andExpect(jsonPath("$.cardBack").value("BACK_RACCOON")).andExpect(jsonPath("$.dealer").value("DEALER_CLASSIC"));
         user.client.post("/api/shop/BACK_RACCOON/buy", buy(UUID.randomUUID())).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_OWNED"));
     }
