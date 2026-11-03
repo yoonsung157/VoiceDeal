@@ -12,6 +12,7 @@ import { BlackjackPage } from '../pages/BlackjackPage';
 import { HomePage } from '../pages/HomePage';
 import { MyPage } from '../pages/MyPage';
 import { SevenPokerPage } from '../pages/SevenPokerPage';
+import { ShopPage } from '../pages/ShopPage';
 import { RoulettePage } from '../pages/RoulettePage';
 import { VideoPokerPage } from '../pages/VideoPokerPage';
 import { SicBoPage } from '../pages/SicBoPage';
@@ -45,15 +46,18 @@ export function App() {
     : route === 'home' ? <HomePage account={session ? undefined : gate} />
     : !session ? <><a className="back-link" href={ROUTE_HREF.home}>← 로비</a>{gate}</>
     : route === 'my' ? <MyPage />
+    : route === 'shop' ? <ShopPage />
     : route === 'admin' ? (me?.role === 'ADMIN' ? <AdminPage /> : <p className="message" role="alert">관리자 권한이 필요합니다. <a href={ROUTE_HREF.home}>로비로 돌아가기</a></p>)
     : route === 'baccarat' ? <BaccaratPage /> : route === 'blackjack' ? <BlackjackPage /> : route === 'slot' ? <SlotPage /> : route === 'roulette' ? <RoulettePage /> : route === 'sic-bo' ? <SicBoPage /> : route === 'dragon-tiger' ? <DragonTigerPage /> : route === 'video-poker' ? <VideoPokerPage /> : <SevenPokerPage />;
 
-  return <main>
+  // 상점에서 착용한 카드 뒷면·딜러는 이 속성에 맞춘 CSS 변수로 모든 게임 화면에 적용된다.
+  return <main data-card-back={me?.cardBack} data-dealer={me?.dealer}>
     <header className="topbar">
       <a className="brand" href={ROUTE_HREF.home}>VOICEDEAL</a>
       <div className="topbar-side">
         <p role="status" className="status" title={status}><span className={`dot${status === '서버 연결됨' ? ' ok' : ''}`} aria-hidden="true" /><span className="status-text">{status}</span></p>
         {me?.role === 'ADMIN' && <a className="topbar-link" href={ROUTE_HREF.admin}>관리자</a>}
+        {me && <a className="topbar-link" href={ROUTE_HREF.shop}>상점</a>}
         {me && <a className="topbar-link who" href={ROUTE_HREF.my} title="마이페이지">{me.nickname}</a>}
         {me && <InboxButton userId={me.id} />}
         {me && <WalletBadge userId={me.id} />}

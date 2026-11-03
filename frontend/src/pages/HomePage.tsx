@@ -82,6 +82,6 @@ export function HomePage({ account }: { account?: ReactNode }) {
       <p className="voice-help">“플레이어 말고 뱅커”처럼 헷갈리는 말은 실행하지 않아요. 음성이 안 되면 버튼으로 계속할 수 있어요.</p>
     </section>
 
-    <p className="lobby-footer">실제 돈이 아닌 가상 칩으로만 즐겨요. <a href={ROUTE_HREF['voice-lab']}>개발용 음성 인식 시험실 →</a></p>
+    <p className="lobby-footer">실제 돈이 아닌 가상 칩으로만 즐겨요. <a href={ROUTE_HREF.shop}>상점에서 카드 뒷면·딜러 꾸미기 →</a> <a href={ROUTE_HREF['voice-lab']}>개발용 음성 인식 시험실 →</a></p>
   </>;
 }
