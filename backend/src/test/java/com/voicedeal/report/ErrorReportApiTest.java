@@ -52,6 +52,35 @@ class ErrorReportApiTest extends PostgresIntegrationTest {
         admin.client.get("/api/admin/error-reports?status=WRONG").andExpect(status().isBadRequest());
     }
 
+    static final String PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    String withImages(UUID request, String images) {
+        return "{\"requestId\":\""+request+"\",\"message\":\"사진 신고\",\"route\":\"#/slot\",\"images\":["+images+"]}";
+    }
+
+    @Test void imagesAreCheckedStoredAndOnlyAdminsCanSeeThem() throws Exception {
+        var admin = actor(true); var user = actor(false);
+        String png = "{\"mimeType\":\"image/png\",\"data\":\"data:image/png;base64,"+PNG+"\"}";
+        String fake = "{\"mimeType\":\"image/png\",\"data\":\""+java.util.Base64.getEncoder().encodeToString("<script>".getBytes())+"\"}";
+        user.client.post("/api/error-reports", withImages(UUID.randomUUID(), fake)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_IMAGE"));
+        user.client.post("/api/error-reports", withImages(UUID.randomUUID(), String.join(",", png, png, png, png))).andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("INVALID_IMAGE"));
+        user.client.post("/api/error-reports", withImages(UUID.randomUUID(), "{\"mimeType\":\"image/png\",\"data\":\"!!!\"}")).andExpect(status().isBadRequest());
+
+        UUID key = UUID.randomUUID();
+        user.client.post("/api/error-reports", withImages(key, png + "," + png)).andExpect(status().isOk());
+        user.client.post("/api/error-reports", withImages(key, png + "," + png)).andExpect(status().isOk());
+        user.client.post("/api/error-reports", withImages(key, png)).andExpect(status().isConflict());
+        long id = jdbc.sql("SELECT id FROM error_reports WHERE user_id=:id").param("id", user.id).query(Long.class).single();
+        assertThat(count("SELECT count(*) FROM error_report_images WHERE report_id=:id", id)).isEqualTo(2);
+
+        admin.client.get("/api/admin/error-reports?status=OPEN").andExpect(jsonPath("$.items[?(@.id=="+id+")].image_count").value(2));
+        var image = admin.client.get("/api/admin/error-reports/"+id+"/images/1").andExpect(status().isOk())
+            .andExpect(header().string("Content-Type", "image/png")).andReturn().getResponse().getContentAsByteArray();
+        assertThat(image).isEqualTo(java.util.Base64.getDecoder().decode(PNG));
+        admin.client.get("/api/admin/error-reports/"+id+"/images/3").andExpect(status().isNotFound());
+        user.client.get("/api/admin/error-reports/"+id+"/images/1").andExpect(status().isForbidden());
+    }
+
     @Test void longFieldsAreCutAndReportsAreLimitedPerHour() throws Exception {
         var user = actor(false);
         String many = "[" + "\"오류\",".repeat(30) + "\"끝\"]";
