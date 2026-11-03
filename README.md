@@ -108,7 +108,7 @@ cd backend
 | 메서드·경로 | 설명 |
 | --- | --- |
 | `GET /api/chips/balance` | 잔액 |
-| `POST /api/chips/top-up` `{requestId}` | 잔액 100칩 미만·미정산 게임 없음일 때 10,000칩 충전 |
+| `POST /api/chips/top-up` `{requestId}` | 잔액 100칩 미만·미정산 게임 없음일 때 10,000칩 충전. 회원마다 하루(한국 시간 0시 기준) 4번까지, 응답 `remainingToday`, 다 쓰면 409 `TOP_UP_DAILY_LIMIT` |
 | `GET /api/baccarat/state` | 잔액과 마지막 판 번호 |
 | `POST /api/baccarat/rounds` `{requestId, target, stake, expectedRoundNo}` | 베팅 접수부터 정산까지 한 번에 처리 |
 | `GET /api/blackjack/state` | 잔액, 마지막 판 번호, 가장 최근 판의 공개 상태(진행 중이면 이어서 진행) |
