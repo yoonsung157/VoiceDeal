@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 없음
+- **운영 배포 중**(2026-11-03 KST, 관리자 게임 기록 당시 잔액 + 너구리 경주 V38 + 닉네임 테두리 V39, 배포 전 백업) · `C:/Users/yoons/vd-worktrees/deploy-admin-balance` · `codex/deploy-admin-balance` — 끝날 때까지 배포하지 말 것
 
 ## 사용자 지시 작업 — 최우선
 
