@@ -153,7 +153,7 @@ cd backend
 | `POST /api/seven-poker/rooms/{roomId}/join` · `/leave` · `/start` `{requestId}` | 앉기(최대 4명) · 일어나기(판 도중이면 자기 차례에 다이 후 판이 끝나면) · 방장의 판 시작 |
 | `POST /api/seven-poker/rounds/{roundId}/choice` `{requestId, discard, open}` | 처음 4장(0~3) 중 버릴 카드·공개할 카드 |
 | `POST /api/seven-poker/rounds/{roundId}/actions` `{requestId, action, expectedVersion}` | `CHECK`·`BBING`·`CALL`·`DDADANG`·`QUARTER`·`HALF`·`FULL`·`DIE` |
-| `GET /api/requests/{requestId}` | 처리된 요청의 저장된 결과. 같은 사용자의 요청이 처리 중이면 끝날 때까지 기다린 뒤 답한다. 404는 미처리 |
+| `GET /api/requests/{requestId}` | 처리된 요청의 저장된 결과. 같은 사용자의 요청이 처리 중이면 끝날 때까지 기다린 뒤 답한다. 404는 미처리. 저장된 결과는 7일만 남기며, 그 뒤 같은 요청 ID로 조회하거나 다시 보내면 409 `REQUEST_EXPIRED`(다시 처리하지 않음) |
 
 `requestId`는 클라이언트가 만든 UUID입니다. 같은 ID로 같은 본문을 다시 보내면 저장된 결과를 받고, 다른 본문이면 409 `REQUEST_CONFLICT`입니다. 응답이 끊기면 새 ID로 재시도하지 말고 같은 ID로 다시 보내거나 조회합니다. `expectedRoundNo`는 클라이언트가 아는 마지막 판 번호(처음이면 0)이며, 다르면 409 `STALE_STATE`입니다.
 
@@ -206,6 +206,17 @@ cd backend
 ### 상점
 
 상단·로비의 **상점**(`#/shop`)에서 카드 뒷면 무늬(너구리 기본, 네온 그리드·로열 레드·미드나잇 스타 20,000, 골드 클래식 30,000칩)와 딜러 캐릭터(기본 너구리, 민트·핑크·골드 20,000칩, 펭귄 50,000칩), 내 캐릭터(누더기 너구리 기본, 후드 너구리 80,000칩, 왕 너구리 200,000칩)를 미리보기로 보고 한 번 더 확인한 뒤 칩으로 삽니다. 산 상품은 영구 소장이고 종류마다 하나를 **착용**합니다. 착용한 뒷면은 바카라·블랙잭·세븐 포커·비디오 포커·드래곤 타이거의 카드 뒷면에, 딜러는 바카라·블랙잭 딜러에 내 화면에서만 보입니다. 화면 적용은 `main`의 `data-card-back`·`data-dealer` 속성에 맞춘 CSS 변수(`--card-back-*`, `--dealer-filter`)로 하므로 게임 코드는 건드리지 않습니다. 색만 바꾼 너구리 3종은 같은 그림에 CSS 필터를 씌우고, 펭귄은 사용자가 준 사진에서 배경·테이블을 떼어 낸 투명 그림(`shared/assets/penguin-dealer.webp`)입니다. 딜러마다 쓸 그림은 `shared/ui/dealerArt.ts`가 고릅니다. 구매는 칩 거래 `SHOP_PURCHASE`(관리자 칩 거래 탭의 "상점 구매", 사유=상품 이름)로 남습니다. 저장 구조는 `V16__add_shop.sql`(`shop_items`, `user_items`, `users.card_back`·`dealer`)과 `V17__add_penguin_dealer.sql`(펭귄 상품)이고, 상품을 늘릴 때는 새 마이그레이션으로 `shop_items`에 넣고 CSS에 같은 ID의 규칙을 더합니다. 가격은 반복 마이그레이션 `R__shop_prices.sql` 한 곳에서 정합니다(파일을 고치면 다음 배포 때 다시 돌아 가격이 바뀜, 버전 번호를 쓰지 않아 다른 작업의 V 번호와 엉키지 않음). 가격을 바꿔도 이미 산 상품은 그대로 소장합니다. 내 캐릭터(`V24__add_avatars.sql`, `users.avatar`)는 세븐 포커·멀티 텍사스 홀덤·하이로우 방 상태의 자리마다 `avatar`로 실려 같은 테이블의 모두에게 보입니다(그림은 `shared/ui/avatarArt.ts`, 자리 표시는 `shared/ui/SeatAvatar.tsx`, 판에서 접은 자리는 흐리게).
+
+### 기록 보관
+
+계속 쌓이는 기록은 서버가 한 시간마다 정리합니다(`common/RecordCleanup`·`RecordCleanupService`, 채팅은 `chat/ChatCleanup`). 칩 거래·베팅이 있는 판·회원·관리자 기록처럼 잔액과 맞춰 볼 기록은 지우지 않습니다.
+
+| 기록 | 보관 |
+| --- | --- |
+| 게임 채팅 | 하루. 하루 지난 메시지는 보이지 않고 지워짐(관리자가 지운 것 포함) |
+| 처리한 오류 신고의 사진 | 처리 30일 뒤 사진만 지움(신고 글·처리 기록은 남김). 처리 전 신고는 그대로 |
+| 요청 기록(`action_requests`) | 줄은 칩 거래 등이 참조해 영구 보관, 저장된 응답만 7일 뒤 비움(`REQUEST_EXPIRED`) |
+| 바카라·드래곤 타이거·크래시의 베팅 없는 판 | 끝나고 하루 뒤 지움(테이블이 가리키는 지금 판은 남김) |
 
 ## 검증 명령
 
@@ -277,7 +288,7 @@ VOICEDEAL_DOMAIN=
 - `setup`: 스왑 1GB, rclone, Java 21, PostgreSQL 18(PGDG), Caddy 설치, DB 계정·DB 생성, Caddy·systemd·백업 cron 설치. DB 비밀번호는 서버에서 무작위로 만들어 `/etc/voicedeal/voicedeal.env`(root 전용)에만 저장합니다. 다시 실행해도 기존 DB와 비밀번호를 덮어쓰지 않습니다.
 - `deploy`: 프론트 빌드·테스트, 백엔드 `package`(테스트 포함. 로컬 테스트 DB를 켜고 `TEST_DB_URL`을 직접 설정하므로 DB 통합 테스트도 항상 돈다) → jar와 `web/` 업로드 → 이전 버전 보관 후 교체·재시작 → 서버 내부 health UP 확인 → `https://도메인/api/health` 확인. 서버에서 health UP이 되지 않으면 자동으로 이전 버전으로 되돌립니다.
 - Caddy 설정(`infra/lightsail/Caddyfile`)은 `deploy`가 아니라 `setup`이 설치한다. 설정을 바꿨으면 `setup`을 다시 실행해야 서버에 반영된다.
-- `error-reports`: 운영 DB의 처리 전 오류 신고를 최근 순으로 한 줄에 하나씩 JSON으로 출력합니다(읽기 전용, `-Limit 20` 기본, `-All`이면 처리 완료 포함). 개발 도구(Claude Code 등)가 회원 신고와 함께 온 화면 오류를 읽을 때 씁니다. `image_count`가 있으면 `error-report-images -ReportId <번호>`로 그 신고의 사진을 내 PC 임시 폴더(`-OutDir`로 바꿀 수 있음)에 받습니다(읽기 전용).
+- `error-reports`: 운영 DB의 처리 전 오류 신고를 최근 순으로 한 줄에 하나씩 JSON으로 출력합니다(읽기 전용, `-Limit 20` 기본, `-All`이면 처리 완료 포함). 개발 도구(Claude Code 등)가 회원 신고와 함께 온 화면 오류를 읽을 때 씁니다. 처리한 신고의 사진은 처리 30일 뒤 지워집니다. `image_count`가 있으면 `error-report-images -ReportId <번호>`로 그 신고의 사진을 내 PC 임시 폴더(`-OutDir`로 바꿀 수 있음)에 받습니다(읽기 전용).
 - `status`: 서비스 상태·health·디스크·메모리 확인. `rollback`: 직전 버전으로 되돌리기. `package`: 업로드 없이 `backend/target/release`만 만듭니다.
 - 안전장치(여러 세션이 동시에 작업하므로): `deploy`는 빌드 전에 `git fetch`로 확인해 ① 커밋 안 된 변경(추적 파일 전체, `frontend`·`backend`·`infra`·`scripts` 아래 새 파일)이 있거나 ② 현재 커밋이 `origin/main`과 다르면 멈춥니다. `deploy`·`rollback`은 서버의 `/run/lock/voicedeal-deploy` 잠금을 잡고 끝나면(실패해도) 풉니다. 다른 배포가 진행 중이면 누가·언제 잡았는지 보여 주고 멈춥니다. 중단된 배포로 잠금이 남으면 `./scripts/deploy-lightsail.ps1 unlock`으로 풉니다(서버를 재부팅해도 풀립니다).
 - git worktree에서 실행하면 `.env.deploy`와 `.tools/jdk21`은 원래 클론에서 찾습니다. 새 worktree에는 `node_modules`가 없으므로 먼저 `npm --prefix frontend ci`를 실행합니다.

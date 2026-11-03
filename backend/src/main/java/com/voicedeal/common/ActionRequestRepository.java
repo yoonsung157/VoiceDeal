@@ -11,7 +11,14 @@ import org.springframework.stereotype.Repository;
 @Profile("!skeleton")
 public class ActionRequestRepository {
 
-	public record StoredRequest(long id, String actionType, String requestHash, String responseBody) {
+	/**
+	 * 저장된 응답을 비운 표시. 응답은 끊긴 요청의 결과를 다시 보여 줄 때만 쓰므로 7일 지나면 이것으로 바꾼다
+	 * ({@link RecordCleanupService}). 줄은 칩 거래 등이 참조해 지우지 않는다.
+	 */
+	public static final String EXPIRED = "{\"expired\": true}";
+
+	/** expired면 응답을 비운 오래된 요청이라 responseBody를 다시 보여 줄 수 없다. */
+	public record StoredRequest(long id, String actionType, String requestHash, String responseBody, boolean expired) {
 	}
 
 	private final JdbcClient jdbc;
@@ -22,13 +29,15 @@ public class ActionRequestRepository {
 
 	public Optional<StoredRequest> find(long userId, UUID requestId) {
 		return jdbc.sql("""
-				SELECT id, action_type, request_hash, response_body::text AS response_body
+				SELECT id, action_type, request_hash, response_body::text AS response_body,
+				       response_body = CAST(:expired AS jsonb) AS expired
 				FROM action_requests WHERE user_id = :userId AND request_id = :requestId
 				""")
 				.param("userId", userId)
 				.param("requestId", requestId)
+				.param("expired", EXPIRED)
 				.query((rs, n) -> new StoredRequest(rs.getLong("id"), rs.getString("action_type"),
-						rs.getString("request_hash"), rs.getString("response_body")))
+						rs.getString("request_hash"), rs.getString("response_body"), rs.getBoolean("expired")))
 				.optional();
 	}
 
