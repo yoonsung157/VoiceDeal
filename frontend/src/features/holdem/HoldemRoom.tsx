@@ -86,13 +86,19 @@ function Settlement({ room, hand, now }: { room: RoomView; hand: Hand; now: numb
 }
 
 /** 내 차례의 행동 칸. 레이즈는 빠른 선택이나 직접 입력한 총액(50칩 단위)으로 보낸다. */
-function ActionBar({ hand, me, busy, onPlay }: { hand: Hand; me: Player; busy: boolean; onPlay: (action: 'FOLD' | 'CHECK' | 'CALL' | 'RAISE' | 'ALL_IN', amount?: number) => void }) {
+/**
+ * 내 차례의 행동 칸. 휴대폰 폭에서는 화면 아래에 붙어(sticky) 보드·자리를 보면서 바로 누를 수 있다(2026-11-03 사용자 결정).
+ * 붙어 있는 동안 위쪽 팟 칸의 시간이 안 보일 수 있어 남은 초를 머리줄에 함께 보여 준다.
+ */
+function ActionBar({ hand, me, busy, seconds, onPlay }: { hand: Hand; me: Player; busy: boolean; seconds: number | null; onPlay: (action: 'FOLD' | 'CHECK' | 'CALL' | 'RAISE' | 'ALL_IN', amount?: number) => void }) {
   const presets = raisePresets(hand, me);
   const [raiseTo, setRaiseTo] = useState<number>(hand.minRaiseTo ?? 0);
   useEffect(() => { setRaiseTo(hand.minRaiseTo ?? 0); }, [hand.roundId, hand.version, hand.minRaiseTo]);
   const valid = clampRaise(hand, raiseTo) === raiseTo;
   const has = (action: keyof typeof ACTION_LABELS) => hand.myActions[action] !== undefined;
   return <div className="he-actions" role="group" aria-label="행동">
+    <p className="he-actions-head"><b>내 차례</b>{seconds !== null && <span className={seconds <= 5 ? 'hurry' : undefined}> · {seconds}초</span>}
+      <span className="muted"> · 팟 {formatChips(hand.pot)}</span></p>
     <div className="poker-actions">
       {has('FOLD') && <button type="button" className="ghost" disabled={busy} onClick={() => onPlay('FOLD')}>폴드</button>}
       {has('CHECK') && <button type="button" disabled={busy} onClick={() => onPlay('CHECK')}>체크</button>}
@@ -178,7 +184,7 @@ export function HoldemRoom({ roomId }: { roomId: number }) {
 
     {hand?.phase === 'SETTLED' && <Settlement room={room} hand={hand} now={now} />}
 
-    {myTurn && hand && me && <ActionBar key={`${hand.roundId}-${hand.version}`} hand={hand} me={me} busy={game.busy} onPlay={game.play} />}
+    {myTurn && hand && me && <ActionBar key={`${hand.roundId}-${hand.version}`} hand={hand} me={me} busy={game.busy} seconds={seconds} onPlay={game.play} />}
 
     {inHand && <HoldemVoice game={game} />}
 

@@ -1253,6 +1253,9 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .he-allin { color: var(--rose); font-weight: 900; }
 .he-actions { margin-top: 16px; display: grid; gap: 10px; }
 .he-actions .poker-actions { margin-top: 0; }
+.he-actions-head { margin: 0; font-size: .85rem; }
+.he-actions-head b { color: var(--cyan); }
+.he-actions-head .hurry { color: var(--rose); font-weight: 900; }
 .he-allin-button { border-color: var(--rose); color: var(--rose); }
 .he-raise { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-deep); }
 .he-raise-presets { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1260,6 +1263,21 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .he-raise-input { display: grid; gap: 4px; font-size: .75rem; color: var(--text-secondary); width: 130px; }
 .he-raise-input input { padding: 8px 10px; }
 .he-raise .muted { flex-basis: 100%; margin: 0; font-size: .8rem; }
+/* 휴대폰: 내 차례 행동 칸을 화면 아래에 붙인다(2026-11-03 사용자 결정). 레이즈 빠른 선택은 한 줄로 옆으로 넘기고 안내 문구는 줄인다. */
+@media (max-width: 720px) {
+  .he-actions { position: sticky; bottom: 0; z-index: 30; gap: 8px; margin: 12px 0 0; grid-template-columns: minmax(0, 1fr); padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: var(--hud); border: 1px solid var(--line-strong); border-bottom: none; border-radius: 16px 16px 0 0;
+    box-shadow: 0 -10px 24px rgb(0 0 0 / .55); }
+  .he-actions .poker-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; }
+  .he-actions .poker-actions button { padding: 10px 6px; }
+  .he-raise { padding: 8px; gap: 6px 8px; flex-wrap: nowrap; }
+  .he-raise-presets { flex-wrap: nowrap; overflow-x: auto; min-width: 0; flex: 1 1 0; scrollbar-width: none; }
+  .he-raise-presets button { flex: none; padding: 8px 10px; font-size: .78rem; }
+  /* 휴대폰은 총액 입력칸을 숨기고 빠른 선택(옆으로 넘김)과 레이즈 버튼만 둔다. 직접 금액은 음성("레이즈 오백")으로 말한다. */
+  .he-raise-input { display: none; }
+  .he-raise .primary { flex: none; min-height: 0; padding: 10px 12px; font-size: .82rem; }
+  .he-raise .muted { display: none; }
+}
 @media (max-width: 720px) {
   .he-board .card { width: 48px; height: 68px; font-size: 1rem; }
   .he-board { gap: 5px; }
