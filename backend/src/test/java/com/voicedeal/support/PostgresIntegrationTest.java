@@ -51,6 +51,7 @@ public abstract class PostgresIntegrationTest {
 		registry.add("voicedeal.seven-poker.scheduler", () -> "false");
 		registry.add("voicedeal.holdem.scheduler", () -> "false");
 		registry.add("voicedeal.hilo.scheduler", () -> "false");
+		registry.add("voicedeal.live-tables.scheduler", () -> "false");
 	}
 
 	protected ApiClient newClient() {

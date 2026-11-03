@@ -9,7 +9,7 @@ import com.voicedeal.card.CardSource;
 /** 표준 바카라(펀토 방코) 점수·내추럴·세 번째 카드 규칙. */
 public final class BaccaratGame {
 
-	/** 라운드마다 새로 섞는 8덱 슈를 쓴다. */
+	/** 8덱 슈. 공유 테이블은 슈를 판마다 이어 쓰고 1/5 아래로 남으면 새로 섞는다(LiveTableService). */
 	public static final int DECKS = 8;
 
 	private BaccaratGame() {

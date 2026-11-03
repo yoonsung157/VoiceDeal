@@ -218,7 +218,7 @@ class AccountApiTest extends PostgresIntegrationTest {
 	void signedInUserCanUseTheGameApis() throws Exception {
 		ApiClient client = signedUpClient(uniqueLoginId());
 		client.get("/api/chips/balance").andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(10_000));
-		client.get("/api/baccarat/state").andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(10_000));
+		client.get("/api/baccarat/table").andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(10_000));
 		client.post("/api/chips/top-up", "{\"requestId\":\"" + java.util.UUID.randomUUID() + "\"}")
 			.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TOP_UP_NOT_ALLOWED"));
 	}
