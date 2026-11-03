@@ -23,6 +23,15 @@ public class ChipTransactionRepository {
 				.single();
 	}
 
+	/** 관리자가 그날(한국 시간 날짜) 더 준 무료 충전 횟수 합. */
+	public int topUpBonusOn(long userId, java.time.LocalDate day) {
+		return jdbc.sql("SELECT coalesce(sum(extra), 0) FROM admin_top_up_grants WHERE target_user_id = :userId AND grant_day = :day")
+				.param("userId", userId)
+				.param("day", day)
+				.query(Integer.class)
+				.single();
+	}
+
 	public void insert(long userId, long actionRequestId, Long betId, ChipTransactionType type, long amount,
 			long balanceAfter) {
 		jdbc.sql("""

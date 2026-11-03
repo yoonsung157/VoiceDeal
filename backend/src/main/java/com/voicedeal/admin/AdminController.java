@@ -21,11 +21,14 @@ public class AdminController {
     private final AdminBackupStatus backup;
     private final MemberStatusService memberStatus;
     private final AdminServerStatus server;
-    public AdminController(AdminService service, AdminBackupStatus backup, MemberStatusService memberStatus, AdminServerStatus server) {
-        this.service = service; this.backup = backup; this.memberStatus = memberStatus; this.server = server;
+    private final TopUpBonusService topUpBonus;
+    public AdminController(AdminService service, AdminBackupStatus backup, MemberStatusService memberStatus, AdminServerStatus server,
+            TopUpBonusService topUpBonus) {
+        this.service = service; this.backup = backup; this.memberStatus = memberStatus; this.server = server; this.topUpBonus = topUpBonus;
     }
     public record ChangeRequest(UUID requestId, BigDecimal expectedBalance, BigDecimal balance, String reason) {}
     public record StatusRequest(UUID requestId, String status, String reason) {}
+    public record TopUpBonusRequest(UUID requestId, Integer extra, String reason) {}
     @GetMapping("/dashboard")
     public Map<String, Object> dashboard() {
         // 서버 밖 백업 결과와 서버 상태는 DB가 아니라 서버 파일·JVM에서 읽는다(AdminBackupStatus, AdminServerStatus).
@@ -46,6 +49,11 @@ public class AdminController {
     @PostMapping("/users/{id}/status")
     public MemberStatusService.StatusChange status(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable long id, @RequestBody StatusRequest body) {
         return memberStatus.change(admin.id(), id, body.requestId(), body.status(), body.reason());
+    }
+    /** 그 회원에게 오늘(한국 시간)만 무료 충전 횟수를 더 준다. */
+    @PostMapping("/users/{id}/top-up-bonus")
+    public TopUpBonusService.Grant topUpBonus(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable long id, @RequestBody TopUpBonusRequest body) {
+        return topUpBonus.grant(admin.id(), id, body.requestId(), body.extra(), body.reason());
     }
     private static Long integer(BigDecimal value) {
         try { return value == null ? null : value.longValueExact(); }

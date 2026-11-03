@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
+import com.voicedeal.chip.ChipService;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.IdempotentRequests;
 import com.voicedeal.common.RequestHash;
@@ -70,17 +71,20 @@ public class AdminService {
         return new Page(rows, count, page, PAGE_SIZE);
     }
     public Map<String, Object> member(long id) {
-        // 마지막 상태 변경(정지·해제·탈퇴 처리)의 사유와 관리자도 함께 보여 준다.
+        // 마지막 상태 변경(정지·해제·탈퇴 처리)의 사유와 관리자, 오늘 무료 충전 쓴 횟수·한도도 함께 보여 준다.
         return jdbc.sql("""
             SELECT u.id, u.login_id, u.nickname, u.chip_balance, u.status, u.role, u.created_at::text AS created_at,
                 u.suspended_at::text AS suspended_at, u.withdrawn_at::text AS withdrawn_at,
-                a.reason AS status_reason, a.created_at::text AS status_changed_at, admin.login_id AS status_admin_login_id
+                a.reason AS status_reason, a.created_at::text AS status_changed_at, admin.login_id AS status_admin_login_id,
+                (SELECT count(*) FROM chip_transactions t WHERE t.user_id=u.id AND t.type='TOP_UP' AND t.created_at >= :since) AS top_up_used_today,
+                :base + (SELECT coalesce(sum(g.extra),0) FROM admin_top_up_grants g WHERE g.target_user_id=u.id AND g.grant_day=:day) AS top_up_limit_today
             FROM users u
             LEFT JOIN LATERAL (SELECT * FROM admin_status_audits WHERE target_user_id=u.id ORDER BY id DESC LIMIT 1) a ON true
             LEFT JOIN users admin ON admin.id=a.admin_user_id
             WHERE u.id=:id
             """)
-            .param("id", id).query().listOfRows().stream().findFirst().orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "회원을 찾을 수 없습니다."));
+            .param("id", id).param("since", ChipService.todayStart()).param("base", ChipService.TOP_UP_DAILY_LIMIT)
+            .param("day", LocalDate.now(ChipService.SEOUL)).query().listOfRows().stream().findFirst().orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "회원을 찾을 수 없습니다."));
     }
 
     /** 카드 원본·서버 상태 JSON·비밀번호·세션은 어느 조회에도 포함하지 않는다. */
