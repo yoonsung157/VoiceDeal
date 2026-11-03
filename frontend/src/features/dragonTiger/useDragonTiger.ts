@@ -68,8 +68,8 @@ export function useDragonTiger() {
   /** 고른 자리에 칩 하나를 더한다. 자리가 없거나 한도를 넘으면 false(칩이 날아가지 않는다). */
   const add = (amount: number) => {
     if (!editable || !target) return false;
-    const next = addChip(bets, target, amount);
-    if (!next) { live.setMessage('한 판 합계는 10,000칩까지예요.'); return false; }
+    const next = addChip(bets, target, amount, balance);
+    if (!next) { live.setMessage('잔액 안에서만 걸 수 있어요.'); return false; }
     added.current.push([target, next[target]! - (bets[target] ?? 0)]);
     setChip(amount); live.setMessage('');
     changeBets(next, true);
@@ -110,8 +110,8 @@ export function useDragonTiger() {
     if (isStale(ticket, voiceTicket())) return { message: '말하는 동안 베팅이나 판이 바뀌어 음성 결과를 적용하지 않았어요.', applied: false };
     let next = currentBets;
     if (command.spot) {
-      const raised = addChip(currentBets, command.spot, command.stake ?? currentChip);
-      if (!raised) return { message: '한 판 합계는 10,000칩까지라 더 올릴 수 없어요.', applied: false };
+      const raised = addChip(currentBets, command.spot, command.stake ?? currentChip, latest.current.view?.balance ?? 0);
+      if (!raised) return { message: '잔액보다 많이 걸 수 없어 더 올리지 않았어요.', applied: false };
       next = raised;
       changeBets(next);
       setTarget(command.spot);

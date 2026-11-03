@@ -145,7 +145,7 @@ export function RaccoonHuntTable() {
     </div>
 
     <p className="label rh-chips-label">CHIPS · <b className="stake">{formatChips(stake)}칩</b> <span className="muted">
-      {cave ? `${CAVE_LABELS[cave]}에 걸기 · 맞히면 ${formatChips(winPayout(stake))}칩 (100~10,000)` : '너구리가 나올 동굴을 먼저 골라 주세요'}</span></p>
+      {cave ? `${CAVE_LABELS[cave]}에 걸기 · 맞히면 ${formatChips(winPayout(stake))}칩 (100칩 이상)` : '너구리가 나올 동굴을 먼저 골라 주세요'}</span></p>
     <div className="chip-rack">
       <ChipRack disabled={!game.editable || !cave} onAdd={game.add}
         target={() => (cave && stacks.current[cave]) || null} />

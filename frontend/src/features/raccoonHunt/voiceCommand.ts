@@ -1,5 +1,5 @@
 import { amountTokens, parseKoreanNumber } from '../../shared/koreanNumber';
-import { MAX_STAKE, MIN_STAKE, STAKE_UNIT } from './caves';
+import { MIN_STAKE, STAKE_UNIT } from './caves';
 import type { Cave } from './caves';
 
 /**
@@ -41,8 +41,8 @@ export function parseRaccoonHuntCommand(transcript: string): VoiceCommand {
   const amounts = amountTokens(text.replace(/\s/g, ''));
   const stake = amounts.length ? parseKoreanNumber(amounts[0]) : null;
   if (amounts.length > 1 || Number.isNaN(stake)) return { kind: 'reject', reason: '금액이 여러 개이거나 알아듣기 어려워요. 하나만 말해 주세요.' };
-  if (stake !== null && (stake < MIN_STAKE || stake > MAX_STAKE || stake % STAKE_UNIT !== 0)) {
-    return { kind: 'reject', reason: `${stake.toLocaleString('ko-KR')}칩은 걸 수 없어요. 100칩 단위로 100~10,000칩이에요.` };
+  if (stake !== null && (stake < MIN_STAKE || stake % STAKE_UNIT !== 0)) {
+    return { kind: 'reject', reason: `${stake.toLocaleString('ko-KR')}칩은 걸 수 없어요. 100칩 이상, 100칩 단위로 말해 주세요.` };
   }
   if (cave === null && stake === null && !start) {
     return { kind: 'reject', reason: '너구리 찾기 명령을 알아듣지 못했어요. 예: "가운데 동굴 천", "3번 오백", "시작".' };

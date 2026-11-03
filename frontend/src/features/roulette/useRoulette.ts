@@ -4,7 +4,7 @@ import { browserStorage } from '../../shared/storage';
 import { useSession } from '../auth/session';
 import { getState, lookupSpin, spin } from './api';
 import type { RouletteState, SpinResult } from './api';
-import { MAX_TOTAL, blockReason, toBets, total } from './board';
+import { blockReason, toBets, total } from './board';
 import type { Layout, Spot } from './board';
 import { playSpin, recoverPending } from './spinFlow';
 import type { FlowDeps, PendingSpin } from './spinFlow';
@@ -162,7 +162,7 @@ export function useRoulette() {
   /** 자리에 칩 하나를 올린다. 한 판 합계를 넘으면 올리지 않는다. */
   const place = (spot: Spot, amount: number): boolean => {
     if (!editable) return false;
-    if (total(layout) + amount > MAX_TOTAL) { setMessage('한 판 합계는 10,000칩까지예요.'); return false; }
+    if (total(layout) + amount > (table?.balance ?? 0)) { setMessage('잔액 안에서만 걸 수 있어요.'); return false; }
     layoutVersion.current++;
     setLayout((current) => ({ ...current, [spot]: (current[spot] ?? 0) + amount }));
     setPlaced((list) => [...list, { spot, amount }]);
@@ -196,7 +196,7 @@ export function useRoulette() {
     // 말한 자리는 그 금액으로 바꾸고 나머지 자리는 그대로 둔다.
     const next = { ...currentLayout };
     for (const bet of command.bets) next[bet.spot] = bet.amount;
-    if (total(next) > MAX_TOTAL) return { message: '한 판 합계가 10,000칩을 넘어 적용하지 않았어요.', applied: false };
+    if (total(next) > current.balance) return { message: '한 판 합계가 잔액을 넘어 적용하지 않았어요.', applied: false };
     if (command.bets.length) replaceLayout(next);
     if (!command.spin) return { message: '판에 칩을 올렸어요. 칩은 돌릴 때 빠져요.', applied: true };
     const reason = blockReason(next, current.balance);

@@ -1,10 +1,10 @@
 import type { LineWin, PayLine, SlotSymbol } from './api';
 
 // 규칙은 서버(SlotMachine)가 정한다. 여기 값은 화면 표시와 요청 전 안내용이다(PROJECT.md "슬롯 규칙").
+// 최대 금액은 없다(잔액까지, 2026-11-03 사용자 결정 "싹다 배팅제한 없애고").
 export const MIN_STAKE = 100;
-export const MAX_STAKE = 10_000;
 export const STAKE_UNIT = 100;
-export const STAKE_PRESETS = [100, 500, 1000, 5000, 10_000];
+export const STAKE_PRESETS = [100, 500, 1000, 5000, 10_000, 50_000, 100_000];
 
 /** pay는 한 줄 금액(스핀 금액 ÷ 5) 기준 배당. 높은 배당부터 적는다. */
 export const SYMBOL_INFO: Record<SlotSymbol, { face: string; name: string; pay: number }> = {
@@ -25,17 +25,17 @@ export const LINE_NAMES: Record<PayLine, string> = {
   TOP: '위 줄', MIDDLE: '가운데 줄', BOTTOM: '아래 줄', DIAGONAL_DOWN: '↘ 대각선', DIAGONAL_UP: '↗ 대각선',
 };
 
-export const isValidStake = (stake: number) => stake >= MIN_STAKE && stake <= MAX_STAKE && stake % STAKE_UNIT === 0;
+export const isValidStake = (stake: number) => stake >= MIN_STAKE && stake % STAKE_UNIT === 0;
 
 /** 스핀할 수 없는 이유. 스핀할 수 있으면 null. */
 export function blockReason(stake: number, balance: number): string | null {
-  if (!isValidStake(stake)) return '스핀 금액은 100~10,000칩, 100칩 단위예요.';
+  if (!isValidStake(stake)) return '스핀 금액은 100칩 이상, 100칩 단위예요.';
   if (stake > balance) return '잔액이 부족해요. 금액을 줄이거나 충전해 주세요.';
   return null;
 }
 
-/** 100칩씩 올리거나 내린다. 한도를 넘지 않는다. */
-export const stepStake = (stake: number, delta: number) => Math.min(MAX_STAKE, Math.max(MIN_STAKE, stake + delta));
+/** 100칩씩 올리거나 내린다. 100칩 아래로는 내려가지 않는다. */
+export const stepStake = (stake: number, delta: number) => Math.max(MIN_STAKE, stake + delta);
 
 /** 당첨 줄이 지나는 칸(`릴-행`). */
 export function winningCells(wins: LineWin[]): Set<string> {

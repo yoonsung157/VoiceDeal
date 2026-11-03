@@ -39,8 +39,9 @@ it('늦게 온 응답과 재전송 결과는 이미 진행된 화면을 덮어�
   expect(isNewer({ ...view, version: 5 }, { ...view, roundNo: 3, version: 0 })).toBe(true);
   expect(isNewer({ ...view, roundNo: 3 }, { ...view, version: 9 })).toBe(false);
 });
-it('베팅 금액은 최대·잔액을 넘지 않고, 행동 추가 금액을 계산한다', () => {
-  expect(addStake(9500, 1000, 50_000)).toBe(10_000);
+it('베팅 금액은 잔액을 넘지 않고(최대 없음), 행동 추가 금액을 계산한다', () => {
+  expect(addStake(9500, 1000, 50_000)).toBe(10_500);
+  expect(addStake(40_000, 50_000, 50_000)).toBe(50_000);
   expect(addStake(0, 5000, 1250)).toBe(1200);
   expect(stakeBlock(0, 1000)).toBe('100칩 이상 걸어 주세요.');
   expect(stakeBlock(1000, 900)).toBe('잔액이 부족해요.');

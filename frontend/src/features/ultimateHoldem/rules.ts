@@ -1,9 +1,8 @@
 // 규칙은 서버(UltimateHoldemRules)가 정한다. 여기 값은 화면 표시와 요청 전 안내용이다(PROJECT.md "얼티밋 홀덤 규칙").
 import type { RoundView } from './api';
 
+// 최대 금액은 없다(잔액까지, 2026-11-03 사용자 결정 "싹다 배팅제한 없애고").
 export const MIN_ANTE = 100;
-export const MAX_ANTE = 1500;
-export const MAX_TRIPS = 1000;
 export const STAKE_UNIT = 100;
 
 export const ACTIONS = ['PLAY_4X', 'PLAY_3X', 'PLAY_2X', 'PLAY_1X', 'CHECK', 'FOLD'] as const;
@@ -30,8 +29,8 @@ export const TRIPS_PAYS: [Category, string][] = [['ROYAL_FLUSH', '50:1'], ['STRA
 /** 카드를 받을 수 없는 이유. 받을 수 있으면 null. 리버 1배 플레이까지 낼 수 있어야 한다(앤티 × 3 + 트립스). */
 export function dealBlock(ante: number, trips: number, balance: number): string | null {
   if (ante < MIN_ANTE) return '앤티를 올려 주세요. 블라인드는 앤티와 같은 금액이 함께 걸려요.';
-  if (ante > MAX_ANTE || ante % STAKE_UNIT !== 0) return '앤티는 100~1,500칩, 100칩 단위예요.';
-  if (trips > MAX_TRIPS || trips % STAKE_UNIT !== 0) return '트립스는 0~1,000칩, 100칩 단위예요.';
+  if (ante % STAKE_UNIT !== 0) return '앤티는 100칩 이상, 100칩 단위예요.';
+  if (trips % STAKE_UNIT !== 0) return '트립스는 100칩 단위예요.';
   if (ante * 3 + trips > balance) return '잔액이 부족해요. 앤티의 3배와 트립스 금액이 필요해요.';
   return null;
 }

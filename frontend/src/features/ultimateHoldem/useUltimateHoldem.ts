@@ -5,7 +5,7 @@ import type { SendDeps } from '../../shared/api/retry';
 import { useSession } from '../auth/session';
 import { act, dealRound, getState } from './api';
 import type { RoundView } from './api';
-import { ACTION_MULTIPLE, MAX_ANTE, MAX_TRIPS, addTo, dealBlock, isNewer, newlyShown } from './rules';
+import { ACTION_MULTIPLE, STAKE_UNIT, addTo, dealBlock, isNewer, newlyShown } from './rules';
 import type { Action } from './rules';
 import { isStale } from './voiceCommand';
 import type { VoiceCommand, VoiceTicket } from './voiceCommand';
@@ -166,9 +166,12 @@ export function useUltimateHoldem() {
   /** 고른 자리에 칩 하나를 더한다. 한도를 넘으면 false(칩이 날아가지 않는다). */
   const add = (amount: number) => {
     if (!canBet) return false;
-    const [now, max] = target === 'ANTE' ? [ante, MAX_ANTE] : [trips, MAX_TRIPS];
+    // 최대는 없고 리버 1배 플레이까지 낼 수 있는 만큼(앤티 × 3 + 트립스 ≤ 잔액)만 올린다.
+    const balance = table?.balance ?? 0;
+    const floor = (n: number) => Math.max(0, Math.floor(n / STAKE_UNIT) * STAKE_UNIT);
+    const [now, max] = target === 'ANTE' ? [ante, floor((balance - trips) / 3)] : [trips, floor(balance - ante * 3)];
     const next = addTo(now, amount, max);
-    if (next === now) { setMessage(target === 'ANTE' ? '앤티는 1,500칩까지예요.' : '트립스는 1,000칩까지예요.'); return false; }
+    if (next <= now) { setMessage('잔액 안에서만 걸 수 있어요(앤티의 3배와 트립스가 필요해요).'); return false; }
     added.current.push([target, next - now]);
     setMessage('');
     if (target === 'ANTE') changeStakes(next, trips, true); else changeStakes(ante, next, true);

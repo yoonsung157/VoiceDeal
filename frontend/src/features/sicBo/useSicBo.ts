@@ -140,8 +140,8 @@ export function useSicBo() {
 
   const place = (spot: Spot) => {
     if (!editable) return;
-    const next = addChip(bets, spot, chip);
-    if (!next) { setMessage('한 판 합계는 10,000칩까지예요.'); return; }
+    const next = addChip(bets, spot, chip, table?.balance ?? 0);
+    if (!next) { setMessage('잔액 안에서만 걸 수 있어요.'); return; }
     changeBets(next); setMessage('');
   };
   const clear = () => { if (editable) { changeBets({}); setMessage(''); } };
@@ -167,8 +167,8 @@ export function useSicBo() {
     if (command.kind === 'reject') return { message: command.reason, applied: false };
     let next = currentBets;
     if (command.spot) {
-      const placed = addChip(currentBets, command.spot, command.stake ?? currentChip);
-      if (!placed) return { message: '한 판 합계는 10,000칩까지라 더 올릴 수 없어요.', applied: false };
+      const placed = addChip(currentBets, command.spot, command.stake ?? currentChip, current.balance);
+      if (!placed) return { message: '잔액보다 많이 걸 수 없어 더 올리지 않았어요.', applied: false };
       next = placed;
       changeBets(next);
     }

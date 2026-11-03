@@ -21,12 +21,13 @@ it('판 경로로 보내고 결과 형식을 검사한다', async () => {
   expect(isHuntResult({ ...result, outcome: 'HALF' })).toBe(false);
 });
 
-it('맞히면 원금 포함 2.9배, 칩은 10,000까지 100 단위로 쌓는다', () => {
+it('맞히면 원금 포함 2.9배, 칩은 잔액까지 100 단위로 쌓는다(최대 없음)', () => {
   expect(winPayout(100)).toBe(290);
   expect(winPayout(10_000)).toBe(29_000);
   expect(addChip(0, 500)).toBe(500);
-  expect(addChip(9_800, 1000)).toBe(10_000);
-  expect(addChip(10_000, 100)).toBeNull();
+  expect(addChip(9_800, 1000)).toBe(10_800);
+  expect(addChip(9_800, 1000, 10_000)).toBe(10_000);
+  expect(addChip(10_000, 100, 10_000)).toBeNull();
 });
 
 it('동굴·금액·잔액 순서로 시작할 수 없는 이유를 알려 준다', () => {

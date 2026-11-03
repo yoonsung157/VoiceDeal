@@ -1,7 +1,7 @@
 import type { RoundView } from './api';
 
-// 판돈 한도는 블랙잭과 같다(서버 VideoPokerRules). 최종 검증은 서버가 한다.
-export { MAX_STAKE, MIN_STAKE, STAKE_UNIT, addStake, stakeBlock } from '../blackjack/flow';
+// 판돈 한도는 블랙잭과 같다(서버 VideoPokerRules, 최대 금액은 없다(잔액까지, 2026-11-03 사용자 결정 "싹다 배팅제한 없애고").) 최종 검증은 서버가 한다.
+export { MIN_STAKE, STAKE_UNIT, addStake, stakeBlock } from '../blackjack/flow';
 export { sendSame } from '../../shared/api/retry';
 export type { SendDeps } from '../../shared/api/retry';
 

@@ -52,13 +52,14 @@ it('이기는 자리를 서버 규칙과 같게 고른다', () => {
   expect(winningSpots([4, 4, 4]).has('TOTAL_12')).toBe(true);
 });
 
-it('칩은 자리마다 쌓이고 한 판 합계 10,000칩을 넘지 않는다', () => {
-  let bets = addChip({}, 'BIG', 5000)!;
-  bets = addChip(bets, 'BIG', 1000)!;
-  bets = addChip(bets, 'TOTAL_4', 5000)!;
+it('칩은 자리마다 쌓이고 한 판 합계가 잔액을 넘지 않는다(최대 없음)', () => {
+  let bets = addChip({}, 'BIG', 5000, 10_000)!;
+  bets = addChip(bets, 'BIG', 1000, 10_000)!;
+  bets = addChip(bets, 'TOTAL_4', 5000, 10_000)!;
   expect(bets).toEqual({ BIG: 6000, TOTAL_4: 4000 });
-  expect(addChip(bets, 'SMALL', 100)).toBeNull();
+  expect(addChip(bets, 'SMALL', 100, 10_000)).toBeNull();
   expect(betTotal(bets)).toBe(10_000);
+  expect(addChip(bets, 'SMALL', 100_000, 200_000)).toEqual({ BIG: 6000, TOTAL_4: 4000, SMALL: 100_000 });
   expect(betList({ TOTAL_4: 100, BIG: 200 })).toEqual([{ spot: 'BIG', stake: 200 }, { spot: 'TOTAL_4', stake: 100 }]);
   expect(blockReason({}, 1000)).toContain('자리를 골라');
   expect(blockReason({ BIG: 500 }, 400)).toContain('잔액');

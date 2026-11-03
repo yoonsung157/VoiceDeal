@@ -1,5 +1,5 @@
 import { amountTokens, parseKoreanNumber } from '../../shared/koreanNumber';
-import { MAX_STAKE, MIN_STAKE, STAKE_UNIT } from './flow';
+import { MIN_STAKE, STAKE_UNIT } from './flow';
 
 /**
  * 인식 문장에서 얻은 명령.
@@ -60,8 +60,8 @@ export function parseVoiceCommand(transcript: string): VoiceCommand {
   if (CANCEL.test(text)) {
     return stake !== null || start ? { kind: 'reject', reason: '취소와 다른 명령이 함께 있어요. 하나만 말해 주세요.' } : { kind: 'clear' };
   }
-  if (stake !== null && (stake < MIN_STAKE || stake > MAX_STAKE || stake % STAKE_UNIT !== 0)) {
-    return { kind: 'reject', reason: `${stake.toLocaleString('ko-KR')}칩은 걸 수 없어요. 100~10,000칩, 100칩 단위로 말해 주세요.` };
+  if (stake !== null && (stake < MIN_STAKE || stake % STAKE_UNIT !== 0)) {
+    return { kind: 'reject', reason: `${stake.toLocaleString('ko-KR')}칩은 걸 수 없어요. 100칩 이상, 100칩 단위로 말해 주세요.` };
   }
   if (stake === null && !start) return { kind: 'reject', reason: '명령을 알아듣지 못했어요. 예: "천 걸고 시작", "1번 3번 남기고 바꿔".' };
   return { kind: 'bet', stake, start };

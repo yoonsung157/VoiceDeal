@@ -1,5 +1,5 @@
 import { amountTokens, parseKoreanNumber } from '../../shared/koreanNumber';
-import { MAX_ANTE, MAX_TRIPS, STAKE_UNIT } from './rules';
+import { STAKE_UNIT } from './rules';
 import type { Action } from './rules';
 
 /**
@@ -59,9 +59,8 @@ export function parseUltimateCommand(transcript: string): VoiceCommand {
   }
   if (stake !== null) {
     const spot = TRIPS.test(text) ? 'TRIPS' : 'ANTE';
-    const max = spot === 'TRIPS' ? MAX_TRIPS : MAX_ANTE;
-    if (stake < STAKE_UNIT || stake > max || stake % STAKE_UNIT !== 0) {
-      return { kind: 'reject', reason: `${spot === 'TRIPS' ? '트립스' : '앤티'}는 100~${max.toLocaleString('ko-KR')}칩, 100칩 단위로 말해 주세요.` };
+    if (stake < STAKE_UNIT || stake % STAKE_UNIT !== 0) {
+      return { kind: 'reject', reason: `${spot === 'TRIPS' ? '트립스' : '앤티'}는 100칩 이상, 100칩 단위로 말해 주세요.` };
     }
     return { kind: 'bet', spot, stake, start };
   }

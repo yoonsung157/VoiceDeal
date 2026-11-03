@@ -1,5 +1,5 @@
 import { parseKoreanNumber } from '../../shared/koreanNumber';
-import { MAX_TOTAL, STAKE_UNIT } from './board';
+import { STAKE_UNIT } from './board';
 import type { Bet } from './api';
 import type { OutsideSpot, Spot } from './board';
 
@@ -33,8 +33,9 @@ const SPOTS: [RegExp, (m: RegExpExecArray) => Spot | null][] = [
   [/^(\d{1,2}|[영공일이삼사오육칠팔구십]{1,4})번(?!째)/, (m) => straight(m[1])],
 ];
 const LINK = /^(에다가|에다|에|으로|로|을|를)/;
-// "빨강에만 천"의 "만"은 조사다. 한 자리 최대가 만 칩이라 "만" 뒤에 금액이 더 붙으면 금액일 수 없다.
-const ONLY = /^만(?=[\d일이삼사오육칠팔구십백천])/;
+// "빨강에만 천"의 "만"은 조사다. 최대 베팅이 없어 "만오천"도 금액일 수 있으므로, 띄어쓰기를 지우기 전에
+// "에만"·"으로만"처럼 조사에 바로 붙은 "만" 뒤에 금액이 오면 그 "만"만 지운다("빨강에 만오천"은 15,000칩).
+const ONLY = /(에|으로|로)만(?=\s*[\d일이삼사오육칠팔구십백천])/g;
 const AMOUNT = /^(\d+|[일이삼사오육칠팔구십백천만]+)/;
 const FILLER = /^(칩씩|칩|씩|걸고|걸어|걸어줘|하고|그리고|이랑|랑|와|과|또|더|만|해줘|줘|요)/;
 
@@ -45,7 +46,7 @@ function straight(word: string): Spot | null {
   const n = /^\d+$/.test(word) ? Number(word) : /^[영공]$/.test(word) ? 0 : parseKoreanNumber(word);
   return Number.isInteger(n) && n >= 0 && n <= 36 ? `${n}` as Spot : null;
 }
-const validAmount = (n: number) => Number.isInteger(n) && n >= STAKE_UNIT && n <= MAX_TOTAL && n % STAKE_UNIT === 0;
+const validAmount = (n: number) => Number.isInteger(n) && n >= STAKE_UNIT && n % STAKE_UNIT === 0;
 
 /** 자리 뒤의 금액. "천삼열"처럼 붙어 있으면 다음 자리 앞까지 맞는 가장 긴 금액을 고른다. */
 function readAmount(rest: string): { amount: number; length: number } | null {
@@ -59,7 +60,7 @@ function readAmount(rest: string): { amount: number; length: number } | null {
 }
 
 export function parseRouletteCommand(transcript: string): VoiceCommand {
-  const text = transcript.toLowerCase().replace(/[\s.,!?·~]/g, '');
+  const text = transcript.toLowerCase().replace(ONLY, '$1').replace(/[\s.,!?·~]/g, '');
   if (NEGATION.test(text)) return { kind: 'reject', reason: '부정 표현이 있어 실행하지 않았어요. 원하는 자리와 금액만 다시 말해 주세요.' };
 
   const bets: Bet[] = [];
@@ -76,7 +77,6 @@ export function parseRouletteCommand(transcript: string): VoiceCommand {
     if (!match.spot) return { kind: 'reject', reason: '숫자는 0~36번까지만 걸 수 있어요.' };
     rest = rest.slice(match.m[0].length);
     rest = rest.slice(LINK.exec(rest)?.[0].length ?? 0);
-    rest = rest.replace(ONLY, '');
     const amount = readAmount(rest);
     if (!amount) return { kind: 'reject', reason: `${label(match.spot)}에 걸 금액도 말해 주세요. 예: "빨강에 천".` };
     if (Number.isNaN(amount.amount)) return { kind: 'reject', reason: '금액을 알아듣기 어려워요. 100칩 단위로 말해 주세요.' };
