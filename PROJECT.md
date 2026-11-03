@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 점검 수정: 방치된 판 자동 정리 누락(충전·칩 받기·상점), 너구리 딜러 그림 webp 변환 · `C:/Users/yoons/vd-worktrees/idle-fix` · `codex/idle-fix` · `chip/ChipService.java`, `message/MessageService.java`, `shop/ShopService.java`, `shared/assets/raccoon-dealer-*`, `shared/ui/dealerArt.ts`
 - 2026-11-03 · `C:/Users/yoons/code/VoiceDeal` PC · 멀티 텍사스 홀덤(**V20 예약**, 얼티밋 홀덤 V19는 `main`에 합침) · `C:/Users/yoons/vd-worktrees/holdem` · `codex/holdem` · `backend/.../holdem/`, `V20__add_holdem.sql`, `frontend/src/features/holdem/`, 라우트·로비 카드·관리자 게임 필터, `styles.css` 끝 홀덤 부분
 
 ## 사용자 지시 작업 — 최우선
