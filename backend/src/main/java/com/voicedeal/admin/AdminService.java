@@ -93,7 +93,7 @@ public class AdminService {
         validatePage(page);
         if (userId != null && userId <= 0) throw ApiException.badRequest("INVALID_USER", "회원 번호를 확인해 주세요.");
         String gameType = game == null ? "" : game;
-        if (!List.of("", "BACCARAT", "BLACKJACK", "SEVEN_POKER", "SLOT", "ROULETTE", "SIC_BO", "VIDEO_POKER", "DRAGON_TIGER", "RACCOON_HUNT", "ULTIMATE_HOLDEM", "HOLDEM", "HILO", "CRASH").contains(gameType)) throw ApiException.badRequest("INVALID_GAME", "게임 종류를 확인해 주세요.");
+        if (!List.of("", "BACCARAT", "BLACKJACK", "SEVEN_POKER", "SLOT", "ROULETTE", "SIC_BO", "VIDEO_POKER", "DRAGON_TIGER", "RACCOON_HUNT", "ULTIMATE_HOLDEM", "HOLDEM", "HILO", "CRASH", "RACCOON_RACE").contains(gameType)) throw ApiException.badRequest("INVALID_GAME", "게임 종류를 확인해 주세요.");
         LocalDate first = from == null ? LocalDate.of(2000,1,1) : from;
         LocalDate last = to == null ? LocalDate.now(SEOUL) : to;
         if (first.isAfter(last) || first.getYear() < 2000 || last.getYear() > 2100) throw ApiException.badRequest("INVALID_PERIOD", "조회 기간을 확인해 주세요.");
@@ -128,7 +128,9 @@ public class AdminService {
             a.balance_before, coalesce(a.reason, am.title, si.name) AS reason, coalesce(a.admin_user_id, am.admin_user_id) AS admin_user_id, actor.login_id AS admin_login_id
             """ : """
             b.id, u.id AS user_id, u.login_id, b.round_id, s.game_type, b.target, b.stake_amount,
-            b.payout_amount, b.status, b.outcome, b.created_at::text AS created_at, u.chip_balance AS current_balance,
+            b.payout_amount, b.status, b.outcome, b.created_at::text AS created_at,
+            -- 그때 당시 잔액: 이 베팅의 마지막 칩 거래 직후 잔액(이기면 지급 뒤, 지면 차감 뒤, 진행 중이면 지금까지). user_id 조건으로 사용자별 거래 인덱스를 탄다.
+            (SELECT ct.balance_after FROM chip_transactions ct WHERE ct.user_id=u.id AND ct.bet_id=b.id ORDER BY ct.id DESC LIMIT 1) AS balance_at_time,
             (SELECT string_agg((x->>'spot') || ':' || (x->>'amount'), ',' ORDER BY n) FROM jsonb_array_elements(rr.bets) WITH ORDINALITY AS e(x, n)) AS roulette_spots,
             cb.cashout::text AS crash_cashout
             """;

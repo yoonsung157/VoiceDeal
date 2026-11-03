@@ -117,6 +117,9 @@ cd backend
 | `GET /api/crash/table` | 너구리 크래시 공유 판 상태: 단계(`IDLE`·`BETTING`·`RUNNING`·`SHOWING`), 판 번호, 베팅 마감·다음 판 시각, 배수가 오르기 시작한 시각·서버 시각·빠르기(`growth`, 배수 = e^(growth·지난 초))·최대 100배, 터진 배수(터진 뒤에만), 접속자 수, 잔액, 내 베팅(멈춘 배수·결과), 이번 판 건 사람(닉네임·금액·멈춘 배수), 최근 터진 배수 20개 |
 | `POST /api/crash/table/bets` `{requestId, roundId, stake}` | 이번 판에 걸기(100칩 이상 100칩 단위, 최대 없음, 한 판에 한 번, 자동 멈춤 없음). 오류 `BETTING_CLOSED`·`STALE_ROUND`·`ALREADY_BET`·`INVALID_BET`·`INSUFFICIENT_BALANCE` |
 | `POST /api/crash/table/cancel` · `/api/crash/table/cashout` `{requestId, roundId}` | 마감 전 취소, 배수가 오르는 동안 요청이 서버에 닿은 순간(DB 시각) 배수로 멈춰 받기(`NOT_RUNNING`·`CRASHED`·`ALREADY_CASHED_OUT`·`NO_BET`). 알림은 `/api/live-tables/ws?game=CRASH`의 `table-changed` |
+| `GET /api/raccoon-race/table` | 너구리 경주 공유 판 상태: 단계(`IDLE`·`BETTING`·`RUNNING`·`SHOWING`), 판 번호, 단계 끝 시각(베팅 마감·경주 끝·다음 판), 출발 시각·서버 시각, 배당 2.9, 너구리마다 8구간 통과 시각(`splits`, 출발 뒤 ms — 출발한 뒤에만), 1등(`winner`, 결과 때만), 접속자 수, 잔액, 내 베팅(너구리·금액·결과), 이번 판 건 사람, 너구리별 걸린 칩 합(`laneTotals`), 최근 1등 20개 |
+| `POST /api/raccoon-race/table/bets` `{requestId, roundId, lane, stake}` | 1~3번 너구리 하나에 걸기(100칩 이상 100칩 단위, 최대 없음, 한 판에 한 번). 1등이면 원금 포함 2.9배. 오류 `INVALID_LANE`·`BETTING_CLOSED`·`STALE_ROUND`·`ALREADY_BET`·`INVALID_BET`·`INSUFFICIENT_BALANCE` |
+| `POST /api/raccoon-race/table/cancel` `{requestId, roundId}` | 마감 전 취소(`NO_BET`). 알림은 `/api/live-tables/ws?game=RACCOON_RACE`의 `table-changed` |
 | `GET /api/chat?channel=…` | 게임 화면 채팅의 하루 안 최근 50개(오래된 것부터: 닉네임·내용·시각·내 것·관리자 여부)와 관리자 삭제 권한. 채널은 게임 주소 이름(`baccarat`, `crash` 등), 방이 있는 게임은 방마다(`seven-poker/12`, `holdem/7`, `hilo/5`). 오류 `INVALID_CHANNEL` |
 | `POST /api/chat` `{channel, body}` · `DELETE /api/chat/{id}` | 채팅 보내기(제어 문자·연속 공백 정리 후 1~200자, 한 사람 1초에 한 번: `EMPTY_MESSAGE`·`MESSAGE_TOO_LONG`·`CHAT_TOO_FAST`), 관리자만 지우기(화면에서 바로 빠짐). 채팅은 하루만 남기고, 한 시간마다 하루 지난 메시지를 지운다(`ChatCleanup`). 알림은 `/api/chat/ws?channel=…`의 `chat-changed` |
 | `GET /api/blackjack/state` | 잔액, 마지막 판 번호, 가장 최근 판의 공개 상태(진행 중이면 이어서 진행) |
@@ -185,7 +188,7 @@ cd backend
 
 로비(`#/`)에는 칩 랭킹 상위 3명이 나옵니다(`GET /api/ranking`, 로그인 없이 공개, `{items:[{rank, nickname, balance}]}`). 관리자와 정지·탈퇴 회원은 빼고, 잔액이 같으면 먼저 가입한 회원이 위입니다.
 
-게임 기록 탭은 줄마다 회원의 **지금 잔액**과 **베팅 위치 / 결과**(예: 뱅커 / 이김, 룰렛은 "빨강 1,000 · 17번 500")를 보여 줍니다.
+게임 기록 탭은 줄마다 **당시 잔액**(그 베팅이 끝났을 때, 즉 그 베팅의 마지막 칩 거래 직후 잔액. 진행 중이면 지금까지)과 **베팅 위치 / 결과**(예: 뱅커 / 이김, 룰렛은 "빨강 1,000 · 17번 500")를 보여 줍니다.
 
 수정 결과는 회원 잔액·`ADMIN_ADJUSTMENT` 칩 거래·`admin_balance_audits`(관리자·대상·전후 잔액·사유)·중복 방지 요청 기록에 한 트랜잭션으로 저장됩니다. 같은 요청 ID와 본문은 재전송해도 한 번만 적용됩니다. 네트워크 결과가 불명확하면 **같은 요청 확인·재시도**로 확인합니다. 칩 거래의 관리자·사유 열에서 감사 내용을 조회합니다. 기록은 API로 덮어쓰지 않습니다.
 

@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
  * <ul>
  * <li>처리한 오류 신고의 사진: 처리하고 30일 뒤 사진만 지운다(신고 글·처리 기록은 남김).</li>
  * <li>요청 기록: 칩 거래 등이 참조해 줄은 남기고, 7일 지난 저장 응답만 {@link ActionRequestRepository#EXPIRED}로 비운다.</li>
- * <li>공유 판(바카라·드래곤 타이거·크래시): 아무도 베팅하지 않은 판은 끝나고 하루 뒤 지운다(지금 판은 남김).</li>
+ * <li>공유 판(바카라·드래곤 타이거·크래시·너구리 경주): 아무도 베팅하지 않은 판은 끝나고 하루 뒤 지운다(지금 판은 남김).</li>
  * </ul>
  * 한 번에 많이 잠그지 않게 묶음으로 나눠 처리한다. {@link RecordCleanup}이 한 시간마다 부른다.
  */
@@ -27,7 +27,7 @@ public class RecordCleanupService {
 	static final int BATCH = 1000;
 	// 공유 판에 딸린 표. 베팅이 없는 판에는 이것들만 붙어 있다(bets는 없음을 확인하고 고른다).
 	private static final List<String> ROUND_DETAILS = List.of("baccarat_results", "dragon_tiger_results", "live_table_rounds",
-			"crash_rounds");
+			"crash_rounds", "raccoon_race_rounds");
 
 	private final JdbcClient jdbc;
 
@@ -70,11 +70,13 @@ public class RecordCleanupService {
 	public int purgeEmptySharedRounds() {
 		List<Long> rounds = jdbc.sql("""
 				SELECT r.id FROM game_rounds r
-				WHERE r.session_id IN (SELECT session_id FROM live_tables UNION ALL SELECT session_id FROM crash_table)
+				WHERE r.session_id IN (SELECT session_id FROM live_tables UNION ALL SELECT session_id FROM crash_table
+				                     UNION ALL SELECT session_id FROM raccoon_race_table)
 				  AND r.status <> 'IN_PROGRESS' AND r.settled_at <= now() - CAST(:keep AS interval)
 				  AND NOT EXISTS (SELECT 1 FROM bets b WHERE b.round_id = r.id)
 				  AND NOT EXISTS (SELECT 1 FROM live_tables t WHERE t.round_id = r.id)
 				  AND NOT EXISTS (SELECT 1 FROM crash_table t WHERE t.round_id = r.id)
+				  AND NOT EXISTS (SELECT 1 FROM raccoon_race_table t WHERE t.round_id = r.id)
 				ORDER BY r.id LIMIT :batch
 				""")
 				.param("keep", EMPTY_ROUND_KEEP)

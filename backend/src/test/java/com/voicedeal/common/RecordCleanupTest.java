@@ -88,6 +88,7 @@ class RecordCleanupTest extends PostgresIntegrationTest {
 		// 베팅 없는 크래시 판과 드래곤 타이거 판(결과 없이 끝난 것처럼 넣는다), 하루가 안 된 베팅 없는 판.
 		long emptyCrash = emptyRound("CRASH", "2 days");
 		long emptyDragonTiger = emptyRound("DRAGON_TIGER", "2 days");
+		long emptyRace = emptyRound("RACCOON_RACE", "2 days");
 		long freshEmpty = emptyRound("CRASH", "1 hour");
 		// 지금 테이블이 가리키는 판은 오래되고 비어 있어도 남긴다.
 		long current = emptyRound("DRAGON_TIGER", "3 days");
@@ -98,6 +99,8 @@ class RecordCleanupTest extends PostgresIntegrationTest {
 		assertThat(exists(emptyCrash)).isFalse();
 		assertThat(exists(emptyDragonTiger)).isFalse();
 		assertThat(count("SELECT count(*) FROM crash_rounds WHERE round_id = " + emptyCrash)).isZero();
+		assertThat(exists(emptyRace)).isFalse();
+		assertThat(count("SELECT count(*) FROM raccoon_race_rounds WHERE round_id = " + emptyRace)).isZero();
 		assertThat(count("SELECT count(*) FROM live_table_rounds WHERE round_id = " + emptyDragonTiger)).isZero();
 		assertThat(exists(withBet)).isTrue();
 		assertThat(exists(freshEmpty)).isTrue();
@@ -125,6 +128,7 @@ class RecordCleanupTest extends PostgresIntegrationTest {
 
 	private long emptyRound(String gameType, String endedAgo) {
 		String session = gameType.equals("CRASH") ? "SELECT session_id FROM crash_table"
+				: gameType.equals("RACCOON_RACE") ? "SELECT session_id FROM raccoon_race_table"
 				: "SELECT session_id FROM live_tables WHERE game_type = '" + gameType + "'";
 		long id = jdbc.sql("""
 				INSERT INTO game_rounds (session_id, round_no, status, rules_snapshot, started_at, settled_at)
@@ -134,6 +138,8 @@ class RecordCleanupTest extends PostgresIntegrationTest {
 				""".formatted(session)).param("ago", endedAgo).query(Long.class).single();
 		if (gameType.equals("CRASH")) {
 			jdbc.sql("INSERT INTO crash_rounds (round_id, crash_point) VALUES (:id, 2.00)").param("id", id).update();
+		} else if (gameType.equals("RACCOON_RACE")) {
+			jdbc.sql("INSERT INTO raccoon_race_rounds (round_id, winner, splits) VALUES (:id, 1, '[[1],[2],[3]]')").param("id", id).update();
 		} else {
 			jdbc.sql("INSERT INTO live_table_rounds (round_id, game_type, shoe_no, betting_ends_at) VALUES (:id, :g, 1, now())")
 					.param("id", id).param("g", gameType).update();

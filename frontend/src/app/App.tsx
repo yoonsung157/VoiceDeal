@@ -26,6 +26,7 @@ const VideoPokerPage = lazy(() => import('../pages/VideoPokerPage').then((m) => 
 const SicBoPage = lazy(() => import('../pages/SicBoPage').then((m) => ({ default: m.SicBoPage })));
 const DragonTigerPage = lazy(() => import('../pages/DragonTigerPage').then((m) => ({ default: m.DragonTigerPage })));
 const CrashPage = lazy(() => import('../pages/CrashPage').then((m) => ({ default: m.CrashPage })));
+const RaccoonRacePage = lazy(() => import('../pages/RaccoonRacePage').then((m) => ({ default: m.RaccoonRacePage })));
 const RaccoonHuntPage = lazy(() => import('../pages/RaccoonHuntPage').then((m) => ({ default: m.RaccoonHuntPage })));
 const UltimateHoldemPage = lazy(() => import('../pages/UltimateHoldemPage').then((m) => ({ default: m.UltimateHoldemPage })));
 const HoldemPage = lazy(() => import('../pages/HoldemPage').then((m) => ({ default: m.HoldemPage })));
@@ -61,7 +62,7 @@ export function App() {
     : route === 'my' ? <MyPage />
     : route === 'shop' ? <ShopPage />
     : route === 'admin' ? (me?.role === 'ADMIN' ? <AdminPage /> : <p className="message" role="alert">관리자 권한이 필요합니다. <a href={ROUTE_HREF.home}>로비로 돌아가기</a></p>)
-    : route === 'baccarat' ? <BaccaratPage /> : route === 'blackjack' ? <BlackjackPage /> : route === 'slot' ? <SlotPage /> : route === 'roulette' ? <RoulettePage /> : route === 'sic-bo' ? <SicBoPage /> : route === 'dragon-tiger' ? <DragonTigerPage /> : route === 'raccoon-hunt' ? <RaccoonHuntPage /> : route === 'ultimate-holdem' ? <UltimateHoldemPage /> : route === 'holdem' ? <HoldemPage /> : route === 'hilo' ? <HiLoPage /> : route === 'crash' ? <CrashPage /> : route === 'video-poker' ? <VideoPokerPage /> : <SevenPokerPage />;
+    : route === 'baccarat' ? <BaccaratPage /> : route === 'blackjack' ? <BlackjackPage /> : route === 'slot' ? <SlotPage /> : route === 'roulette' ? <RoulettePage /> : route === 'sic-bo' ? <SicBoPage /> : route === 'dragon-tiger' ? <DragonTigerPage /> : route === 'raccoon-hunt' ? <RaccoonHuntPage /> : route === 'ultimate-holdem' ? <UltimateHoldemPage /> : route === 'holdem' ? <HoldemPage /> : route === 'hilo' ? <HiLoPage /> : route === 'crash' ? <CrashPage /> : route === 'raccoon-race' ? <RaccoonRacePage /> : route === 'video-poker' ? <VideoPokerPage /> : <SevenPokerPage />;
 
   const chat = chatChannel(route, hash);
 

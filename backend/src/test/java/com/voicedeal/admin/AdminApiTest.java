@@ -98,11 +98,15 @@ class AdminApiTest extends PostgresIntegrationTest {
         long session=jdbc.sql("INSERT INTO game_sessions(game_type,status) VALUES('BACCARAT','OPEN') RETURNING id").query(Long.class).single();
         long player=jdbc.sql("INSERT INTO session_players(session_id,user_id,seat_no) VALUES(:session,:user,1) RETURNING id").param("session",session).param("user",target.id).query(Long.class).single();
         long round=jdbc.sql("INSERT INTO game_rounds(session_id,round_no,status,rules_snapshot) VALUES(:session,1,'IN_PROGRESS','{}') RETURNING id").param("session",session).query(Long.class).single();
-        jdbc.sql("INSERT INTO bets(round_id,session_player_id,target,stake_amount,status) VALUES(:round,:player,'PLAYER',100,'ACCEPTED')").param("round",round).param("player",player).update();
+        long bet=jdbc.sql("INSERT INTO bets(round_id,session_player_id,target,stake_amount,status) VALUES(:round,:player,'PLAYER',100,'ACCEPTED') RETURNING id").param("round",round).param("player",player).query(Long.class).single();
         admin.client.post("/api/admin/users/"+target.id+"/balance",command(UUID.randomUUID(),balance(target.id),20000,"시험 보상 지급")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("GAME_IN_PROGRESS"));
-        // 게임 기록 줄마다 그 회원의 지금 잔액이 함께 온다.
+        // 게임 기록 줄마다 그 베팅의 마지막 칩 거래 직후 잔액(당시 잔액)이 온다. 지금 잔액과 다르게 두고 확인한다.
+        long request=jdbc.sql("INSERT INTO action_requests(user_id,request_id,action_type,request_hash,response_body) VALUES(:user,:rid,'BACCARAT_ROUND',repeat('a',64),'{}') RETURNING id")
+            .param("user",target.id).param("rid",UUID.randomUUID()).query(Long.class).single();
+        jdbc.sql("INSERT INTO chip_transactions(user_id,action_request_id,bet_id,type,amount,balance_after) VALUES(:user,:req,:bet,'BET_DEBIT',-100,9900),(:user,:req,:bet,'SETTLEMENT',200,10100)")
+            .param("user",target.id).param("req",request).param("bet",bet).update();
         jdbc.sql("UPDATE users SET chip_balance=12345 WHERE id=:id").param("id",target.id).update();
-        admin.client.get("/api/admin/games?userId="+target.id).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].current_balance").value(12345));
+        admin.client.get("/api/admin/games?userId="+target.id).andExpect(status().isOk()).andExpect(jsonPath("$.items[0].balance_at_time").value(10100));
         // 룰렛은 한 줄에 여러 자리라 자리:금액 목록이 함께 온다.
         long rSession=jdbc.sql("INSERT INTO game_sessions(game_type,status) VALUES('ROULETTE','OPEN') RETURNING id").query(Long.class).single();
         long rPlayer=jdbc.sql("INSERT INTO session_players(session_id,user_id,seat_no) VALUES(:session,:user,1) RETURNING id").param("session",rSession).param("user",target.id).query(Long.class).single();
