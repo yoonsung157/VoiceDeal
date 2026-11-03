@@ -7,7 +7,7 @@ import type { BaccaratRound, Side } from './api';
 import { EMPTY_BET, SIDE_LABELS, addStake, blockReason, clearStake, removeStake, selectTarget } from './betting';
 import type { BetSelection } from './betting';
 import { revealOrder } from './cards';
-import { chipStack } from './chips';
+import { BIG_CHIP_VALUES, chipStack } from './chips';
 import { applyCommand, isStale } from './voiceCommand';
 import type { VoiceCommand, VoiceTicket } from './voiceCommand';
 
@@ -74,7 +74,7 @@ export function useBaccarat() {
   };
   const undo = () => {
     if (!editable) return;
-    const last = added.current.pop() ?? chipStack(bet.stake).at(-1);
+    const last = added.current.pop() ?? chipStack(bet.stake, BIG_CHIP_VALUES).at(-1);
     if (last) changeBet((b) => removeStake(b, last), true);
   };
 

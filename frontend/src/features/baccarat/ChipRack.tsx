@@ -15,8 +15,8 @@ export function Chip({ value, mini = false }: { value: ChipValue; mini?: boolean
  * 칩 버튼 줄. 칩을 누르면 금액을 더하고, 같은 칩이 버튼 자리에서 베팅 자리(target)까지 날아간다.
  * 금액은 누른 즉시 더해 두고 날아가는 칩은 연출만 한다(도착 전에 시작해도 금액이 어긋나지 않게).
  */
-export function ChipRack({ disabled, target, onAdd }: {
-  disabled: boolean; target: () => HTMLElement | null; onAdd: (value: ChipValue) => boolean;
+export function ChipRack({ disabled, target, onAdd, values = CHIP_VALUES }: {
+  disabled: boolean; target: () => HTMLElement | null; onAdd: (value: ChipValue) => boolean; values?: readonly ChipValue[];
 }) {
   const [flights, setFlights] = useState<Flight[]>([]);
 
@@ -34,7 +34,7 @@ export function ChipRack({ disabled, target, onAdd }: {
   const land = (id: number) => setFlights((list) => list.filter((f) => f.id !== id));
 
   return <>
-    {CHIP_VALUES.map((value) => <button key={value} type="button" className="chip-button" disabled={disabled}
+    {values.map((value) => <button key={value} type="button" className="chip-button" disabled={disabled}
       aria-label={`${value.toLocaleString('ko-KR')}칩 올리기`} onClick={(e) => throwChip(value, e.currentTarget)}>
       <Chip value={value} />
     </button>)}

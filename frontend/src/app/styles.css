@@ -7,6 +7,7 @@
   --green: #10b981; --green-light: #34d399;
   --text: #ffffff; --text-soft: #cbd5e1; --text-secondary: #94a3b8; --text-muted: #64748b; --on-cyan: #08090d;
   --chip-100: #e2e8f0; --chip-500: #e11d48; --chip-1000: #2563eb; --chip-5000: #9333ea;
+  --chip-10000: #f5c542; --chip-50000: #10b981; --chip-100000: #111827;
   --raccoon-fur:#8b93a7; --raccoon-light: #dfe4ee; --raccoon-dark: #262b3b; --raccoon-mask: #0d1020;
   --gold: #f5c542; --gold-light: #fff1b8; --gold-dark: #8a6212; --reel: #fbf8ef; --reel-edge: #2a2f3d; --led: #ff3b3b;
   --machine-top: #3b0d2e; --machine-bottom: #14081f;
@@ -249,7 +250,7 @@ button:not(:disabled) { cursor: pointer; }
   .bac-controls .outcome { margin: 0 0 8px; padding: 8px 10px; font-size: .85rem; }
   .bac-chips-label { margin: 0 0 6px; font-size: .75rem; }
   .bac-chips-label .muted { display: none; }
-  .bac-controls .bac-chip-rack { flex-wrap: nowrap; gap: 5px; }
+  .bac-controls .bac-chip-rack { flex-wrap: wrap; gap: 5px; }
   .bac-chip-rack .chip { width: 34px; height: 34px; font-size: .65rem; }
   .bac-controls .bac-chip-rack .ghost { padding: 5px 6px; font-size: .7rem; white-space: nowrap; }
   .bac-controls .table-actions { flex-wrap: nowrap; margin-top: 8px; gap: 10px; }
@@ -267,6 +268,9 @@ button:not(:disabled) { cursor: pointer; }
 .chip-500 { --chip: var(--chip-500); --chip-edge: #ffffff; --chip-ink: #ffffff; }
 .chip-1000 { --chip: var(--chip-1000); --chip-edge: #ffffff; --chip-ink: #ffffff; }
 .chip-5000 { --chip: var(--chip-5000); --chip-edge: #ffffff; --chip-ink: #ffffff; }
+.chip-10000 { --chip: var(--chip-10000); --chip-edge: #8a6212; --chip-ink: #1a1203; }
+.chip-50000 { --chip: var(--chip-50000); --chip-edge: #ffffff; --chip-ink: #ffffff; }
+.chip-100000 { --chip: var(--chip-100000); --chip-edge: #f5c542; --chip-ink: #f5c542; font-size: .66rem; }
 .chip.mini { width: 30px; height: 30px; border-width: 1.5px; box-shadow: 0 2px 3px rgb(0 0 0 / .6); }
 .chip-stack { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; pointer-events: none;
   display: flex; flex-direction: column-reverse; align-items: center; }

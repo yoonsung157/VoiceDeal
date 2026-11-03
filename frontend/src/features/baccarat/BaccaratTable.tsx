@@ -8,7 +8,7 @@ import { SIDE_LABELS } from './betting';
 import { revealOrder, shownScore } from './cards';
 import { BaccaratVoice } from './BaccaratVoice';
 import { Chip, ChipRack } from './ChipRack';
-import { chipStack } from './chips';
+import { BIG_CHIP_VALUES, chipStack } from './chips';
 import { RaccoonDealer } from '../../shared/ui/RaccoonDealer';
 import { bigRoad, ROAD_COLUMNS, ROAD_ROWS } from './road';
 import { useBaccarat } from './useBaccarat';
@@ -50,7 +50,7 @@ function BetZone({ side, payout, selected, stake, winner, disabled, total, onPic
   side: Side; payout: string; selected: boolean; stake: number; winner: boolean; disabled: boolean; total: string | null;
   onPick: () => void; stackRef: (el: HTMLElement | null) => void;
 }) {
-  const stack = selected ? chipStack(stake) : [];
+  const stack = selected ? chipStack(stake, BIG_CHIP_VALUES) : [];
   return <button type="button" role="radio" aria-checked={selected} aria-label={`${SIDE_LABELS[side]} ${payout}`}
     className={`bet-zone zone-${side.toLowerCase()}${selected ? ' selected' : ''}${winner ? ' winner' : ''}`}
     disabled={disabled} onClick={onPick}>
@@ -159,7 +159,7 @@ export function BaccaratTable() {
     <p className="label bac-chips-label">CHIPS · <b className="stake">{formatChips(myBet ? myBet.stake : bet.stake)}칩</b> <span className="muted">
       {myBet ? `${SIDE_LABELS[myBet.spot as Side]}에 걸었어요` : bet.target ? `${SIDE_LABELS[bet.target]}에 걸기 (100칩부터 · 잔액까지)` : '베팅할 곳을 먼저 골라 주세요'}</span></p>
     <div className="chip-rack bac-chip-rack">
-      <ChipRack disabled={!game.editable || !bet.target} onAdd={game.add}
+      <ChipRack values={BIG_CHIP_VALUES} disabled={!game.editable || !bet.target} onAdd={game.add}
         target={() => (bet.target && stacks.current[bet.target]) || null} />
       <button type="button" className="ghost" disabled={!game.editable || bet.stake === 0} onClick={game.undo}>되돌리기</button>
       <button type="button" className="ghost" disabled={!game.editable || bet.stake === 0} onClick={game.reset}>초기화</button>
