@@ -108,8 +108,9 @@ function ActionBar({ hand, me, busy, seconds, onPlay }: { hand: Hand; me: Player
     </div>
     {has('RAISE') && hand.minRaiseTo !== null && hand.maxRaiseTo !== null && <div className="he-raise">
       <div className="he-raise-presets">
-        {presets.map((p) => <button key={p.label} type="button" className={`ghost${raiseTo === p.to ? ' picked' : ''}`} disabled={busy}
-          onClick={() => setRaiseTo(p.to)}>{p.label} {formatChips(p.to)}</button>)}
+        {/* 빠른 선택은 누르면 그 금액으로 바로 레이즈한다(2026-11-03 사용자 지시). 직접 정한 금액만 아래 레이즈 버튼으로 낸다. */}
+        {presets.map((p) => <button key={p.label} type="button" className="ghost" disabled={busy}
+          onClick={() => onPlay('RAISE', p.to)}>{p.label} {formatChips(p.to)}</button>)}
       </div>
       <label className="he-raise-input">레이즈 총액
         <input type="number" min={hand.minRaiseTo} max={hand.maxRaiseTo - 50} step={50} value={raiseTo} disabled={busy}
