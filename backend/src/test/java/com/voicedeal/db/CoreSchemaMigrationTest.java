@@ -34,7 +34,7 @@ class CoreSchemaMigrationTest {
 	private final String password = System.getenv("TEST_DB_PASSWORD");
 	private final String schema = "vd_test_" + UUID.randomUUID().toString().replace("-", "");
 	private Connection connection;
-	private static final int LATEST_VERSION = 16;
+	private static final int LATEST_VERSION = 18;
 
 	private Flyway flyway() {
 		return Flyway.configure().dataSource(url, user, password).schemas(schema).createSchemas(true).load();
@@ -42,7 +42,8 @@ class CoreSchemaMigrationTest {
 
 	@BeforeAll
 	void migrate() {
-		assertThat(flyway().migrate().migrationsExecuted).isEqualTo(LATEST_VERSION);
+		// 다른 세션이 예약한 번호가 아직 합쳐지지 않아 번호가 비어 있을 수 있으므로 실행 개수 대신 최종 버전을 본다.
+		assertThat(flyway().migrate().targetSchemaVersion).isEqualTo(Integer.toString(LATEST_VERSION));
 	}
 
 	@AfterAll
@@ -429,6 +430,24 @@ class CoreSchemaMigrationTest {
 		assertRejected(insert + "'SPADES', 5, 'HEARTS', 5, 'TIGER')", "dragon_tiger_results_winner");
 		execute(insert + "'SPADES', 13, 'HEARTS', 1, 'DRAGON')");
 		assertRejected(insert + "'SPADES', 2, 'HEARTS', 2, 'TIE')", "dragon_tiger_results_pkey");
+	}
+
+	@Test
+	void raccoonHuntBetIsOneRowPerCaveAndStoresEntryAndExitCaves() throws SQLException {
+		long userId = insertUser(10_000);
+		long sessionId = queryId("INSERT INTO game_sessions (game_type, status) VALUES ('RACCOON_HUNT', 'OPEN') RETURNING id");
+		long playerId = insertPlayer(sessionId, userId, 1);
+		long roundId = insertRound(sessionId);
+		insertBet(roundId, playerId, "RH_CAVE_2", 100);
+		for (String target : new String[] { "RH_CAVE_0", "RH_CAVE_4", "RH_CAVE" }) {
+			assertRejected(() -> insertBet(roundId, playerId, target, 100), "bets_target");
+		}
+
+		String insert = "INSERT INTO raccoon_hunt_results (round_id, entry_cave, exit_cave) VALUES (" + roundId + ", ";
+		assertRejected(insert + "0, 1)", "raccoon_hunt_results_caves");
+		assertRejected(insert + "1, 4)", "raccoon_hunt_results_caves");
+		execute(insert + "3, 1)");
+		assertRejected(insert + "2, 2)", "raccoon_hunt_results_pkey");
 	}
 
 	@Test
