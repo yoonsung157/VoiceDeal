@@ -78,6 +78,9 @@ describe('parseUltimateCommand', () => {
     ['트립스 이천', '100~1,000'],
     ['앤티', '금액을 함께'],
     ['안녕', '알아듣지 못했어요'],
+    ['앤티 오백 베팅해', '행동과 금액'],
+    ['천 칩 콜', '행동과 금액'],
+    ['트립스 4배', '행동과 금액'],
   ])('%s → 거부(%s)', (text, reason) => {
     const command = parseUltimateCommand(text);
     expect(command.kind).toBe('reject');

@@ -39,6 +39,11 @@ export function parseUltimateCommand(transcript: string): VoiceCommand {
     .filter(Boolean);
   if (actions.length > 1) return { kind: 'reject', reason: '행동을 하나만 말해 주세요. 예: "4배", "체크", "폴드".' };
   if (actions.length === 1) {
+    // 판 도중 "앤티 오백 베팅해"처럼 금액·베팅 자리를 함께 말하면 어떤 행동인지 확실하지 않으므로 바로 실행하지 않는다.
+    const rest = multiple ? text.replace(multiple[0], '') : text;
+    if (amountTokens(rest).length || ANTE.test(text) || TRIPS.test(text)) {
+      return { kind: 'reject', reason: '행동과 금액을 함께 말했어요. 판 도중에는 "4배", "체크", "폴드"처럼 행동만 말해 주세요.' };
+    }
     if (multiple) return { kind: 'act', action: multiple[1] };
     if (actions[0] === 'check') return { kind: 'act', action: 'CHECK' };
     if (actions[0] === 'fold') return { kind: 'act', action: 'FOLD' };
