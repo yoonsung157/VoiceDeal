@@ -38,7 +38,8 @@ public class ChatController {
 		return chat.send(currentUser.requireUserId(http), request);
 	}
 
-	@DeleteMapping("/api/chat/{id}")
+	// 숫자만 받는다. 그렇지 않으면 같은 아래 주소인 WebSocket(/api/chat/ws)을 이 주소가 가로챈다.
+	@DeleteMapping("/api/chat/{id:[0-9]+}")
 	public ResponseEntity<Void> delete(@PathVariable long id, HttpServletRequest http) {
 		chat.delete(currentUser.requireUserId(http), id);
 		return ResponseEntity.noContent().build();

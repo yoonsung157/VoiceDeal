@@ -84,7 +84,10 @@ export function GameChat({ channel, title }: { channel: string; title: string })
   return <>
     <button type="button" className={`chat-fab${open ? ' open' : ''}`} aria-label={`채팅 ${open ? '닫기' : '열기'}${unread ? `, 새 메시지 ${unread}개` : ''}`}
       aria-expanded={open} aria-controls="game-chat" onClick={() => setOpen((v) => !v)}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 3h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-8l-5 4v-4H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" />
+        <circle cx="8" cy="10" r="1.4" className="chat-dot" /><circle cx="12" cy="10" r="1.4" className="chat-dot" /><circle cx="16" cy="10" r="1.4" className="chat-dot" />
+      </svg>
       {unread > 0 && !open && <span className="chat-badge">{unread > 99 ? '99+' : unread}</span>}
     </button>
     {open && <section id="game-chat" className="chat-panel" aria-label={`${title} 채팅`}>

@@ -54,6 +54,13 @@ class ChatApiTest extends PostgresIntegrationTest {
 	}
 
 	@Test
+	void socketAddressIsNotTakenByTheDeleteAddress() throws Exception {
+		Player a = player("소켓너구리");
+		// 업그레이드 없는 요청에 WebSocket 처리기는 400을 준다. 삭제 주소가 가로채면 405가 된다.
+		a.client().get("/api/chat/ws?channel=crash").andExpect(status().isBadRequest());
+	}
+
+	@Test
 	void channelNamesFollowTheGameRoutes() {
 		assertThat(ChatService.channel("crash")).isEqualTo("crash");
 		assertThat(ChatService.channel("hilo/5")).isEqualTo("hilo/5");
