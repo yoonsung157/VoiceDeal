@@ -33,17 +33,29 @@ public class AccountService {
 		this.timingEqualizerHash = passwordEncoder.encode(UUID.randomUUID().toString());
 	}
 
-	/** 사용자 생성과 초기 지급(요청 기록·거래 기록)을 한 트랜잭션으로 처리한다. */
+	/**
+	 * 사용자 생성과 초기 지급(요청 기록·거래 기록)을 한 트랜잭션으로 처리한다.
+	 * 같은 주소(IPv6는 /64)에서는 24시간에 한 계정만 만든다. 탈퇴한 계정도 센다(만들고 지우고 다시 만들기 방지).
+	 */
 	@Transactional
-	public AuthenticatedUser signUp(String rawLoginId, String rawPassword, String rawNickname) {
+	public AuthenticatedUser signUp(String rawLoginId, String rawPassword, String rawNickname, String remoteAddr) {
 		String loginId = AccountRules.loginId(rawLoginId);
 		String password = AccountRules.password(rawPassword);
 		String nickname = AccountRules.nickname(rawNickname);
 		if (users.findByLoginId(loginId).isPresent()) {
 			throw loginIdTaken();
 		}
+		String signupIp = SignupAddress.key(remoteAddr);
+		// 같은 주소의 동시 가입은 주소별 트랜잭션 잠금으로 한 줄로 세워 둘 다 통과하지 않게 한다.
+		if (signupIp != null && users.lockSignupIpAndCountRecent(signupIp) > 0) {
+			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "SIGNUP_IP_LIMIT", "같은 곳에서는 하루에 계정 하나만 만들 수 있어요. 내일 다시 해 주세요.");
+		}
 		try {
-			return new AuthenticatedUser(userService.register(loginId, nickname, passwordEncoder.encode(password)).userId(), loginId);
+			long userId = userService.register(loginId, nickname, passwordEncoder.encode(password)).userId();
+			if (signupIp != null) {
+				users.recordSignupIp(userId, signupIp);
+			}
+			return new AuthenticatedUser(userId, loginId);
 		} catch (DuplicateKeyException e) {
 			// 동시에 같은 아이디로 가입하면 고유 제약이 막는다.
 			throw loginIdTaken();

@@ -229,6 +229,38 @@ class AccountApiTest extends PostgresIntegrationTest {
 		newClient().get("/actuator/health").andExpect(status().isOk());
 	}
 
+	@Test
+	void sameAddressCanCreateOnlyOneAccountPerDay() throws Exception {
+		int n = java.util.concurrent.ThreadLocalRandom.current().nextInt(1, 255);
+		String ip = "198.51.100." + n;
+		String first = uniqueLoginId();
+		newClient().fromAddress(ip).primeCsrf().post("/api/auth/signup", signup(first, PASSWORD, "첫째")).andExpect(status().isCreated());
+		assertThat(jdbc.sql("SELECT signup_ip FROM users WHERE login_id = :id").param("id", first).query(String.class).single()).isEqualTo(ip);
+
+		// 탈퇴해도 그 주소의 하루 몫은 돌아오지 않는다.
+		jdbc.sql("UPDATE users SET status = 'WITHDRAWN', withdrawn_at = now() WHERE login_id = :id").param("id", first).update();
+		String second = uniqueLoginId();
+		newClient().fromAddress(ip).primeCsrf().post("/api/auth/signup", signup(second, PASSWORD, "둘째"))
+			.andExpect(status().isTooManyRequests())
+			.andExpect(jsonPath("$.code").value("SIGNUP_IP_LIMIT"));
+		assertThat(jdbc.sql("SELECT count(*) FROM users WHERE login_id = :id").param("id", second).query(Integer.class).single()).isZero();
+
+		// 다른 주소는 되고, 24시간이 지나면 같은 주소도 된다.
+		newClient().fromAddress("198.51.100." + (n % 254 + 1)).primeCsrf().post("/api/auth/signup", signup(uniqueLoginId(), PASSWORD, "옆집"))
+			.andExpect(status().isCreated());
+		jdbc.sql("UPDATE users SET created_at = now() - interval '25 hours' WHERE login_id = :id").param("id", first).update();
+		newClient().fromAddress(ip).primeCsrf().post("/api/auth/signup", signup(second, PASSWORD, "둘째")).andExpect(status().isCreated());
+	}
+
+	@Test
+	void ipv6AddressesShareTheirSlash64() throws Exception {
+		String prefix = "2001:db8:" + Integer.toHexString(java.util.concurrent.ThreadLocalRandom.current().nextInt(1, 0xffff)) + ":1::";
+		newClient().fromAddress(prefix + "a").primeCsrf().post("/api/auth/signup", signup(uniqueLoginId(), PASSWORD, "육"))
+			.andExpect(status().isCreated());
+		newClient().fromAddress(prefix + "b:c").primeCsrf().post("/api/auth/signup", signup(uniqueLoginId(), PASSWORD, "육둘"))
+			.andExpect(jsonPath("$.code").value("SIGNUP_IP_LIMIT"));
+	}
+
 	private ApiClient signedUpClient(String loginId) throws Exception {
 		ApiClient client = newClient().primeCsrf();
 		client.post("/api/auth/signup", signup(loginId, PASSWORD, "닉")).andExpect(status().isCreated());

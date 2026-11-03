@@ -34,7 +34,7 @@ class AuthController {
 	@PostMapping("/signup")
 	@ResponseStatus(HttpStatus.CREATED)
 	MeResponse signUp(@RequestBody SignupRequest body, HttpServletRequest request, HttpServletResponse response) {
-		AuthenticatedUser user = accounts.signUp(body.loginId(), body.password(), body.nickname());
+		AuthenticatedUser user = accounts.signUp(body.loginId(), body.password(), body.nickname(), request.getRemoteAddr());
 		loginSessions.start(user, request, response);
 		return MeResponse.of(accounts.activeAccount(user.id()));
 	}

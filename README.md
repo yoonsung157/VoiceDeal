@@ -84,7 +84,7 @@ cd backend
 
 | 메서드·경로 | 설명 |
 | --- | --- |
-| `POST /api/auth/signup` `{loginId, password, nickname}` | 가입과 10,000칩 지급, 바로 로그인. 아이디는 영문 소문자·숫자·_ 4~20자(대문자는 소문자로), 비밀번호는 8자 이상·UTF-8 72바이트 이하 |
+| `POST /api/auth/signup` `{loginId, password, nickname}` | 가입과 10,000칩 지급, 바로 로그인. 아이디는 영문 소문자·숫자·_ 4~20자(대문자는 소문자로), 비밀번호는 8자 이상·UTF-8 72바이트 이하. 같은 접속 주소(IPv6는 /64)에서는 24시간에 한 계정만(탈퇴한 계정도 셈, 넘으면 429 `SIGNUP_IP_LIMIT`). 주소는 Caddy가 넘긴 X-Forwarded-For를 Tomcat이 푼 값이고 `users.signup_ip`(V36)에 남는다. 루프백(로컬 개발·테스트)은 제한하지 않는다 |
 | `POST /api/auth/login` `{loginId, password}` · `POST /api/auth/logout` | 로그인(세션 ID 교체)·로그아웃. 같은 아이디로 5번 연속 실패하면 5분간 429 |
 | `GET /api/me` · `PATCH /api/me/nickname` `{nickname}` | 내 정보(`id, loginId, nickname, balance`)·닉네임 변경 |
 | `POST /api/me/password` `{currentPassword, newPassword}` | 비밀번호 변경. 다른 기기 세션은 끝난다 |

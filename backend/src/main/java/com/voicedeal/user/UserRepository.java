@@ -30,6 +30,19 @@ public class UserRepository {
 				.single();
 	}
 
+	/** 주소별 트랜잭션 잠금을 잡고 최근 24시간에 그 주소로 가입한 계정 수를 센다. */
+	public int lockSignupIpAndCountRecent(String signupIp) {
+		jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended('signup-ip:' || :ip, 0))").param("ip", signupIp).query(Object.class).single();
+		return jdbc.sql("SELECT count(*) FROM users WHERE signup_ip = :ip AND created_at > now() - interval '24 hours'")
+				.param("ip", signupIp)
+				.query(Integer.class)
+				.single();
+	}
+
+	public void recordSignupIp(long userId, String signupIp) {
+		jdbc.sql("UPDATE users SET signup_ip = :ip WHERE id = :id").param("ip", signupIp).param("id", userId).update();
+	}
+
 	public Optional<UserAccount> findByLoginId(String loginId) {
 		return jdbc.sql("SELECT " + ACCOUNT_COLUMNS + " FROM users WHERE login_id = :loginId")
 				.param("loginId", loginId)
