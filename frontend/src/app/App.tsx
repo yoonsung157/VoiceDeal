@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { checkHealth } from '../shared/api/health';
-import { AdminPage } from '../pages/AdminPage';
 import { AuthPanel } from '../features/auth/AuthPanel';
 import { SessionContext } from '../features/auth/session';
 import type { Session } from '../features/auth/session';
@@ -8,27 +7,30 @@ import { useAuth } from '../features/auth/useAuth';
 import { WalletBadge } from '../features/auth/WalletBadge';
 import { ReportButton } from '../features/report/ReportDialog';
 import { InboxButton } from '../features/messages/InboxButton';
-import { BaccaratPage } from '../pages/BaccaratPage';
-import { BlackjackPage } from '../pages/BlackjackPage';
 import { HomePage } from '../pages/HomePage';
-import { MyPage } from '../pages/MyPage';
-import { SevenPokerPage } from '../pages/SevenPokerPage';
-import { ShopPage } from '../pages/ShopPage';
-import { RoulettePage } from '../pages/RoulettePage';
-import { VideoPokerPage } from '../pages/VideoPokerPage';
-import { SicBoPage } from '../pages/SicBoPage';
-import { DragonTigerPage } from '../pages/DragonTigerPage';
-import { CrashPage } from '../pages/CrashPage';
-import { RaccoonHuntPage } from '../pages/RaccoonHuntPage';
-import { UltimateHoldemPage } from '../pages/UltimateHoldemPage';
-import { HoldemPage } from '../pages/HoldemPage';
-import { HiLoPage } from '../pages/HiLoPage';
-import { SlotPage } from '../pages/SlotPage';
-import { VoiceLabPage } from '../pages/VoiceLabPage';
 import { GameChat } from '../features/chat/GameChat';
 import { chatChannel } from '../features/chat/api';
 import { GAMES } from '../features/lobby/games';
 import { ROUTE_HREF, useHash, useRoute } from './routes';
+
+// 로비 말고 다른 화면은 들어갈 때 내려받는다. 첫 접속에 열세 게임과 관리자 화면을 한꺼번에 받지 않게 한다.
+const AdminPage = lazy(() => import('../pages/AdminPage').then((m) => ({ default: m.AdminPage })));
+const BaccaratPage = lazy(() => import('../pages/BaccaratPage').then((m) => ({ default: m.BaccaratPage })));
+const BlackjackPage = lazy(() => import('../pages/BlackjackPage').then((m) => ({ default: m.BlackjackPage })));
+const MyPage = lazy(() => import('../pages/MyPage').then((m) => ({ default: m.MyPage })));
+const SevenPokerPage = lazy(() => import('../pages/SevenPokerPage').then((m) => ({ default: m.SevenPokerPage })));
+const ShopPage = lazy(() => import('../pages/ShopPage').then((m) => ({ default: m.ShopPage })));
+const RoulettePage = lazy(() => import('../pages/RoulettePage').then((m) => ({ default: m.RoulettePage })));
+const VideoPokerPage = lazy(() => import('../pages/VideoPokerPage').then((m) => ({ default: m.VideoPokerPage })));
+const SicBoPage = lazy(() => import('../pages/SicBoPage').then((m) => ({ default: m.SicBoPage })));
+const DragonTigerPage = lazy(() => import('../pages/DragonTigerPage').then((m) => ({ default: m.DragonTigerPage })));
+const CrashPage = lazy(() => import('../pages/CrashPage').then((m) => ({ default: m.CrashPage })));
+const RaccoonHuntPage = lazy(() => import('../pages/RaccoonHuntPage').then((m) => ({ default: m.RaccoonHuntPage })));
+const UltimateHoldemPage = lazy(() => import('../pages/UltimateHoldemPage').then((m) => ({ default: m.UltimateHoldemPage })));
+const HoldemPage = lazy(() => import('../pages/HoldemPage').then((m) => ({ default: m.HoldemPage })));
+const HiLoPage = lazy(() => import('../pages/HiLoPage').then((m) => ({ default: m.HiLoPage })));
+const SlotPage = lazy(() => import('../pages/SlotPage').then((m) => ({ default: m.SlotPage })));
+const VoiceLabPage = lazy(() => import('../pages/VoiceLabPage').then((m) => ({ default: m.VoiceLabPage })));
 
 export function App() {
   const route = useRoute();
@@ -75,7 +77,7 @@ export function App() {
         {me && <WalletBadge userId={me.id} />}
       </div>
     </header>
-    <SessionContext.Provider value={session}>{page}</SessionContext.Provider>
+    <SessionContext.Provider value={session}><Suspense fallback={<p className="status">화면 불러오는 중</p>}>{page}</Suspense></SessionContext.Provider>
     {/* 게임 화면마다 왼쪽에 붙는 채팅. 방이 있는 게임은 방마다 따로다. */}
     {session && chat && <GameChat key={chat} channel={chat} title={GAMES.find((g) => g.href === ROUTE_HREF[route])?.name ?? '게임'} />}
     {/* 모든 화면 맨 아래의 오류 신고. 누가 남겼는지 알아야 해서 로그인한 회원만 쓴다. */}
