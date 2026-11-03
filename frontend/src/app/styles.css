@@ -580,6 +580,11 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .admin-backup-warn { border-left-color: var(--rose); background: rgb(244 63 94 / .08); }
 .admin-backup-warn h2 { color: var(--rose); }
 .admin-backup-muted { opacity: .75; }
+.admin-server { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px 20px; margin: 6px 0 0; }
+.admin-server div { min-width: 0; }
+.admin-server dt { font-size: .8rem; opacity: .75; }
+.admin-server dd { margin: 0; font-variant-numeric: tabular-nums; }
+.admin-server-warn dt, .admin-server-warn dd { color: var(--rose); font-weight: 700; }
 .admin-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 24px 0; }
 .admin-filters .field { flex: 1 1 150px; min-width: 0; }
 .admin-page input:not([type=checkbox]), .admin-page select, .admin-page textarea { width: 100%; box-sizing: border-box; background: var(--panel-deep); color: var(--text-soft); border: 1px solid var(--line-strong); padding: 12px; border-radius: 8px; font: inherit; }
