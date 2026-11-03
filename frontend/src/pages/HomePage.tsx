@@ -53,7 +53,8 @@ const STEPS = [
 
 /** account는 로그인하지 않았을 때 보여 줄 로그인·가입 영역이다(로그인하면 없음). 계정 관리는 마이페이지에 있다. */
 export function HomePage({ account }: { account?: ReactNode }) {
-  return <>
+  // 넓은 화면(PC)에서는 칩 랭킹을 오른쪽에 고정한 네모 칸으로 두고, 좁은 화면은 게임 아래 차례대로 둔다(styles.css .lobby-layout).
+  return <div className="lobby-layout">
     {account}
 
     <section className="lobby-section" aria-labelledby="games-title">
@@ -90,5 +91,5 @@ export function HomePage({ account }: { account?: ReactNode }) {
     </section>
 
     <p className="lobby-footer">실제 돈이 아닌 가상 칩으로만 즐겨요. <a href={ROUTE_HREF.shop}>상점에서 카드 뒷면·딜러 꾸미기 →</a> <a href={ROUTE_HREF['voice-lab']}>개발용 음성 인식 시험실 →</a></p>
-  </>;
+  </div>;
 }

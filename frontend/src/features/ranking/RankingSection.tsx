@@ -14,7 +14,7 @@ export function RankingSection() {
     return () => controller.abort();
   }, []);
   if (!items) return null;
-  return <section className="lobby-section" aria-labelledby="ranking-title">
+  return <section className="lobby-section ranking-panel" aria-labelledby="ranking-title">
     <p className="eyebrow">RANKING</p>
     <h2 id="ranking-title">칩 랭킹 <span className="ranking-sub">지금 가진 칩 순 · 상위 3명</span></h2>
     {items.length
