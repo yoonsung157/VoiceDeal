@@ -12,6 +12,7 @@ const GAMES = [
   { key: 'dragontiger', name: '드래곤 타이거', en: 'DRAGON TIGER', desc: '드래곤과 타이거에 카드를 한 장씩. 더 높은 쪽을 맞히고, 타이·같은 무늬 타이에도 걸 수 있어요.', meta: '드래곤·타이거 1:1 · 타이 8:1 · “드래곤 천 걸고 시작”', href: ROUTE_HREF['dragon-tiger'] },
   { key: 'sicbo', name: '다이사이', en: 'SIC BO', desc: '주사위 3개의 눈과 합계를 맞혀요. 대·소·합계·트리플 등 여러 자리에 함께 걸 수 있어요.', meta: '대/소 1:1 · 특정 트리플 180:1 · “대 천 걸고 굴려”', href: ROUTE_HREF['sic-bo'] },
   { key: 'holdem', name: '텍사스 홀덤', en: "TEXAS HOLD'EM", desc: '2~6명이 한 방에서 겨루는 노리밋 홀덤. 내 카드 2장과 보드 5장으로 최고의 패를 만들어요.', meta: '멀티플레이 · 블라인드 50/100 · 팟 수수료 5%', href: ROUTE_HREF.holdem },
+  { key: 'hilo', name: '하이로우', en: 'HI-LO', desc: '세븐 포커에 선언을 더했어요. 마지막에 하이·로우·스윙을 고르고 팟을 반씩 나눠요.', meta: '멀티플레이 · 앤티 100 · 하이/로우 반반 · 팟 수수료 5%', href: ROUTE_HREF.hilo },
   { key: 'ultimateholdem', name: '얼티밋 홀덤', en: "ULTIMATE HOLD'EM", desc: '딜러와 1대1 텍사스 홀덤. 카드를 볼수록 플레이 배수가 줄어요: 프리플롭 4·3배, 플롭 2배, 리버 1배.', meta: '블라인드 로열 500:1 · 트립스 · “앤티 오백 걸고 시작”', href: ROUTE_HREF['ultimate-holdem'] },
   { key: 'raccoonhunt', name: '너구리 찾기', en: 'RACCOON HUNT', desc: '땅굴로 이어진 동굴 3개. 너구리가 숨었다가 어느 동굴에서 나올지 맞혀요.', meta: '맞히면 2.9배 · 확률 1/3 · “가운데 동굴 천 걸고 시작”', href: ROUTE_HREF['raccoon-hunt'] },
 ];
@@ -20,7 +21,7 @@ const GAMES = [
 const GROUPS = [
   { key: 'card', title: '카드 게임', en: 'CARD', games: ['baccarat', 'blackjack', 'videopoker', 'dragontiger', 'ultimateholdem'] },
   { key: 'table', title: '머신·테이블 게임', en: 'MACHINE & TABLE', games: ['slot', 'roulette', 'sicbo', 'raccoonhunt'] },
-  { key: 'multi', title: '멀티플레이', en: 'MULTIPLAYER', games: ['poker', 'holdem'] },
+  { key: 'multi', title: '멀티플레이', en: 'MULTIPLAYER', games: ['poker', 'holdem', 'hilo'] },
 ];
 
 /** 마우스로도 줄을 잡아 끌어 넘길 수 있게 한다(터치는 브라우저 기본 스크롤). 끌었으면 카드 클릭을 막는다. */

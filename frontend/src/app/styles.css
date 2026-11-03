@@ -547,6 +547,13 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .poker-settlement p { margin: 4px 0; }
 .poker-choice { margin-top: 20px; padding: 16px; background: var(--panel); border: 1px solid rgb(168 85 247 / .5); border-radius: 12px; }
 .poker-choice > p { margin: 0 0 12px; color: var(--text-soft); }
+.hl-declare { margin-top: 20px; padding: 16px; background: var(--panel); border: 1px solid rgb(245 197 66 / .5); border-radius: 12px; }
+.hl-declare > p { margin: 0 0 12px; color: var(--text-soft); }
+.hl-declare small { display: block; font-weight: 500; font-size: .7rem; color: var(--text-secondary); }
+.hl-decl { margin-left: 6px; padding: 1px 8px; border-radius: 8px; font-size: .7rem; font-weight: 800; border: 1px solid currentColor; }
+.hl-decl-high { color: var(--rose); }
+.hl-decl-low { color: var(--cyan); }
+.hl-decl-swing { color: var(--gold); }
 .choice-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
 .choice-card { display: grid; gap: 6px; justify-items: center; padding: 8px 4px; border: 1px solid transparent; border-radius: 12px; }
 .choice-card .card { width: 56px; height: 80px; font-size: 1.1rem; }
