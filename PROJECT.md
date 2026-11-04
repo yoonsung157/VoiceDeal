@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-04 03:04 · OneDrive 클론 PC · 음성: 자리+금액만 말해도 바로 시작(한 자리 게임 전부, 사용자 지시) · `C:/Users/yoons/vd-worktrees/voice-auto-start` · `codex/voice-auto-start` · 바카라(스퀴즈)·블랙잭·비디오 포커·슬롯·너구리 찾기·얼티밋 홀덤·크래시·너구리 경주 `voiceCommand.ts`와 음성 칸 (ptt-check 세션과 같은 파일 — 그 세션은 커밋 없이 대기 중)
 - 2026-11-04 02:10 · OneDrive 클론 PC · 다음 할 일 1번 한국어 PTT 음성 검증(녹음 시험 MIME·바이트, 게임 화면 실제 인식) · `C:/Users/yoons/vd-worktrees/ptt-check` · `codex/ptt-check` · 각 게임 `voiceCommand.ts`·PROJECT.md(실패 사례 나오면 수정) · 타이 받아 적힌 말 확인 대기(사용자에게 물음)
 
 ## 사용자 지시 작업 — 최우선
