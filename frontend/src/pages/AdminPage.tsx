@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { dashboard, history, member, members, sentMessages, STATUS_LABELS } from '../features/admin/api';
 import { backupNotice } from '../features/admin/backup';
 import { serverNotice } from '../features/admin/server';
+import { databaseNotice } from '../features/admin/database';
 import type { Dashboard, Member, Page, Row } from '../features/admin/api';
 import { BalanceEditor } from '../features/admin/BalanceEditor';
 import { MessageComposer } from '../features/admin/MessageComposer';
@@ -96,6 +97,17 @@ export function AdminPage() {
           {notice.rows.length ? <dl className="admin-server">{notice.rows.map((row) => <div key={row.label} className={row.warn ? 'admin-server-warn' : undefined}>
             <dt>{row.label}</dt><dd>{row.value}{row.warn && ' · 기준 넘음'}</dd></div>)}</dl>
             : <p>이 서버는 상태 정보를 보내지 않았어요.</p>}
+        </section>; })()}
+      {(() => { const notice = databaseNotice(overview.database, time);
+        const rows = (list: typeof notice.tables) => <dl className="admin-server">{list.map((row) => <div key={row.label} className={row.warn ? 'admin-server-warn' : undefined}>
+          <dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl>;
+        return <section className={`admin-backup admin-backup-${notice.tone}`} role={notice.tone === 'warn' ? 'alert' : undefined}>
+          <h2>{notice.title}</h2>
+          {overview.database ? <>
+            <p className="admin-note">큰 표 (인덱스 포함 크기 · 줄 수는 통계 대략값)</p>{rows(notice.tables)}
+            <p className="admin-note">기록 정리 (한 시간마다 · 마지막으로 지운 개수 · 한국 시간)</p>
+            {notice.cleanup.length ? rows(notice.cleanup) : <p>앱을 켠 뒤 아직 정리가 돌지 않았어요(켜고 1~2분 뒤 처음 돌아요).</p>}
+          </> : <p>이 서버는 DB 정보를 보내지 않았어요.</p>}
         </section>; })()}
       <div className="admin-stats">{[['전체 회원',overview.members.total_users],['오늘 가입',overview.members.new_users],['활성 회원',overview.members.active_users],['회원 보유 칩',overview.members.total_chips],['열린 포커 방',overview.openRooms],['답변 대기 문의',overview.openInquiries],['처리 전 오류 신고',overview.openErrorReports ?? 0]].map(([title,value]) => <section key={String(title)}><p>{String(title)}</p><strong>{display(value)}</strong></section>)}</div>
       <div className="admin-grid">{Object.entries(games).map(([key,label]) => { const item=overview.games.find((row) => row.game_type===key); return <section key={key}><h2>{label}</h2><p>오늘 진행 {display(item?.today_rounds ?? 0)}판</p><p>진행 중 {display(item?.in_progress ?? 0)}판</p></section>; })}</div>

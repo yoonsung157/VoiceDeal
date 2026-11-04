@@ -11,7 +11,8 @@ export const isServerStatus = (v: unknown): v is ServerStatus => isObject(v)
   && isObject(v.heap) && isNumber(v.heap.maxBytes) && isNumber(v.heap.usedBytes) && isNumber(v.heap.usedAfterGcBytes) && typeof v.heap.warn === 'boolean'
   && isObject(v.errors) && isNumber(v.errors.last24h) && typeof v.errors.countingSince === 'string' && typeof v.errors.warn === 'boolean';
 
-export const bytes = (value: number) => value >= 1024 ** 3 ? `${(value / 1024 ** 3).toFixed(1)}GB` : `${Math.round(value / 1024 ** 2)}MB`;
+export const bytes = (value: number) => value >= 1024 ** 3 ? `${(value / 1024 ** 3).toFixed(1)}GB`
+  : value >= 1024 ** 2 ? `${Math.round(value / 1024 ** 2)}MB` : `${Math.round(value / 1024)}KB`;
 const percent = (part: number, total: number) => total > 0 ? Math.round(part * 100 / total) : 0;
 
 export interface ServerRow { label: string; value: string; warn: boolean }

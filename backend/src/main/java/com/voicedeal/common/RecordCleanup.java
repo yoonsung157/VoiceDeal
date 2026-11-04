@@ -22,9 +22,11 @@ public class RecordCleanup {
 	static final int MAX_BATCHES = 50;
 
 	private final RecordCleanupService cleanup;
+	private final CleanupHistory history;
 
-	public RecordCleanup(RecordCleanupService cleanup) {
+	public RecordCleanup(RecordCleanupService cleanup, CleanupHistory history) {
 		this.cleanup = cleanup;
+		this.history = history;
 	}
 
 	@Scheduled(initialDelay = 120_000, fixedDelay = 3_600_000)
@@ -47,7 +49,8 @@ public class RecordCleanup {
 		return total;
 	}
 
-	private static void report(String what, int count) {
+	private void report(String what, int count) {
+		history.record(what, count);
 		if (count > 0) {
 			log.info("{} {}개를 정리했습니다.", what, count);
 		}

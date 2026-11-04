@@ -22,9 +22,11 @@ public class AdminController {
     private final MemberStatusService memberStatus;
     private final AdminServerStatus server;
     private final TopUpBonusService topUpBonus;
+    private final AdminDatabaseStatus database;
     public AdminController(AdminService service, AdminBackupStatus backup, MemberStatusService memberStatus, AdminServerStatus server,
-            TopUpBonusService topUpBonus) {
+            TopUpBonusService topUpBonus, AdminDatabaseStatus database) {
         this.service = service; this.backup = backup; this.memberStatus = memberStatus; this.server = server; this.topUpBonus = topUpBonus;
+        this.database = database;
     }
     public record ChangeRequest(UUID requestId, BigDecimal expectedBalance, BigDecimal balance, String reason) {}
     public record StatusRequest(UUID requestId, String status, String reason) {}
@@ -35,6 +37,7 @@ public class AdminController {
         Map<String, Object> body = new HashMap<>(service.dashboard());
         body.put("offsiteBackup", backup.read());
         body.put("server", server.read());
+        body.put("database", database.read());
         return body;
     }
     @GetMapping("/users")

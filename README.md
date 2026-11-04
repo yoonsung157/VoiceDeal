@@ -310,3 +310,8 @@ DB 덤프는 매일 03:00(KST) `/var/backups/voicedeal`에 7일치 보관하고,
 - 관리자 대시보드의 백업 칸 아래에 서버 상태가 나옵니다(`GET /api/admin/dashboard`의 `server`): 디스크 여유(서버 루트 `/`, `df`의 avail), 메모리 여유(`/proc/meminfo`의 MemAvailable, `free`의 available과 같은 값), 앱 힙(마지막 GC 직후 사용량 / `-Xmx`), 최근 24시간 ERROR 로그 수.
 - 기준: 디스크 여유 15% 미만, 메모리 여유 10% 미만, GC 직후 힙 90% 초과, 오류 로그 5건 이상이면 그 항목이 빨갛게 바뀌고 칸 제목에 "서버 확인 필요"가 뜹니다. 속성 `app.server-status.disk-free-percent`·`memory-free-percent`·`heap-used-percent`·`errors-24h`(디스크 경로는 `disk-path`)로 바꿉니다. 화면 경고를 시험하려면 로컬에서 `--app.server-status.disk-free-percent=100`으로 띄우면 됩니다.
 - 오류 수는 앱이 자기 로그를 직접 셉니다(앱 계정은 journald를 읽을 수 없음). 앱을 다시 시작하면 0부터 다시 세며, 시작한 지 24시간이 안 되면 화면에 "오류 로그(앱 시작 후)"로 나옵니다. 내용은 서버에서 `sudo journalctl -u voicedeal -p err --since "24 hours ago"`로 봅니다.
+
+#### DB 크기와 기록 정리(관리자 대시보드)
+
+- 서버 상태 칸 아래에 DB 칸이 나옵니다(`GET /api/admin/dashboard`의 `database`, `AdminDatabaseStatus`): 제목에 전체 DB 크기(`pg_database_size`), 아래에 큰 표 6개의 크기(인덱스·TOAST 포함 `pg_total_relation_size`)와 줄 수(통계 대략값 `n_live_tup`이라 전체를 세지 않음, 갓 만든 표는 0으로 보일 수 있음).
+- 그 아래 기록 정리 줄은 정리 작업(하루 지난 채팅, 처리 30일 지난 신고 사진, 7일 지난 요청 응답, 베팅 없이 하루 지난 공유 판)이 마지막으로 돈 시각과 그때 지운 개수입니다. 0개여도 돌았으면 시각이 바뀝니다. 앱 메모리(`CleanupHistory`)에만 두므로 앱을 다시 켜면 비고, 켜고 1~2분 뒤 첫 정리부터 다시 찹니다. 정리는 한 시간마다 도니 두 시간 넘게 시각이 그대로면 칸이 빨갛게 바뀝니다.
