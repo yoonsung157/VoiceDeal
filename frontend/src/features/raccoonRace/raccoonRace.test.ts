@@ -59,7 +59,7 @@ describe('음성 명령', () => {
   it('너구리와 금액을 알아듣는다', () => {
     expect(parseRaceCommand('1번 천 걸어')).toEqual({ kind: 'bet', lane: 1, stake: 1000, start: true });
     expect(parseRaceCommand('단풍 오백 베팅')).toEqual({ kind: 'bet', lane: 3, stake: 500, start: true });
-    expect(parseRaceCommand('두 번째 너구리 2천')).toEqual({ kind: 'bet', lane: 2, stake: 2000, start: false });
+    expect(parseRaceCommand('두 번째 너구리 2천')).toEqual({ kind: 'bet', lane: 2, stake: 2000, start: true });
     expect(parseRaceCommand('회색')).toEqual({ kind: 'bet', lane: 2, stake: null, start: false });
     expect(parseRaceCommand('삼번에 삼천 걸어')).toEqual({ kind: 'bet', lane: 3, stake: 3000, start: true });
     expect(parseRaceCommand('5천 걸어')).toEqual({ kind: 'bet', lane: null, stake: 5000, start: true });

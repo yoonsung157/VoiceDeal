@@ -8,10 +8,10 @@ describe('parseSpinCommand', () => {
     ['스핀', null, true],
     ['돌려 줘', null, true],
     ['레버 당겨', null, true],
-    ['이천 칩', 2000, false],
+    ['이천 칩', 2000, true],
     ['만 칩 걸고 시작', 10_000, true],
     ['1,500칩 spin', 1500, true],
-    ['삼천', 3000, false],
+    ['삼천', 3000, true],
   ])('%s', (text, stake, spin) => {
     expect(parseSpinCommand(text)).toEqual({ kind: 'spin', stake, spin });
   });

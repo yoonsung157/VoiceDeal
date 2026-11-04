@@ -39,7 +39,8 @@ export function parseCrashCommand(transcript: string): CrashVoiceCommand {
     return { kind: 'reject', reason: '100칩 이상, 100칩 단위로 말해 주세요.' };
   }
   const start = START.test(text);
-  if (stake === null && !start) return { kind: 'reject', reason: '알아듣지 못했어요. 예: “천 걸어”, “멈춰”.' };
+  if (stake === null && !start) return { kind: 'reject', reason: '알아듣지 못했어요. 예: “천”, “멈춰”.' };
   if (NEGATION.test(text.replace(START, ''))) return { kind: 'reject', reason: '부정하는 말이 섞여 있어 실행하지 않았어요.' };
-  return { kind: 'bet', stake, start };
+  // 금액만 말해도 바로 건다(2026-11-04 사용자 지시, 한 자리 게임 전부).
+  return { kind: 'bet', stake, start: start || stake !== null };
 }

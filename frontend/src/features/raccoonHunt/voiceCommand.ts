@@ -47,5 +47,6 @@ export function parseRaccoonHuntCommand(transcript: string): VoiceCommand {
   if (cave === null && stake === null && !start) {
     return { kind: 'reject', reason: '너구리 찾기 명령을 알아듣지 못했어요. 예: "가운데 동굴 천", "3번 오백", "시작".' };
   }
-  return { kind: 'bet', cave, stake, start };
+  // 동굴과 금액을 함께 말하면 "시작"이 없어도 바로 찾는다(2026-11-04 사용자 지시, 한 자리 게임 전부).
+  return { kind: 'bet', cave, stake, start: start || (cave !== null && stake !== null) };
 }

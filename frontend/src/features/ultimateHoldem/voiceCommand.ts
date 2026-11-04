@@ -62,9 +62,10 @@ export function parseUltimateCommand(transcript: string): VoiceCommand {
     if (stake < STAKE_UNIT || stake % STAKE_UNIT !== 0) {
       return { kind: 'reject', reason: `${spot === 'TRIPS' ? '트립스' : '앤티'}는 100칩 이상, 100칩 단위로 말해 주세요.` };
     }
-    return { kind: 'bet', spot, stake, start };
+    // 앤티 금액만 말해도 바로 시작한다(2026-11-04 사용자 지시, 한 자리 게임 전부). 트립스는 곁들이는 베팅이라 걸기만 한다(트립스 먼저 말하고 앤티를 말하면 시작).
+    return { kind: 'bet', spot, stake, start: start || spot === 'ANTE' };
   }
   if (ANTE.test(text) || TRIPS.test(text)) return { kind: 'reject', reason: '금액을 함께 말해 주세요. 예: "앤티 오백", "트립스 백".' };
   if (start) return { kind: 'start' };
-  return { kind: 'reject', reason: '명령을 알아듣지 못했어요. 예: "앤티 오백 걸고 시작", "4배", "체크", "폴드".' };
+  return { kind: 'reject', reason: '명령을 알아듣지 못했어요. 예: "앤티 오백", "4배", "체크", "폴드".' };
 }

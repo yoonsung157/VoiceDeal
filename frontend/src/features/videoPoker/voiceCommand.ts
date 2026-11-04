@@ -63,6 +63,7 @@ export function parseVoiceCommand(transcript: string): VoiceCommand {
   if (stake !== null && (stake < MIN_STAKE || stake % STAKE_UNIT !== 0)) {
     return { kind: 'reject', reason: `${stake.toLocaleString('ko-KR')}칩은 걸 수 없어요. 100칩 이상, 100칩 단위로 말해 주세요.` };
   }
-  if (stake === null && !start) return { kind: 'reject', reason: '명령을 알아듣지 못했어요. 예: "천 걸고 시작", "1번 3번 남기고 바꿔".' };
-  return { kind: 'bet', stake, start };
+  if (stake === null && !start) return { kind: 'reject', reason: '명령을 알아듣지 못했어요. 예: "천", "1번 3번 남기고 바꿔".' };
+  // 금액만 말해도 바로 시작한다(2026-11-04 사용자 지시, 한 자리 게임 전부).
+  return { kind: 'bet', stake, start: start || stake !== null };
 }

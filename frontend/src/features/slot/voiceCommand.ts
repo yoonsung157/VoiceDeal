@@ -27,5 +27,6 @@ export function parseSpinCommand(transcript: string): VoiceCommand {
   }
   const spin = SPIN.test(text);
   if (stake === null && !spin) return { kind: 'reject', reason: '슬롯 명령을 알아듣지 못했어요. 예: "천 스핀".' };
-  return { kind: 'spin', stake, spin };
+  // 금액만 말해도 바로 돌린다(2026-11-04 사용자 지시, 한 자리 게임 전부).
+  return { kind: 'spin', stake, spin: spin || stake !== null };
 }

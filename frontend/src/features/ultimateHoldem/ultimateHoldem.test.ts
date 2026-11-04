@@ -63,7 +63,7 @@ describe('parseUltimateCommand', () => {
     ['체크', { kind: 'act', action: 'CHECK' }],
     ['폴드', { kind: 'act', action: 'FOLD' }],
     ['죽어', { kind: 'act', action: 'FOLD' }],
-    ['앤티 오백', { kind: 'bet', spot: 'ANTE', stake: 500, start: false }],
+    ['앤티 오백', { kind: 'bet', spot: 'ANTE', stake: 500, start: true }],
     ['천 걸고 시작', { kind: 'bet', spot: 'ANTE', stake: 1000, start: true }],
     ['트립스 백', { kind: 'bet', spot: 'TRIPS', stake: 100, start: false }],
     ['시작', { kind: 'start' }],

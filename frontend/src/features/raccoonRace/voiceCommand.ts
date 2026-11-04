@@ -45,5 +45,6 @@ export function parseRaceCommand(transcript: string): RaceVoiceCommand {
   const start = START.test(rest);
   if (lane === null && stake === null && !start) return { kind: 'reject', reason: '알아듣지 못했어요. 예: “1번 천 걸어”, “단풍 오백”.' };
   if (NEGATION.test(rest.replace(START, ''))) return { kind: 'reject', reason: '부정하는 말이 섞여 있어 실행하지 않았어요.' };
-  return { kind: 'bet', lane, stake, start };
+  // 너구리와 금액을 함께 말하면 "걸어"가 없어도 바로 건다(2026-11-04 사용자 지시, 한 자리 게임 전부).
+  return { kind: 'bet', lane, stake, start: start || (lane !== null && stake !== null) };
 }

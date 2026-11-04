@@ -13,8 +13,8 @@ it.each([
 
 it.each([
   ['천 칩 걸고 시작', { kind: 'bet', stake: 1000, start: true }],
-  ['오백', { kind: 'bet', stake: 500, start: false }],
-  ['3천 칩', { kind: 'bet', stake: 3000, start: false }],
+  ['오백', { kind: 'bet', stake: 500, start: true }],
+  ['3천 칩', { kind: 'bet', stake: 3000, start: true }],
   ['시작', { kind: 'bet', stake: null, start: true }],
   ['베팅 취소', { kind: 'clear' }],
 ])('"%s" → 베팅', (text, command) => expect(parseVoiceCommand(text)).toEqual(command));

@@ -68,7 +68,7 @@ function BaccaratSqueezeHelp() {
     <ul>
       <li>플레이어 2배, 뱅커 1.95배, 타이 9배(원금 포함). 무승부면 플레이어·뱅커 원금 반환.</li>
       <li>한 판에 한 자리, 100칩 이상 100칩 단위(최대 없음, 잔액까지). 판마다 8덱을 새로 섞어요.</li>
-      <li>음성: "뱅커 오백", "플레이어 천 걸고 시작", 조이는 중에는 "열어"(한 단계)·"바로 열어".</li>
+      <li>음성: "뱅커 오백"(자리와 금액을 말하면 바로 딜), "플레이어", "시작", 조이는 중에는 "열어"(한 단계)·"바로 열어".</li>
     </ul>
   </HelpDialog>;
 }
@@ -171,9 +171,9 @@ export function BaccaratSqueezeTable() {
     </div>
     </div>
 
-    <GameVoice id="bsq-voice-title" title="VOICE" talkLabel="누르고 말하기" mockLabel="가짜 응답 (“뱅커 오백 걸고 시작”)"
-      help="예: “뱅커 오백”, “플레이어 천 걸고 시작”, 조이는 중 “열어”·“바로 열어”"
-      ready={game.editable || phase === 'squeezing'} capture={() => version.current} mockPhrase={() => '뱅커 오백 걸고 시작'}
+    <GameVoice id="bsq-voice-title" title="VOICE" talkLabel="누르고 말하기" mockLabel="가짜 응답 (“뱅커 오백”)"
+      help="예: “뱅커 오백”(자리와 금액을 말하면 바로 딜), 조이는 중 “열어”·“바로 열어”"
+      ready={game.editable || phase === 'squeezing'} capture={() => version.current} mockPhrase={() => '뱅커 오백'}
       apply={(transcript, ticket) => {
         if (phase === 'squeezing') {
           const open = parseOpenCommand(transcript);

@@ -50,7 +50,7 @@ it('음성: 멈춤·취소·금액·걸기를 알아듣는다', () => {
   expect(parseCrashCommand('천 걸어')).toEqual({ kind: 'bet', stake: 1000, start: true });
   expect(parseCrashCommand('오백 배팅')).toEqual({ kind: 'bet', stake: 500, start: true });
   expect(parseCrashCommand('5천 베팅')).toEqual({ kind: 'bet', stake: 5000, start: true });
-  expect(parseCrashCommand('이천')).toEqual({ kind: 'bet', stake: 2000, start: false });
+  expect(parseCrashCommand('이천')).toEqual({ kind: 'bet', stake: 2000, start: true });
   expect(parseCrashCommand('걸어')).toEqual({ kind: 'bet', stake: null, start: true });
 });
 

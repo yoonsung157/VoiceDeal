@@ -31,7 +31,7 @@ it('"이번엔"의 이번은 2번 카드로 읽지 않는다', () => {
 
 it('베팅·시작·취소는 블랙잭과 같은 방식으로 읽는다', () => {
   expect(parseVoiceCommand('천 칩 걸고 시작')).toEqual({ kind: 'bet', stake: 1000, start: true });
-  expect(parseVoiceCommand('오백')).toEqual({ kind: 'bet', stake: 500, start: false });
+  expect(parseVoiceCommand('오백')).toEqual({ kind: 'bet', stake: 500, start: true });
   expect(parseVoiceCommand('딜')).toEqual({ kind: 'bet', stake: null, start: true });
   expect(parseVoiceCommand('베팅 취소')).toEqual({ kind: 'clear' });
 });

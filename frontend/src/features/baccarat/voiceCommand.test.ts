@@ -14,30 +14,30 @@ describe('parseKoreanNumber', () => {
 
 describe('parseBetCommand', () => {
   it.each([
-    ['플레이어에 100칩', 'PLAYER', 100, false],
-    ['플레이어에 500', 'PLAYER', 500, false],
-    ['뱅커에 500', 'BANKER', 500, false],
-    ['타이에 천', 'TIE', 1000, false],
+    ['플레이어에 100칩', 'PLAYER', 100, true],
+    ['플레이어에 500', 'PLAYER', 500, true],
+    ['뱅커에 500', 'BANKER', 500, true],
+    ['타이에 천', 'TIE', 1000, true],
     ['플레이어 천오백 걸고 시작', 'PLAYER', 1500, true],
-    ['뱅커에 500칩', 'BANKER', 500, false],
-    ['타이에 천 칩', 'TIE', 1000, false],
-    ['뱅커 오백', 'BANKER', 500, false],
+    ['뱅커에 500칩', 'BANKER', 500, true],
+    ['타이에 천 칩', 'TIE', 1000, true],
+    ['뱅커 오백', 'BANKER', 500, true],
     ['플레이어 1,000칩 걸고 시작', 'PLAYER', 1000, true],
-    ['타이 이천', 'TIE', 2000, false],
-    // 실제 마이크 시험에서 받아 적힌 그대로
-    ['뱅커의 500', 'BANKER', 500, false],
-    ['카이의 천', 'TIE', 1000, false],
-    ['파이에 500', 'TIE', 500, false],
-    ['뱅커의 삼촌', 'BANKER', 3000, false],
-    ['플레이어 오촌', 'PLAYER', 5000, false],
+    ['타이 이천', 'TIE', 2000, true],
+    // 실제 마이크 시험에서 받아 적힌 그대로. 자리와 금액이 함께면 "시작" 없이도 바로 시작(2026-11-04).
+    ['뱅커의 500', 'BANKER', 500, true],
+    ['카이의 천', 'TIE', 1000, true],
+    ['파이에 500', 'TIE', 500, true],
+    ['뱅커의 삼촌', 'BANKER', 3000, true],
+    ['플레이어 오촌', 'PLAYER', 5000, true],
     ['플레이어의 천 걸고 시작', 'PLAYER', 1000, true],
-    ['타이의 이천', 'TIE', 2000, false],
+    ['타이의 이천', 'TIE', 2000, true],
     ['플레이어', 'PLAYER', null, false],
     ['삼천 칩', null, 3000, false],
     ['게임 시작', null, null, true],
-    ['Banker 만', 'BANKER', 10_000, false],
-    ['플레이어 2만', 'PLAYER', 20_000, false],
-    ['뱅커 십만', 'BANKER', 100_000, false],
+    ['Banker 만', 'BANKER', 10_000, true],
+    ['플레이어 2만', 'PLAYER', 20_000, true],
+    ['뱅커 십만', 'BANKER', 100_000, true],
   ])('%s', (text, target, stake, start) => {
     expect(parseBetCommand(text)).toEqual({ kind: 'bet', target, stake, start });
   });

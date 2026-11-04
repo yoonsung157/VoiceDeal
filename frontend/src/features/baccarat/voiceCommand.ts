@@ -52,7 +52,8 @@ export function parseBetCommand(transcript: string): VoiceCommand {
     return { kind: 'reject', reason: `${stake.toLocaleString('ko-KR')}칩은 걸 수 없어요. 100칩 이상, 100칩 단위로 말해 주세요.` };
   }
   if (!sides.size && stake === null && !start) return { kind: 'reject', reason: '베팅 명령을 알아듣지 못했어요. 예: "뱅커에 오백".' };
-  return { kind: 'bet', target: [...sides][0] ?? null, stake, start };
+  // 자리와 금액을 함께 말하면 "시작"이 없어도 바로 시작한다(2026-11-04 사용자 지시 "뱅커에 오천 이렇게만 말해도 바로 되게").
+  return { kind: 'bet', target: [...sides][0] ?? null, stake, start: start || (sides.size === 1 && stake !== null) };
 }
 
 /** 말한 대상·금액만 바꾸고 말하지 않은 값은 그대로 둔다. 금액은 더하지 않고 말한 값으로 정한다. */
