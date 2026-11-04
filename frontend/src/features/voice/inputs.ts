@@ -78,8 +78,29 @@ export interface BrowserRecognition {
 }
 type RecognitionConstructor = new () => BrowserRecognition;
 export function recognitionConstructor(): RecognitionConstructor | undefined {
+  // 아이폰 Chrome은 인식 API가 있는데 눌러도 아무 반응 없이 멈춰서(2026-11-04 사용자 보고, Safari는 됨) 지원 안 함으로 본다.
+  if (iosNeedsSafari()) return undefined;
   const browser = window as unknown as { SpeechRecognition?: RecognitionConstructor; webkitSpeechRecognition?: RecognitionConstructor };
   return browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
+}
+
+// 아이폰의 다른 브라우저·앱 안 브라우저가 user agent에 남기는 표시. Chrome도 "Safari/"를 함께 적으므로 이 표시로 가린다.
+const IOS_OTHER_BROWSER = /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|NAVER|KAKAOTALK|Line\/|Instagram|FBAN|FBAV|DaumApps|Whale|DuckDuckGo/i;
+
+/**
+ * 아이폰·아이팟·아이패드(모바일 표시)에서 Safari가 아닌 브라우저인지. 이런 브라우저는 음성 인식이 동작하지 않아 Safari로 안내한다.
+ * 아이패드 Safari는 PC처럼 자신을 알려 여기 걸리지 않는다(그대로 인식 API를 쓴다).
+ */
+export function iosNeedsSafari(userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent): boolean {
+  if (!/iPhone|iPod|iPad/.test(userAgent)) return false;
+  return IOS_OTHER_BROWSER.test(userAgent) || !/Safari\//.test(userAgent);
+}
+
+/** 인식을 못 쓸 때 보여 줄 안내. 아이폰이면 Safari로 열라고 한다. */
+export function unsupportedVoiceText(userAgent?: string): string {
+  return iosNeedsSafari(userAgent)
+    ? '아이폰에서는 Safari에서만 음성 인식이 돼요. Safari로 열어 주세요. 버튼으로는 계속할 수 있어요.'
+    : '이 브라우저는 음성 인식을 지원하지 않아요. PC·안드로이드 Chrome이나 아이폰 Safari에서 써 주세요. 버튼으로는 계속할 수 있어요.';
 }
 
 // 버튼을 놓자마자 멈추면 마지막 말("500", "천")이 잘려서, 놓은 뒤 조금 더 듣고 멈춘다(2026-11-02 실제 마이크 시험).

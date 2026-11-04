@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { BrowserSpeechInput, RecorderMockInput } from './inputs';
+import { BrowserSpeechInput, RecorderMockInput, iosNeedsSafari, unsupportedVoiceText } from './inputs';
 import type { BrowserRecognition } from './inputs';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -79,3 +79,26 @@ it('실제 인식의 네트워크 오류를 전달한다', async () => {
   const finishing = input.finish(); const rejected = expect(finishing).rejects.toThrow('네트워크');
   FakeRecognition.last.onerror?.({ error: 'network' }); await rejected; expect(failure).toHaveBeenCalled(); input.cancel();
 });
+
+const UA = {
+  iphoneSafari: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+  iphoneChrome: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1',
+  iphoneNaver: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 NAVER(inapp; search; 2000; 12.10.3; 15)',
+  iphoneKakao: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK 10.9.5',
+  ipadSafariDesktop: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15',
+  androidChrome: 'Mozilla/5.0 (Linux; Android 14; SM-S921N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+  pcChrome: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+};
+
+it('아이폰에서 Safari가 아닌 브라우저·앱 안 브라우저만 Safari로 안내한다', () => {
+  expect(iosNeedsSafari(UA.iphoneChrome)).toBe(true);
+  expect(iosNeedsSafari(UA.iphoneNaver)).toBe(true);
+  expect(iosNeedsSafari(UA.iphoneKakao)).toBe(true);
+  expect(iosNeedsSafari(UA.iphoneSafari)).toBe(false);
+  expect(iosNeedsSafari(UA.ipadSafariDesktop)).toBe(false);
+  expect(iosNeedsSafari(UA.androidChrome)).toBe(false);
+  expect(iosNeedsSafari(UA.pcChrome)).toBe(false);
+  expect(unsupportedVoiceText(UA.iphoneChrome)).toMatch(/Safari로 열어 주세요/);
+  expect(unsupportedVoiceText(UA.pcChrome)).toMatch(/아이폰 Safari/);
+});
+

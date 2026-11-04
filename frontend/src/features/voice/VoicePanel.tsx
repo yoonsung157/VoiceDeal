@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { PushToTalk } from './PushToTalk';
-import { BrowserSpeechInput, RecorderMockInput, recognitionConstructor } from './inputs';
+import { BrowserSpeechInput, RecorderMockInput, iosNeedsSafari, recognitionConstructor } from './inputs';
 import { VoiceSession } from './session';
 import type { VoicePhase, VoiceState } from './session';
 import { PHRASES, summarize, toMarkdown, toTrial } from './trials';
@@ -45,7 +45,7 @@ export function VoicePanel() {
     </label>
     {mode === 'mock' ? <p className="notice">실제 마이크로 녹음하지만 음성인식은 하지 않아요. 항상 “뱅커에 500”이라는 가짜 결과를 표시해요. 녹음은 업로드하거나 저장하지 않아요.</p>
       : <label className="notice consent"><input type="checkbox" checked={consent} disabled={busy} onChange={(event) => setConsent(event.target.checked)} />브라우저 제공업체의 외부 서비스로 음성이 전송될 수 있음을 확인했어요. 한국어 인식 품질을 시험할게요.</label>}
-    {!supported && <p className="notice">이 브라우저는 실제 인식 API를 제공하지 않아요. 녹음 시험은 별도로 사용할 수 있어요.</p>}
+    {!supported && <p className="notice">{iosNeedsSafari() ? '아이폰에서는 Safari에서만 실제 인식이 돼요(이 브라우저는 눌러도 반응이 없어 막아 뒀어요).' : '이 브라우저는 실제 인식 API를 제공하지 않아요.'} 녹음 시험은 별도로 사용할 수 있어요.</p>}
     <label className="field">말할 문장
       <select value={target} disabled={busy} onChange={(event) => setTarget(event.target.value)}>
         {PHRASES.map((phrase) => <option key={phrase} value={phrase}>{phrase}</option>)}

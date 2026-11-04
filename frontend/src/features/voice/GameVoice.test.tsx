@@ -76,6 +76,37 @@ it('음성 인식이 없는 브라우저에는 안내를 보이고 누르고 말
   expect((screen.getByRole('button', { name: '누르는 동안 말하기' }) as HTMLButtonElement).disabled).toBe(true);
 });
 
+it('아이폰 Chrome은 인식 API가 있어도 막고 Safari로 안내한다', () => {
+  const browser = window as unknown as { webkitSpeechRecognition?: unknown };
+  browser.webkitSpeechRecognition = class {};
+  const agent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1');
+  try {
+    render(<GameVoice {...base} ready capture={() => 1} apply={() => ({ message: '', applied: true })} />);
+    expect(screen.getByText(/아이폰에서는 Safari에서만 음성 인식이 돼요/)).toBeTruthy();
+    expect((screen.getByRole('button', { name: '누르는 동안 말하기' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: /상시 듣기/ })).toBeNull();
+  } finally {
+    agent.mockRestore();
+    delete browser.webkitSpeechRecognition;
+  }
+});
+
+it('아이폰 Safari는 인식 API를 그대로 쓴다', () => {
+  const browser = window as unknown as { webkitSpeechRecognition?: unknown };
+  browser.webkitSpeechRecognition = class {};
+  const agent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1');
+  try {
+    render(<GameVoice {...base} ready capture={() => 1} apply={() => ({ message: '', applied: true })} />);
+    expect(screen.queryByText(/지원하지 않아요|Safari에서만/)).toBeNull();
+    expect((screen.getByRole('button', { name: '누르는 동안 말하기' }) as HTMLButtonElement).disabled).toBe(false);
+  } finally {
+    agent.mockRestore();
+    delete browser.webkitSpeechRecognition;
+  }
+});
+
 it('인식을 지원하면 누르고 말하기를 열고 안내 문구에 인식 서비스 안내를 붙인다', () => {
   const browser = window as unknown as { SpeechRecognition?: unknown };
   browser.SpeechRecognition = class {};
