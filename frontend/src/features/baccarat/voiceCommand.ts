@@ -25,7 +25,8 @@ const NEGATION = /말고|아니|빼고|하지마|안걸|안해|싫어/;
 const START = /시작|진행/;
 const CANCEL = /취소/;
 export function parseBetCommand(transcript: string): VoiceCommand {
-  let text = transcript.toLowerCase().replace(/[\s.,!?·~]/g, '');
+  // "뱅커에"가 "뱅커의"로 받아 적히곤 해서(2026-11-04 실제 마이크 시험) 대상 뒤의 '의'는 '에'로 읽는다.
+  let text = transcript.toLowerCase().replace(/[\s.,!?·~]/g, '').replace(/(플레이어|플레이|뱅커|뱅크|타이|카이|파이)의/g, '$1에');
   if (NEGATION.test(text)) return { kind: 'reject', reason: '부정 표현이 있어 실행하지 않았어요. 원하는 베팅만 다시 말해 주세요.' };
 
   const sides = new Set<Side>();
