@@ -114,7 +114,7 @@ function Settlement({ room, hand, now }: { room: RoomView; hand: Hand; now: numb
   const next = secondsLeft(room.nextHandAt, now);
   return <div className="outcome poker-settlement" role="status">
     {hand.pots.map((pot, i) => <p key={i}>
-      {hand.pots.length > 1 ? (i === 0 ? '메인 팟' : `사이드 팟 ${i}`) : '팟'} {formatChips(pot.amount)}칩 (수수료 {formatChips(pot.fee)}칩) →{' '}
+      {hand.pots.length > 1 ? (i === 0 ? '메인 팟' : `사이드 팟${hand.pots.length > 2 ? ` ${i}번` : ''}`) : '팟'} {formatChips(pot.amount)}칩 (수수료 {formatChips(pot.fee)}칩) →{' '}
       {pot.shares.map((share, j) => <span key={j}>{j > 0 && ' · '}{SIDE_LABELS[share.side]} <b>{seatName(room.seats, share.seatNo)}</b> {formatChips(share.amount)}칩</span>)}
     </p>)}
     {!hand.showdown && <p className="muted">끝까지 가지 않아 숨은 카드는 공개하지 않아요.</p>}

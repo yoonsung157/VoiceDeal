@@ -76,7 +76,7 @@ function Settlement({ room, hand, now }: { room: RoomView; hand: Hand; now: numb
   const next = secondsLeft(room.nextHandAt, now);
   return <div className="outcome poker-settlement" role="status">
     {hand.pots.map((pot, i) => <p key={i}>
-      {hand.pots.length > 1 ? (i === 0 ? '메인 팟' : `사이드 팟 ${i}`) : '팟'} {formatChips(pot.amount)}칩 →{' '}
+      {hand.pots.length > 1 ? (i === 0 ? '메인 팟' : `사이드 팟${hand.pots.length > 2 ? ` ${i}번` : ''}`) : '팟'} {formatChips(pot.amount)}칩 →{' '}
       <b>{pot.winnerSeatNos.map((seatNo) => seatName(room.seats, seatNo)).join(' · ')}</b>
       {pot.winnerSeatNos.length > 1 && ' (나눠 가짐)'}
       {' '}(수수료 {formatChips(pot.fee)}칩 · {pot.shares.map(formatChips).join(' / ')}칩)
