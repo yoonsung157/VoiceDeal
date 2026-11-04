@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 2026-11-04 01:05 · OneDrive 클론 PC · 다음 할 일 3번 관리자 대시보드 DB 크기 보이기 · `C:/Users/yoons/vd-worktrees/admin-db-size` · `codex/admin-db-size` · 백엔드 관리자 API·정리 작업, 프론트 관리자 대시보드
+- 없음
 
 ## 사용자 지시 작업 — 최우선
 
