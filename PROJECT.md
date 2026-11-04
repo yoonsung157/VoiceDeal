@@ -29,6 +29,7 @@
 ### 목록
 
 - 2026-11-04 02:10 · OneDrive 클론 PC · 다음 할 일 1번 한국어 PTT 음성 검증(녹음 시험 MIME·바이트, 게임 화면 실제 인식) · `C:/Users/yoons/vd-worktrees/ptt-check` · `codex/ptt-check` · 각 게임 `voiceCommand.ts`·PROJECT.md(실패 사례 나오면 수정) · 타이 받아 적힌 말 확인 대기(사용자에게 물음)
+- 2026-11-04 · OneDrive 클론 PC · **배포 중** — 요청 크기 제한(Caddy, `setup` 재실행)·예약 작업 스레드 3개(마이그레이션 없음) · 깨끗한 `main` 사본 `C:/Users/yoons/vd-worktrees/deploy-limits`
 
 ## 사용자 지시 작업 — 최우선
 
