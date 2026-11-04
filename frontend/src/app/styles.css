@@ -521,7 +521,7 @@ a.game-card:hover, a.game-card:focus-visible { border-color: var(--cyan); box-sh
 .bj-hand.active { border-color: var(--cyan); box-shadow: var(--glow); }
 .bj-hand.bj-blackjack, .bj-hand.bj-win { border-color: var(--green-light); }
 .bj-hand.bj-lose { opacity: .7; }
-.turn-tag { margin-left: 8px; padding: 2px 8px; border-radius: 10px; background: rgb(0 242 254 / .15); border: 1px solid var(--cyan); color: var(--cyan); font-size: .7rem; letter-spacing: .05em; }
+.turn-tag { margin-left: 8px; padding: 2px 8px; border-radius: 10px; background: rgb(0 242 254 / .15); border: 1px solid var(--cyan); color: var(--cyan); font-size: .7rem; letter-spacing: .05em; white-space: nowrap; }
 .bj-stake { margin: 12px 0 0; color: var(--text-secondary); font-size: .85rem; }
 .bj-result { margin: 4px 0 0; font-weight: 800; }
 .bj-win .bj-result, .bj-blackjack .bj-result { color: var(--green-light); }
@@ -601,7 +601,8 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .poker-cards { gap: 4px; min-height: 64px; flex-wrap: wrap; }
 .poker-cards .card { width: 40px; height: 58px; border-radius: 6px; font-size: .95rem; }
 .poker-cards .card.face.down { box-shadow: inset 0 -4px 0 var(--purple); }
-.seat-tag { margin-left: 6px; padding: 1px 6px; border-radius: 8px; border: 1px solid var(--line-strong); color: var(--text-secondary); font-size: .68rem; }
+/* 좁은 자리에서 이름 줄의 overflow-wrap: anywhere 때문에 "방/장"처럼 꼬리표 안에서 줄이 갈렸다. 꼬리표는 통째로 넘긴다. */
+.seat-tag { margin-left: 6px; padding: 1px 6px; border-radius: 8px; border: 1px solid var(--line-strong); color: var(--text-secondary); font-size: .68rem; white-space: nowrap; }
 .seat-chips { margin: 8px 0 0; font-size: .75rem; color: var(--text-secondary); }
 .seat-hand { margin: 6px 0 0; font-weight: 800; color: var(--purple-light); }
 .seat-result { margin: 6px 0 0; color: var(--text-muted); font-size: .85rem; }
@@ -1284,7 +1285,7 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .he-pot b { font-size: 1.3rem; color: var(--gold); }
 .he-seats { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .he-seat .poker-cards .card { width: 46px; height: 66px; font-size: 1.05rem; }
-.he-pos { margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: .62rem; font-weight: 900; background: var(--panel-deep); border: 1px solid var(--line-strong); }
+.he-pos { white-space: nowrap; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: .62rem; font-weight: 900; background: var(--panel-deep); border: 1px solid var(--line-strong); }
 .he-pos-d { color: var(--gold); border-color: var(--gold-dark); }
 .he-pos-sb, .he-pos-bb { color: var(--cyan); }
 .he-allin { color: var(--rose); font-weight: 900; }
