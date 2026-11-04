@@ -30,6 +30,7 @@
 
 - 2026-11-04 03:11 · OneDrive 클론 PC · **배포 중** — 음성 바로 시작(`2fefb76`, 프론트만·마이그레이션 없음) · 기본 클론 `main` · 코드 변경 없음
 - 2026-11-04 02:10 · OneDrive 클론 PC · 다음 할 일 1번 한국어 PTT 음성 검증(녹음 시험 MIME·바이트, 게임 화면 실제 인식) · `C:/Users/yoons/vd-worktrees/ptt-check` · `codex/ptt-check` · 각 게임 `voiceCommand.ts`·PROJECT.md(실패 사례 나오면 수정) · 타이 받아 적힌 말 확인 대기(사용자에게 물음)
+- 2026-11-04 · OneDrive 클론 PC · 아이폰 Safari 아닌 브라우저에서 음성 버튼 끄고 Safari 안내(사용자 지시) · `C:/Users/yoons/vd-worktrees/ios-voice` · `codex/ios-voice` · `frontend/src/features/voice/`(`inputs.ts`·`GameVoice.tsx`·`VoicePanel.tsx`)
 
 ## 사용자 지시 작업 — 최우선
 
