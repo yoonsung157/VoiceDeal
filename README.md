@@ -291,6 +291,8 @@ VOICEDEAL_DOMAIN=
 - `setup`: 스왑 1GB, rclone, Java 21, PostgreSQL 18(PGDG), Caddy 설치, DB 계정·DB 생성, Caddy·systemd·백업 cron 설치. DB 비밀번호는 서버에서 무작위로 만들어 `/etc/voicedeal/voicedeal.env`(root 전용)에만 저장합니다. 다시 실행해도 기존 DB와 비밀번호를 덮어쓰지 않습니다.
 - `deploy`: 프론트 빌드·테스트, 백엔드 `package`(테스트 포함. 로컬 테스트 DB를 켜고 `TEST_DB_URL`을 직접 설정하므로 DB 통합 테스트도 항상 돈다) → jar와 `web/` 업로드 → 이전 버전 보관 후 교체·재시작 → 서버 내부 health UP 확인 → `https://도메인/api/health` 확인. 서버에서 health UP이 되지 않으면 자동으로 이전 버전으로 되돌립니다.
 - Caddy 설정(`infra/lightsail/Caddyfile`)은 `deploy`가 아니라 `setup`이 설치한다. 설정을 바꿨으면 `setup`을 다시 실행해야 서버에 반영된다.
+- `/api` 요청 본문은 Caddy가 10MB로 막는다(넘으면 413). Spring은 JSON 본문 크기를 제한하지 않아, 막지 않으면 큰 요청 하나로 512MB 힙이 찰 수 있다. 가장 큰 정상 요청은 오류 신고 사진 3장(약 6MB)이다.
+- 예약 작업(공유 판·포커 시간 처리·정리)은 스레드 3개를 나눠 쓴다(`spring.task.scheduling.pool.size=3`). 한 시간마다 도는 기록 정리가 길어져도 판 진행이 멈추지 않는다.
 - `error-reports`: 운영 DB의 처리 전 오류 신고를 최근 순으로 한 줄에 하나씩 JSON으로 출력합니다(읽기 전용, `-Limit 20` 기본, `-All`이면 처리 완료 포함). 개발 도구(Claude Code 등)가 회원 신고와 함께 온 화면 오류를 읽을 때 씁니다. 처리한 신고의 사진은 처리 30일 뒤 지워집니다. `image_count`가 있으면 `error-report-images -ReportId <번호>`로 그 신고의 사진을 내 PC 임시 폴더(`-OutDir`로 바꿀 수 있음)에 받습니다(읽기 전용).
 - `status`: 서비스 상태·health·디스크·메모리 확인. `rollback`: 직전 버전으로 되돌리기. `package`: 업로드 없이 `backend/target/release`만 만듭니다.
 - 안전장치(여러 세션이 동시에 작업하므로): `deploy`는 빌드 전에 `git fetch`로 확인해 ① 커밋 안 된 변경(추적 파일 전체, `frontend`·`backend`·`infra`·`scripts` 아래 새 파일)이 있거나 ② 현재 커밋이 `origin/main`과 다르면 멈춥니다. `deploy`·`rollback`은 서버의 `/run/lock/voicedeal-deploy` 잠금을 잡고 끝나면(실패해도) 풉니다. 다른 배포가 진행 중이면 누가·언제 잡았는지 보여 주고 멈춥니다. 중단된 배포로 잠금이 남으면 `./scripts/deploy-lightsail.ps1 unlock`으로 풉니다(서버를 재부팅해도 풀립니다).
