@@ -186,7 +186,7 @@ export function SevenPokerRoom({ roomId }: { roomId: number }) {
             {hand ? '다음 판 바로 시작' : '게임 시작'}</button>}
           <button type="button" className="ghost" disabled={game.busy || room.seats.find((s) => s.seatNo === room.mySeatNo)?.leaving}
             onClick={game.leave} title={inHand ? '이 판은 내 차례에 다이로 처리되고, 판이 끝나면 자리에서 일어나요' : undefined}>
-            {inHand ? '이 판 끝나고 나가기' : '자리에서 일어나기'}</button>
+            {inHand ? '다이하고 나가기' : '자리에서 일어나기'}</button>
         </>}
       <a className="back-link inline" href={LOBBY_HREF}>방 목록</a>
       <span role="status" className="table-status">{game.message || status}</span>
