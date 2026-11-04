@@ -12,6 +12,11 @@ __DOMAIN__ {
 	}
 
 	handle /api/* {
+		# Spring은 JSON 본문 크기를 제한하지 않아 큰 요청 하나로 512MB 힙이 찰 수 있다.
+		# 가장 큰 정상 요청은 오류 신고 사진 3장(장마다 1.5MB, Base64로 약 2MB)이라 10MB로 막는다. 넘으면 413.
+		request_body {
+			max_size 10MB
+		}
 		reverse_proxy 127.0.0.1:8080
 	}
 
