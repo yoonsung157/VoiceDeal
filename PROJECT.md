@@ -30,6 +30,7 @@
 
 - 2026-11-04 02:07 · OneDrive 클론 PC · 다음 할 일 3번 멀티 게임 두 명 화면 점검 · `C:/Users/yoons/vd-worktrees/multi-check` · `codex/multi-check` · 하이로우·세븐 포커·텍사스 홀덤 방 화면(문제 나오면 수정)
 - 2026-11-04 02:10 · OneDrive 클론 PC · 다음 할 일 1번 한국어 PTT 음성 검증(녹음 시험 MIME·바이트, 게임 화면 실제 인식) · `C:/Users/yoons/vd-worktrees/ptt-check` · `codex/ptt-check` · 각 게임 `voiceCommand.ts`·PROJECT.md(실패 사례 나오면 수정) · 배포 중(삼촌·의 수정, `cf91236`)
+- 2026-11-04 · OneDrive 클론 PC · PROJECT.md 전체 점검·잘못된 내용 바로잡기(사용자 지시) · `C:/Users/yoons/vd-worktrees/md-review` · `codex/project-md-review` · `PROJECT.md`(다른 세션 기록 줄은 건드리지 않음)
 
 ## 사용자 지시 작업 — 최우선
 
