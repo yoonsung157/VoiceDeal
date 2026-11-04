@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-04 02:29 · OneDrive 클론 PC · 나가기 버튼 "다이하고 나가기"로 바꾸기 + 다음 할 일 3번 멀티 게임 세 명 이상 화면 점검 · `C:/Users/yoons/vd-worktrees/multi-3p` · `codex/multi-3p` · 하이로우·세븐 포커·홀덤 방 화면
 - 2026-11-04 02:10 · OneDrive 클론 PC · 다음 할 일 1번 한국어 PTT 음성 검증(녹음 시험 MIME·바이트, 게임 화면 실제 인식) · `C:/Users/yoons/vd-worktrees/ptt-check` · `codex/ptt-check` · 각 게임 `voiceCommand.ts`·PROJECT.md(실패 사례 나오면 수정) · 타이 받아 적힌 말 확인 대기(사용자에게 물음)
 
 ## 사용자 지시 작업 — 최우선
