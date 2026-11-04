@@ -151,21 +151,23 @@ export function DragonTigerSqueezeTable() {
       {spot('TIGER')}
     </div>
 
-    <p className="label dt-chips-label">CHIPS · 합계 <b className="stake">{formatChips(total)}칩</b> <span className="muted">
-      {selected ? `${SPOT_INFO[selected].label}에 올리기` : '칩을 올릴 자리를 먼저 골라 주세요'}</span></p>
-    <div className="chip-rack dt-chip-rack">
-      <ChipRack values={BIG_CHIP_VALUES} disabled={!game.editable || !selected} onAdd={add}
-        target={() => (selected && stacks.current[selected]) || null} />
-      <button type="button" className="ghost" disabled={!game.editable || total === 0} onClick={undo}>되돌리기</button>
-      <button type="button" className="ghost" disabled={!game.editable || total === 0} onClick={() => { added.current = []; change({}); }}>초기화</button>
-    </div>
+    <div className="bet-dock">
+      <p className="label dt-chips-label">CHIPS · 합계 <b className="stake">{formatChips(total)}칩</b> <span className="muted">
+        {selected ? `${SPOT_INFO[selected].label}에 올리기` : '칩을 올릴 자리를 먼저 골라 주세요'}</span></p>
+      <div className="chip-rack dt-chip-rack">
+        <ChipRack values={BIG_CHIP_VALUES} disabled={!game.editable || !selected} onAdd={add}
+          target={() => (selected && stacks.current[selected]) || null} />
+        <button type="button" className="ghost" disabled={!game.editable || total === 0} onClick={undo}>되돌리기</button>
+        <button type="button" className="ghost" disabled={!game.editable || total === 0} onClick={() => { added.current = []; change({}); }}>초기화</button>
+      </div>
 
-    <div className="table-actions">
-      {phase === 'uncertain'
-        ? <button type="button" className="primary" onClick={game.retry}>결과 다시 확인</button>
-        : <button type="button" className="primary" disabled={!game.editable || Boolean(blocked)} onClick={() => deal()}>
-          {phase === 'sending' || phase === 'retrying' ? '딜 하는 중…' : '딜'}</button>}
-      <span role="status" className="table-status">{game.message || status}</span>
+      <div className="table-actions">
+        {phase === 'uncertain'
+          ? <button type="button" className="primary" onClick={game.retry}>결과 다시 확인</button>
+          : <button type="button" className="primary" disabled={!game.editable || Boolean(blocked)} onClick={() => deal()}>
+            {phase === 'sending' || phase === 'retrying' ? '딜 하는 중…' : '딜'}</button>}
+        <span role="status" className="table-status">{game.message || status}</span>
+      </div>
     </div>
 
     <GameVoice id="dtsq-voice-title" title="VOICE" talkLabel="누르고 말하기" mockLabel="가짜 응답 (“드래곤 천 걸어”)"

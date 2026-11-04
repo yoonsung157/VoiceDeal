@@ -134,21 +134,23 @@ export function DragonTigerTable() {
       {spot('TIGER')}
     </div>
 
-    <p className="label dt-chips-label">CHIPS · 합계 <b className="stake">{formatChips(total)}칩</b> <span className="muted">
-      {game.target ? `${SPOT_INFO[game.target].label}에 올리기 (한 판 합계 10,000까지)` : '칩을 올릴 자리를 먼저 골라 주세요'}</span></p>
-    <div className="chip-rack dt-chip-rack">
-      <ChipRack disabled={!game.editable || !game.target} onAdd={game.add}
-        target={() => (game.target && stacks.current[game.target]) || null} />
-      <button type="button" className="ghost" disabled={!game.editable || betTotal(bets) === 0} onClick={game.undo}>되돌리기</button>
-      <button type="button" className="ghost" disabled={!game.editable || betTotal(bets) === 0} onClick={game.clear}>초기화</button>
-    </div>
+    <div className="bet-dock">
+      <p className="label dt-chips-label">CHIPS · 합계 <b className="stake">{formatChips(total)}칩</b> <span className="muted">
+        {game.target ? `${SPOT_INFO[game.target].label}에 올리기 (한 판 합계 10,000까지)` : '칩을 올릴 자리를 먼저 골라 주세요'}</span></p>
+      <div className="chip-rack dt-chip-rack">
+        <ChipRack disabled={!game.editable || !game.target} onAdd={game.add}
+          target={() => (game.target && stacks.current[game.target]) || null} />
+        <button type="button" className="ghost" disabled={!game.editable || betTotal(bets) === 0} onClick={game.undo}>되돌리기</button>
+        <button type="button" className="ghost" disabled={!game.editable || betTotal(bets) === 0} onClick={game.clear}>초기화</button>
+      </div>
 
-    <div className="table-actions">
-      {phase === 'placed'
-        ? <button type="button" className="cancel" disabled={game.busy} onClick={game.cancel}>베팅 취소</button>
-        : <button type="button" className="primary slot-spin" disabled={phase !== 'betting' || game.busy || Boolean(game.blocked)} onClick={game.place}>
-          {game.busy ? '보내는 중…' : phase === 'betting' ? '베팅하기' : '베팅 시간을 기다리는 중'}</button>}
-      <span role="status" className="table-status">{game.message || status}</span>
+      <div className="table-actions">
+        {phase === 'placed'
+          ? <button type="button" className="cancel" disabled={game.busy} onClick={game.cancel}>베팅 취소</button>
+          : <button type="button" className="primary slot-spin" disabled={phase !== 'betting' || game.busy || Boolean(game.blocked)} onClick={game.place}>
+            {game.busy ? '보내는 중…' : phase === 'betting' ? '베팅하기' : '베팅 시간을 기다리는 중'}</button>}
+        <span role="status" className="table-status">{game.message || status}</span>
+      </div>
     </div>
 
     <DragonTigerVoice game={game} />

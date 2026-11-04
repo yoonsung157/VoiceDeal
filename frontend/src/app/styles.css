@@ -258,6 +258,26 @@ button:not(:disabled) { cursor: pointer; }
   .bac-controls .table-status { font-size: .8rem; line-height: 1.4; }
 }
 
+/* 휴대폰: 바카라처럼 다른 게임의 베팅 칸(칩·금액·베팅 버튼, 포커 방은 내 차례 행동)도 화면 아래에 붙인다(2026-11-04 사용자 지시).
+   칩이 날아가는 .chip-flight가 position: fixed라 backdrop-filter는 쓰지 않는다. */
+@media (max-width: 720px) {
+  .bet-dock { position: sticky; bottom: 0; z-index: 10; margin-inline: -10px; padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--bg) 96%, transparent); border-top: 1px solid var(--line); box-shadow: 0 -8px 20px rgb(0 0 0 / .35); }
+  .bet-dock > .label { margin: 0 0 6px; font-size: .75rem; }
+  .bet-dock > .label .muted { display: none; }
+  .bet-dock .table-actions { flex-wrap: nowrap; margin-top: 8px; gap: 10px; }
+  .bet-dock .table-actions .primary { flex: none; padding: 10px 20px; }
+  .bet-dock .table-status { font-size: .8rem; line-height: 1.4; }
+  /* 칩은 바카라 크기로 줄이고, 금액 단추 줄은 한 줄로 두고 옆으로 넘긴다. */
+  .bet-dock .chip-rack { flex-wrap: wrap; gap: 5px; }
+  .bet-dock .chip-rack .chip { width: 34px; height: 34px; font-size: .65rem; }
+  .bet-dock .chip-rack .ghost { padding: 5px 6px; font-size: .7rem; white-space: nowrap; }
+  .bet-dock .slot-stake { flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .bet-dock .slot-stake > button { flex: none; padding: 8px 10px; font-size: .85rem; white-space: nowrap; }
+  .poker-actions.bet-dock { margin-top: 12px; gap: 6px; }
+  .poker-actions.bet-dock button { padding: 10px 6px; }
+}
+
 /* 바카라 칩: 금액마다 색이 다르다 */
 .chip { --chip: var(--chip-100); --chip-edge: #94a3b8; --chip-ink: #0f162e;
   width: 48px; height: 48px; border-radius: 50%; box-sizing: border-box; display: grid; place-items: center; flex: none;

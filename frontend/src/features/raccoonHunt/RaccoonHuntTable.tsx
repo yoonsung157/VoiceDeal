@@ -144,21 +144,23 @@ export function RaccoonHuntTable() {
       {CAVES.map(caveButton)}
     </div>
 
-    <p className="label rh-chips-label">CHIPS · <b className="stake">{formatChips(stake)}칩</b> <span className="muted">
-      {cave ? `${CAVE_LABELS[cave]}에 걸기 · 맞히면 ${formatChips(winPayout(stake))}칩 (100칩 이상)` : '너구리가 나올 동굴을 먼저 골라 주세요'}</span></p>
-    <div className="chip-rack">
-      <ChipRack disabled={!game.editable || !cave} onAdd={game.add}
-        target={() => (cave && stacks.current[cave]) || null} />
-      <button type="button" className="ghost" disabled={!game.editable || stake === 0} onClick={game.undo}>되돌리기</button>
-      <button type="button" className="ghost" disabled={!game.editable || stake === 0} onClick={game.clear}>초기화</button>
-    </div>
+    <div className="bet-dock">
+      <p className="label rh-chips-label">CHIPS · <b className="stake">{formatChips(stake)}칩</b> <span className="muted">
+        {cave ? `${CAVE_LABELS[cave]}에 걸기 · 맞히면 ${formatChips(winPayout(stake))}칩 (100칩 이상)` : '너구리가 나올 동굴을 먼저 골라 주세요'}</span></p>
+      <div className="chip-rack">
+        <ChipRack disabled={!game.editable || !cave} onAdd={game.add}
+          target={() => (cave && stacks.current[cave]) || null} />
+        <button type="button" className="ghost" disabled={!game.editable || stake === 0} onClick={game.undo}>되돌리기</button>
+        <button type="button" className="ghost" disabled={!game.editable || stake === 0} onClick={game.clear}>초기화</button>
+      </div>
 
-    <div className="table-actions">
-      {phase === 'uncertain'
-        ? <button type="button" className="primary" onClick={game.retry}>결과 다시 확인</button>
-        : <button type="button" className="primary slot-spin" disabled={!game.editable || Boolean(game.blocked)} onClick={game.start}>
-          {busy ? '진행 중…' : result ? '같은 베팅으로 다시' : 'HIDE!'}</button>}
-      <span role="status" className="table-status">{game.message || status}</span>
+      <div className="table-actions">
+        {phase === 'uncertain'
+          ? <button type="button" className="primary" onClick={game.retry}>결과 다시 확인</button>
+          : <button type="button" className="primary slot-spin" disabled={!game.editable || Boolean(game.blocked)} onClick={game.start}>
+            {busy ? '진행 중…' : result ? '같은 베팅으로 다시' : 'HIDE!'}</button>}
+        <span role="status" className="table-status">{game.message || status}</span>
+      </div>
     </div>
 
     <RaccoonHuntVoice game={game} />

@@ -189,7 +189,7 @@ export function HiLoRoom({ roomId }: { roomId: number }) {
     {hand?.phase === 'CHOICE' && me && !me.chosen && me.downCards.length === 4
       && <ChoicePanel key={hand.roundId} player={me} disabled={game.busy} onPick={game.pick} />}
 
-    {buttons.length > 0 && <div className="poker-actions" role="group" aria-label="행동">
+    {buttons.length > 0 && <div className="poker-actions bet-dock" role="group" aria-label="행동">
       {buttons.map(({ action, amount }) => <button key={action} type="button" className={action === 'DIE' ? 'ghost' : undefined}
         disabled={game.busy} onClick={() => game.play(action)}>
         {ACTION_LABELS[action]}{amount > 0 && <small> +{formatChips(amount)}</small>}

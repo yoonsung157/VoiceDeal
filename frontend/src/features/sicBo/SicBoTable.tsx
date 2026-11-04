@@ -97,19 +97,21 @@ export function SicBoTable() {
       </div>
     </div>
 
-    <p className="label">CHIP · 자리를 누를 때마다 올라가요 · 합계 <b className="stake">{formatChips(total)}칩</b> <span className="muted">/ 10,000</span></p>
-    <div className="slot-stake">
-      {CHIPS.map((amount) => <button key={amount} type="button" className={`stake-pill${game.chip === amount ? ' selected' : ''}`}
-        aria-pressed={game.chip === amount} disabled={!game.editable} onClick={() => game.setChip(amount)}>{formatChips(amount)}</button>)}
-      <button type="button" className="ghost" disabled={!game.editable || total === 0} onClick={game.clear}>지우기</button>
-    </div>
+    <div className="bet-dock">
+      <p className="label">CHIP · 자리를 누를 때마다 올라가요 · 합계 <b className="stake">{formatChips(total)}칩</b> <span className="muted">/ 10,000</span></p>
+      <div className="slot-stake">
+        {CHIPS.map((amount) => <button key={amount} type="button" className={`stake-pill${game.chip === amount ? ' selected' : ''}`}
+          aria-pressed={game.chip === amount} disabled={!game.editable} onClick={() => game.setChip(amount)}>{formatChips(amount)}</button>)}
+        <button type="button" className="ghost" disabled={!game.editable || total === 0} onClick={game.clear}>지우기</button>
+      </div>
 
-    <div className="table-actions">
-      {phase === 'uncertain'
-        ? <button type="button" className="primary" onClick={game.retry}>결과 다시 확인</button>
-        : <button type="button" className="primary slot-spin" disabled={!game.editable || Boolean(game.blocked)} onClick={game.start}>
-          {rolling ? '구르는 중…' : result ? '같은 베팅으로 굴리기' : 'ROLL'}</button>}
-      <span role="status" className="table-status">{game.message || status}</span>
+      <div className="table-actions">
+        {phase === 'uncertain'
+          ? <button type="button" className="primary" onClick={game.retry}>결과 다시 확인</button>
+          : <button type="button" className="primary slot-spin" disabled={!game.editable || Boolean(game.blocked)} onClick={game.start}>
+            {rolling ? '구르는 중…' : result ? '같은 베팅으로 굴리기' : 'ROLL'}</button>}
+        <span role="status" className="table-status">{game.message || status}</span>
+      </div>
     </div>
 
     <SicBoVoice game={game} />

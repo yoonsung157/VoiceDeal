@@ -75,20 +75,22 @@ export function SlotTable() {
       </ul>}
     </div>}
 
-    <p className="label">SPIN BET · <b className="stake">{formatChips(game.stake)}칩</b> <span className="muted">한 줄 {formatChips(game.stake / 5)}칩 × 5줄</span></p>
-    <div className="slot-stake">
-      <button type="button" className="ghost" disabled={!game.editable || game.stake <= STAKE_PRESETS[0]} onClick={() => game.step(-STAKE_UNIT)} aria-label="100칩 내리기">−</button>
-      {STAKE_PRESETS.map((amount) => <button key={amount} type="button" className={`stake-pill${game.stake === amount ? ' selected' : ''}`}
-        aria-pressed={game.stake === amount} disabled={!game.editable} onClick={() => game.setStake(amount)}>{formatChips(amount)}</button>)}
-      <button type="button" className="ghost" disabled={!game.editable || game.stake >= STAKE_PRESETS.at(-1)!} onClick={() => game.step(STAKE_UNIT)} aria-label="100칩 올리기">+</button>
-    </div>
+    <div className="bet-dock">
+      <p className="label">SPIN BET · <b className="stake">{formatChips(game.stake)}칩</b> <span className="muted">한 줄 {formatChips(game.stake / 5)}칩 × 5줄</span></p>
+      <div className="slot-stake">
+        <button type="button" className="ghost" disabled={!game.editable || game.stake <= STAKE_PRESETS[0]} onClick={() => game.step(-STAKE_UNIT)} aria-label="100칩 내리기">−</button>
+        {STAKE_PRESETS.map((amount) => <button key={amount} type="button" className={`stake-pill${game.stake === amount ? ' selected' : ''}`}
+          aria-pressed={game.stake === amount} disabled={!game.editable} onClick={() => game.setStake(amount)}>{formatChips(amount)}</button>)}
+        <button type="button" className="ghost" disabled={!game.editable || game.stake >= STAKE_PRESETS.at(-1)!} onClick={() => game.step(STAKE_UNIT)} aria-label="100칩 올리기">+</button>
+      </div>
 
-    <div className="table-actions">
-      {phase === 'uncertain'
-        ? <button type="button" className="primary" onClick={game.retry}>결과 다시 확인</button>
-        : <button type="button" className="primary slot-spin" disabled={!game.editable || Boolean(game.blocked)} onClick={game.start}>
-          {rolling ? '돌아가는 중…' : 'SPIN'}</button>}
-      <span role="status" className="table-status">{game.message || status}</span>
+      <div className="table-actions">
+        {phase === 'uncertain'
+          ? <button type="button" className="primary" onClick={game.retry}>결과 다시 확인</button>
+          : <button type="button" className="primary slot-spin" disabled={!game.editable || Boolean(game.blocked)} onClick={game.start}>
+            {rolling ? '돌아가는 중…' : 'SPIN'}</button>}
+        <span role="status" className="table-status">{game.message || status}</span>
+      </div>
     </div>
 
     <SlotVoice game={game} />

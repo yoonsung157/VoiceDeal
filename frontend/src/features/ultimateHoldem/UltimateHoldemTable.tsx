@@ -110,7 +110,7 @@ export function UltimateHoldemTable() {
         </div>
       </div>
 
-      <div className="uth-controls">
+      <div className="uth-controls bet-dock">
         {settled && round && round.totalPayout !== null && <p className={`outcome outcome-${round.totalPayout > round.totalStake ? 'win' : round.totalPayout > 0 ? 'push' : 'lose'}`} role="status">
           {round.folded ? '폴드' : round.winner === 1 ? '플레이어 승' : round.winner === 0 ? '무승부' : '딜러 승'}
           {' · '}{formatChips(round.totalStake)}칩 베팅 · {round.totalPayout > 0 ? `${formatChips(round.totalPayout)}칩 지급` : '모두 잃음'}
