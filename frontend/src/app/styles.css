@@ -1317,11 +1317,17 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
   .he-raise .primary { flex: none; min-height: 0; padding: 10px 12px; font-size: .82rem; }
   .he-raise .muted { display: none; }
 }
+/* 휴대폰은 판(공용 카드·팟)이 위에 커서 내 차례에 아래 행동 칸이 내 카드를 가렸다(2026-11-04 점검). 판·자리를 줄여 내 카드가 행동 칸 위에 보이게 한다. */
 @media (max-width: 720px) {
+  .he-felt { margin-top: 10px; padding: 10px 10px 12px; }
+  .he-board-row { gap: 8px 12px; }
+  .he-pot p { margin: 0; }
   .he-board .card { width: 48px; height: 68px; font-size: 1rem; }
   .he-board { gap: 5px; }
-  .he-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .he-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
   .he-seat { padding: 8px; }
+  .he-seat .seat-avatar { width: 44px; height: 44px; margin-bottom: 2px; }
+  .he-seat .hand-title { margin-bottom: 4px; font-size: .78rem; letter-spacing: .04em; }
   .he-seat .poker-cards .card { width: 38px; height: 54px; font-size: .9rem; }
   .he-seat .seat-chips { font-size: .75rem; }
   .he-raise-input { width: 110px; }

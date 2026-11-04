@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Card } from '../../shared/api/client';
 import { cardFace, formatChips } from '../../shared/cards';
 import { LINK_TEXT } from '../sevenPoker/SevenPokerLobby';
 import type { Hand, Player, RoomView } from './api';
 import {
   ACTION_LABELS, BET_SECONDS, MAX_SEATS, STREET_LABELS, WARN_SECONDS, canStart, clampRaise, myPlayer, positionTags,
-  raisePresets, rotateToMe, seatName, secondsLeft,
+  raisePresets, revealAbove, rotateToMe, seatName, secondsLeft,
 } from './flow';
 import { HoldemHelp } from './HoldemHelp';
 import { HoldemVoice } from './HoldemVoice';
@@ -97,7 +97,15 @@ function ActionBar({ hand, me, busy, seconds, onPlay }: { hand: Hand; me: Player
   useEffect(() => { setRaiseTo(hand.minRaiseTo ?? 0); }, [hand.roundId, hand.version, hand.minRaiseTo]);
   const valid = clampRaise(hand, raiseTo) === raiseTo;
   const has = (action: keyof typeof ACTION_LABELS) => hand.myActions[action] !== undefined;
-  return <div className="he-actions" role="group" aria-label="행동">
+  const bar = useRef<HTMLDivElement>(null);
+  // 차례가 올 때마다(판 버전마다 새로 그려짐) 휴대폰에서 붙은 칸이 내 카드를 가리면 카드가 보이게 조금 내린다(2026-11-04 점검).
+  useEffect(() => {
+    const cards = document.querySelector('.he-seat.mine .hand-cards');
+    if (!bar.current || !cards || getComputedStyle(bar.current).position !== 'sticky') return;
+    const by = revealAbove(cards.getBoundingClientRect().bottom, bar.current.getBoundingClientRect().top);
+    if (by > 0) window.scrollBy({ top: by, behavior: 'smooth' });
+  }, []);
+  return <div ref={bar} className="he-actions" role="group" aria-label="행동">
     <p className="he-actions-head"><b>내 차례</b>{seconds !== null && <span className={seconds <= 5 ? 'hurry' : undefined}> · {seconds}초</span>}
       <span className="muted"> · 팟 {formatChips(hand.pot)}</span></p>
     <div className="poker-actions">

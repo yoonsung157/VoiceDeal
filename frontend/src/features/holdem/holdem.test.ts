@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseRoomId } from '../../app/routes';
 import { isRoomView } from './api';
 import type { Hand, Player, RoomView } from './api';
-import { clampRaise, positionTags, raisePresets } from './flow';
+import { clampRaise, positionTags, raisePresets, revealAbove } from './flow';
 import { decideVoice, parseHoldemCommand, voiceTicket } from './voiceCommand';
 
 const c = (rank: string, suit = 'SPADES') => ({ suit, rank });
@@ -85,4 +85,11 @@ it('음성 결정은 내 차례·같은 판 버전·허락된 행동만 보낸�
   expect(decideVoice({ kind: 'raise', to: null, preset: null }, ticket, room)).toMatchObject({ kind: 'play', amount: 200 });
   expect(decideVoice({ kind: 'action', action: 'CALL' }, { roundNo: 1, version: 5 }, room).kind).toBe('reject');
   expect(decideVoice({ kind: 'action', action: 'CALL' }, ticket, { ...room, hand: { ...hand, actorSeatNo: 2 } }).kind).toBe('reject');
+});
+
+it('휴대폰 행동 칸이 내 카드를 가릴 때만 카드가 칸 위로 보이게 내릴 거리를 준다', () => {
+  expect(revealAbove(702, 637)).toBe(81);
+  expect(revealAbove(629.5, 637)).toBe(9);
+  expect(revealAbove(600, 637)).toBe(0);
+  expect(revealAbove(200, 637, 0)).toBe(0);
 });

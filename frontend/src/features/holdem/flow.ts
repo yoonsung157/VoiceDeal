@@ -73,3 +73,8 @@ export function positionTags(hand: Hand, seatNo: number): string[] {
   if (hand.bigBlindSeatNo === seatNo) tags.push('BB');
   return tags;
 }
+
+/** 휴대폰에서 아래에 붙은 행동 칸이 내 카드를 가리면 카드가 칸 위로 gap만큼 떨어져 보이도록 내릴 거리(픽셀). 안 가리면 0. */
+export function revealAbove(cardsBottom: number, barTop: number, gap = 16): number {
+  return cardsBottom > barTop - gap ? Math.ceil(cardsBottom - barTop + gap) : 0;
+}
