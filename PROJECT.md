@@ -30,7 +30,6 @@
 
 - 2026-11-05 01:07 · OneDrive 클론 PC · 친구 기능(사용자 지시 "친구기능 하자": 요청·수락·목록·접속 중·지금 방) · `C:/Users/yoons/vd-worktrees/friends` · `codex/friends` · 새 마이그레이션 V41, 백엔드 `friend` 패키지, 프론트 `#/friends`·상단 바
 - 2026-11-05 · OneDrive 클론 PC · **배포 중** — 아이폰 Safari 아닌 브라우저 음성 막고 Safari 안내(다시 배포, 프론트만·마이그레이션 없음) · 깨끗한 `main` 사본 `C:/Users/yoons/vd-worktrees/deploy-ios2`
-- 2026-11-05 01:08 · OneDrive 클론 PC · PROJECT.md·README.md 점검 결과 고치기(사용자 지시 "Fix them all", 문서만) · `C:/Users/yoons/vd-worktrees/docs-review` · `codex/docs-review` · PROJECT.md 전체(친구 기능 줄 제외)·README.md
 
 ## 사용자 지시 작업 — 최우선
 
