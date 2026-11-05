@@ -1,11 +1,12 @@
 import { useRef, type ReactNode } from 'react';
+import { playSound } from '../sound/engine';
 
 /** 도움말 버튼과 팝업. 브라우저 기본 dialog를 써서 Esc 닫기·포커스 가두기를 따로 만들지 않는다. */
 export function HelpDialog({ title, children }: { title: string; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const close = () => dialog.current?.close();
   return <>
-    <button type="button" className="help-open" onClick={() => dialog.current?.showModal()} aria-haspopup="dialog">? 도움말</button>
+    <button type="button" className="help-open" onClick={() => { playSound('page'); dialog.current?.showModal(); }} aria-haspopup="dialog">? 도움말</button>
     <dialog ref={dialog} className="help-dialog" aria-label={title}
       onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
       <div className="help-body">

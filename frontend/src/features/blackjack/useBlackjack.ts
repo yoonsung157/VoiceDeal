@@ -8,6 +8,11 @@ import { addStake, isNewer, sendSame, stakeBlock } from './flow';
 import type { SendDeps } from './flow';
 import { ACTION_LABELS, isStale } from './voiceCommand';
 import type { VoiceCommand, VoiceTicket } from './voiceCommand';
+import { playSound } from '../../shared/sound/engine';
+import type { SoundName } from '../../shared/sound/recipes';
+
+// 행동을 누른 순간의 소리. 받는 카드 소리는 화면(BlackjackTable)이 카드가 보일 때 낸다.
+const ACTION_SOUND: Partial<Record<Action, SoundName>> = { STAND: 'knock', DOUBLE: 'chipStack', INSURE: 'chip', SPLIT: 'cardDeal' };
 
 export type TablePhase = 'loading' | 'ready' | 'sending' | 'retrying' | 'uncertain' | 'offline';
 const BUSY: TablePhase[] = ['loading', 'sending', 'retrying'];
@@ -149,6 +154,7 @@ export function useBlackjack() {
   const start = () => {
     if (!table || !canBet || blocked) return;
     const request = { requestId: crypto.randomUUID(), stake, expectedRoundNo: table.lastRoundNo };
+    playSound('betPlaced');
     void send((signal) => startRound(request, signal));
   };
 
@@ -156,6 +162,8 @@ export function useBlackjack() {
     if (!round || busy || !round.allowedActions.includes(action)) return;
     const { roundId } = round;
     const request = { requestId: crypto.randomUUID(), action, expectedVersion: round.version };
+    const sound = ACTION_SOUND[action];
+    if (sound) playSound(sound);
     void send((signal) => act(roundId, request, signal));
   };
 

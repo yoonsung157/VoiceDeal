@@ -11,6 +11,7 @@ import { actionCost } from './flow';
 import { useBlackjack } from './useBlackjack';
 import type { TablePhase } from './useBlackjack';
 import { BlackjackHelp } from './BlackjackHelp';
+import { useGrowSound, useKeySound } from '../../shared/sound/useSound';
 
 const CHIPS = [100, 1000, 5000, 10_000, 50_000, 100_000];
 const PLAY_ACTIONS: { action: Action; label: string }[] = [
@@ -118,6 +119,13 @@ export function BlackjackTable() {
   const dealerTotal = round && (game.dealing ? cardsTotal(dealerCards) : round.dealerTotal);
   const settled = round?.phase === 'SETTLED' && !game.dealing;
   const [banner, closeBanner] = useResultBanner(game.dealing, round);
+  // 소리: 보이는 카드가 늘 때마다 한 장씩, 홀 카드를 뒤집을 때, 버스트, 결과(블랙잭·짐 — 이김은 상단 잔액이 오를 때 난다).
+  const shownCards = round ? round.hands.reduce((sum, hand) => sum + hand.cards.length, 0) + game.dealerShown : 0;
+  useGrowSound(shownCards, 'cardDeal', round?.roundId);
+  useKeySound(round && !round.holeHidden && game.dealerShown > 1 ? round.roundId : null, 'cardHeavy');
+  useKeySound(round?.hands.some((hand) => hand.bust) ? `${round.roundId}-${round.hands.filter((h) => h.bust).length}` : null, 'bust');
+  const blackjackWin = round?.hands.some((hand) => hand.outcome === 'BLACKJACK');
+  useKeySound(settled && round ? round.roundId : null, blackjackWin ? 'special' : round?.totalPayout === 0 ? 'lose' : null);
 
   return <section className="blackjack" aria-labelledby="blackjack-title">
     <div className="table-hud">

@@ -4,6 +4,7 @@ import type { Card } from '../../shared/api/client';
 import { cardFace } from '../../shared/cards';
 import { isPicture, OPEN, pipLayout, pipsIn, sideArea, topArea } from './pips';
 import type { Area, SqueezeStage } from './pips';
+import { playSound } from '../../shared/sound/engine';
 
 /** 끝까지 끄는 거리(px). 세로로 볼 때는 절반 넘게 끌고 놓으면 본 것으로 친다. */
 const DRAG_PX = 120;
@@ -44,6 +45,7 @@ export function SqueezeCard({ card, stage, onAdvance, onOpenNow, label }: {
   };
   const openMore = (amount: number) => {
     if (amount >= 1) { onOpenNow(); return; }
+    if (amount > opened) playSound('tension');
     setOpened(amount);
   };
 
@@ -55,7 +57,10 @@ export function SqueezeCard({ card, stage, onAdvance, onOpenNow, label }: {
   const move = (event: PointerEvent<HTMLDivElement>) => {
     if (start.current === null) return;
     // 카드 윗부분을 보려면 아래로 끈다(옆으로 돌린 뒤에도 같다). 놓을 때는 마지막 값을 ref로 읽는다(같은 렌더에 놓아도 맞게).
-    dragged.current = Math.max(0, Math.min(1, (event.clientY - start.current) / DRAG_PX));
+    const next = Math.max(0, Math.min(1, (event.clientY - start.current) / DRAG_PX));
+    // 끄는 동안 종이 문지르는 소리(같은 소리는 소리 장치가 0.08초에 한 번으로 줄인다).
+    if (Math.abs(next - dragged.current) > 0.02) playSound('rub');
+    dragged.current = next;
     setDrag(dragged.current);
   };
   const up = () => {

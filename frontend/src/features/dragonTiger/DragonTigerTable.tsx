@@ -12,6 +12,7 @@ import { SPOT_INFO, WINNER_LABELS, betTotal } from './spots';
 import type { Bets, Spot, Winner } from './spots';
 import { useDragonTiger } from './useDragonTiger';
 import type { DragonTigerPhase } from './useDragonTiger';
+import { useGrowSound, useKeySound } from '../../shared/sound/useSound';
 
 const STATUS: Partial<Record<DragonTigerPhase, string>> = {
   loading: '드래곤 타이거 정보를 불러오는 중', idle: '다음 판을 준비하는 중 · 자리에 칩을 미리 올려 둘 수 있어요',
@@ -60,6 +61,10 @@ export function DragonTigerTable() {
   const status = phase === 'betting' ? (game.blocked ?? '베팅하기를 누르면 올린 칩이 모두 걸려요') : STATUS[phase] ?? '';
   // 이번 판에 건 뒤에는 건 칩을, 아니면 올려 둔 칩을 자리에 보여 준다.
   const placed = placedBets.length > 0;
+  // 소리: 드래곤·타이거 카드가 열릴 때, 결과에서 건 자리가 모두 졌으면 짐 소리.
+  useGrowSound(result ? revealed : 0, 'cardFlip', view?.roundId);
+  const lostAll = Boolean(view?.myBets.length) && Boolean(view?.myBets.every((b) => (b.payout ?? 0) === 0));
+  useKeySound(done && view?.phase === 'SHOWING' ? view.roundId : null, lostAll ? 'lose' : null);
   const shownBets: Bets = placed ? Object.fromEntries(placedBets.map((b) => [b.spot, b.stake])) : bets;
   const total = betTotal(shownBets);
   const totalPayout = results.reduce((sum, b) => sum + b.payout, 0);

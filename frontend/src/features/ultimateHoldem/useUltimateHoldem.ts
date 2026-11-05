@@ -9,6 +9,13 @@ import { ACTION_MULTIPLE, STAKE_UNIT, addTo, dealBlock, isNewer, newlyShown } fr
 import type { Action } from './rules';
 import { isStale } from './voiceCommand';
 import type { VoiceCommand, VoiceTicket } from './voiceCommand';
+import { playSound } from '../../shared/sound/engine';
+import { playSequence } from '../../shared/sound/useSound';
+import type { SoundName } from '../../shared/sound/recipes';
+
+const ACTION_SOUND: Record<Action, [SoundName, number]> = {
+  PLAY_4X: ['chipStack', 3], PLAY_3X: ['chipStack', 2], PLAY_2X: ['chipStack', 1], PLAY_1X: ['chipStack', 0], CHECK: ['knock', 0], FOLD: ['fold', 0],
+};
 
 export type TablePhase = 'loading' | 'ready' | 'sending' | 'retrying' | 'uncertain' | 'offline';
 const BUSY: TablePhase[] = ['loading', 'sending', 'retrying'];
@@ -51,9 +58,10 @@ export function useUltimateHoldem() {
   const [flipping, setFlipping] = useState<string[]>([]);
   const [revealing, setRevealing] = useState(false);
   const timer = useRef<number | null>(null);
+  const flipSounds = useRef<(() => void) | null>(null);
   const releaseChips = useRef<(() => void) | null>(null);
   const releaseHold = () => { releaseChips.current?.(); releaseChips.current = null; };
-  const clearTimer = () => { if (timer.current !== null) clearTimeout(timer.current); timer.current = null; };
+  const clearTimer = () => { if (timer.current !== null) clearTimeout(timer.current); timer.current = null; flipSounds.current?.(); flipSounds.current = null; };
   useEffect(() => () => { clearTimer(); releaseHold(); }, []);
 
   /** 지금 보여 주는 판보다 새 상태만 반영한다. animate면 새로 연 카드를 차례로 뒤집고, 정산이면 잠시 뒤 결과를 보여 준다. */
@@ -71,8 +79,10 @@ export function useUltimateHoldem() {
     // 뒤집는 동안에는 지급 전 잔액을 보여 주어 결과가 미리 드러나지 않게 한다.
     setTable({ ...settled, balance: view.balanceAfter - (view.totalPayout ?? 0) });
     setRevealing(true);
+    flipSounds.current = playSequence('cardFlip', keys.length, FLIP_MS);
     timer.current = window.setTimeout(() => {
       timer.current = null; setRevealing(false); setFlipping([]); setTable(settled); releaseHold();
+      if (view.phase === 'SETTLED' && !view.totalPayout) playSound('lose');
     }, wait);
   }, []);
 
@@ -147,6 +157,7 @@ export function useUltimateHoldem() {
   const deal = () => {
     if (!table || !canBet || blocked) return;
     const request = { requestId: crypto.randomUUID(), ante, trips, expectedRoundNo: table.lastRoundNo };
+    playSound('betPlaced');
     void send((signal) => dealRound(request, signal));
   };
 
@@ -154,6 +165,7 @@ export function useUltimateHoldem() {
     if (!round || !canAct || !round.allowedActions.includes(action)) return;
     const { roundId } = round;
     const request = { requestId: crypto.randomUUID(), action, expectedVersion: round.version };
+    playSound(...ACTION_SOUND[action]);
     void send((signal) => act(roundId, request, signal));
   };
 

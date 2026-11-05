@@ -14,6 +14,7 @@ import { bigRoad, ROAD_COLUMNS, ROAD_ROWS } from './road';
 import { useBaccarat } from './useBaccarat';
 import type { TablePhase } from './useBaccarat';
 import { BaccaratHelp } from './BaccaratHelp';
+import { useGrowSound, useKeySound } from '../../shared/sound/useSound';
 
 const SIDES: { side: Side; payout: string }[] = [
   { side: 'PLAYER', payout: '2.00x' }, { side: 'TIE', payout: '9.00x' }, { side: 'BANKER', payout: '1.95x' },
@@ -118,6 +119,9 @@ export function BaccaratTable() {
   const status = phase === 'betting' ? (game.blocked ?? '베팅하기를 누르면 바로 걸려요') : STATUS[phase] ?? '';
   const wins = (side: Side) => Boolean(finished && result.winner === side);
   const [banner, closeBanner] = useResultBanner(phase === 'done' && view?.phase === 'SHOWING', view?.roundId ?? null);
+  // 소리: 카드가 한 장 열릴 때마다(세 번째 카드는 무겁게), 가운데 결과가 뜰 때 건 판을 졌으면 짐 소리(이기면 상단 잔액이 오를 때 칩 소리).
+  useGrowSound(shown.size, shown.size >= 5 ? 'cardHeavy' : 'cardFlip', view?.roundId);
+  useKeySound(banner ? view?.roundId : null, myBet && (myBet.payout ?? 0) === 0 ? 'lose' : null);
   // 이번 판에 건 뒤에는 건 자리·금액을, 아니면 고르는 중인 선택을 자리에 올려 보여 준다.
   const placedSide = myBet?.spot as Side | undefined;
   const zoneStake = (side: Side) => myBet ? (placedSide === side ? myBet.stake : 0) : bet.target === side ? bet.stake : 0;

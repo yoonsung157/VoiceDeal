@@ -1,13 +1,19 @@
 import type { LinkStatus } from '../sevenPoker/socket';
 import { secondsLeft } from './api';
 import type { TableView } from './api';
+import { useKeySound } from '../../shared/sound/useSound';
 
 /** 판 진행 줄: 지금 단계, 베팅 남은 시간 막대, 보는 사람 수, 새 슈 안내. */
 export function LiveStatus<R>({ view, serverNow, link, revealing }: {
   view: TableView<R> | null; serverNow: number; link: LinkStatus; revealing: boolean;
 }) {
+  const left = view ? secondsLeft(view.phaseEndsAt, serverNow) : null;
+  const open = view?.phase === 'BETTING' && left !== null && left > 0;
+  // 소리: 새 판(새 슈면 카드 섞기), 베팅 남은 5초 똑딱(2초부터 급하게), 베팅 마감.
+  useKeySound(open ? view.roundId : null, view?.newShoe ? 'shuffle' : 'bell');
+  useKeySound(open && left <= 5 ? `${view.roundId}-${left}` : null, 'tick', left !== null && left <= 2 ? 1 : 0);
+  useKeySound(view && view.roundId && (view.phase === 'CLOSING' || (view.phase === 'BETTING' && left === 0)) ? view.roundId : null, 'closed');
   if (!view) return <div className="live-status" role="status"><span>테이블에 연결하는 중</span></div>;
-  const left = secondsLeft(view.phaseEndsAt, serverNow);
   const betting = view.phase === 'BETTING' && left !== null && left > 0;
   const text = betting ? `베팅 시간 · ${left}초`
     : view.phase === 'BETTING' || view.phase === 'CLOSING' ? '베팅 마감 · 카드를 나누는 중'

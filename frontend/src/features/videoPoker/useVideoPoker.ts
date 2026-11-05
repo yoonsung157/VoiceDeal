@@ -7,6 +7,8 @@ import { FLIP_MS, RESULT_DELAY_MS, addStake, flippedSlots, isNewer, sendSame, st
 import type { SendDeps } from './flow';
 import { isStale } from './voiceCommand';
 import type { VoiceCommand, VoiceTicket } from './voiceCommand';
+import { playSound } from '../../shared/sound/engine';
+import { playSequence } from '../../shared/sound/useSound';
 
 export type TablePhase = 'loading' | 'ready' | 'sending' | 'retrying' | 'uncertain' | 'offline';
 const BUSY: TablePhase[] = ['loading', 'sending', 'retrying'];
@@ -43,9 +45,10 @@ export function useVideoPoker() {
   const [flipping, setFlipping] = useState<number[]>([]);
   const [revealing, setRevealing] = useState(false);
   const timer = useRef<number | null>(null);
+  const flipSounds = useRef<(() => void) | null>(null);
   const releaseChips = useRef<(() => void) | null>(null);
   const releaseHold = () => { releaseChips.current?.(); releaseChips.current = null; };
-  const clearTimer = () => { if (timer.current !== null) clearTimeout(timer.current); timer.current = null; };
+  const clearTimer = () => { if (timer.current !== null) clearTimeout(timer.current); timer.current = null; flipSounds.current?.(); flipSounds.current = null; };
   useEffect(() => () => { clearTimer(); releaseHold(); }, []);
 
   /** 지금 보여 주는 판보다 새 상태만 반영한다. animate면 새로 받은 카드를 차례로 뒤집고 끝난 뒤 결과를 보여 준다. */
@@ -63,8 +66,10 @@ export function useVideoPoker() {
     // 뒤집는 동안에는 지급 전 잔액을 보여 주어 결과가 미리 드러나지 않게 한다.
     setTable({ ...settled, balance: view.balanceAfter - (view.payout ?? 0) });
     setRevealing(true);
+    flipSounds.current = playSequence('cardFlip', slots.length, FLIP_MS);
     timer.current = window.setTimeout(() => {
       timer.current = null; setRevealing(false); setFlipping([]); setTable(settled); releaseHold();
+      if (view.phase === 'SETTLED') { if (view.multiplier >= 25) playSound('special'); else if (!view.payout) playSound('lose'); }
     }, slots.length * FLIP_MS + RESULT_DELAY_MS);
   }, []);
 
@@ -139,6 +144,7 @@ export function useVideoPoker() {
   const deal = () => {
     if (!table || !canBet || blocked) return;
     const request = { requestId: crypto.randomUUID(), stake, expectedRoundNo: table.lastRoundNo };
+    playSound('betPlaced');
     void send((signal) => dealRound(request, signal));
   };
 
@@ -151,6 +157,7 @@ export function useVideoPoker() {
 
   const toggle = (slot: number) => {
     if (!canHold) return;
+    playSound(held.includes(slot) ? 'deselect' : 'select');
     setHeld((h) => h.includes(slot) ? h.filter((i) => i !== slot) : [...h, slot].sort((a, b) => a - b));
   };
 

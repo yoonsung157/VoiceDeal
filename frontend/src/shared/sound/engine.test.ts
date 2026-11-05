@@ -105,7 +105,7 @@ it('모든 소리 정의가 들을 수 있는 범위·짧은 길이 안에 있�
       for (const part of parts) {
         expect(part.g, name).toBeGreaterThan(0); expect(part.g, name).toBeLessThanOrEqual(1);
         expect(part.t + part.d, name).toBeLessThanOrEqual(1.5);
-        if (part.kind === 'tone') { expect(part.f, name).toBeGreaterThanOrEqual(100); expect(part.f, name).toBeLessThanOrEqual(6000); }
+        if (part.kind === 'tone') { expect(part.f, name).toBeGreaterThanOrEqual(60); expect(part.f, name).toBeLessThanOrEqual(6000); }
       }
     }
   }

@@ -7,6 +7,8 @@ import { getSqueezeState } from './api';
 import type { SqueezeGame, SqueezeState, SqueezeTarget } from './api';
 import { OPEN } from './pips';
 import type { SqueezeStage } from './pips';
+import { playSound } from '../../shared/sound/engine';
+import { useGrowSound, useKeySound } from '../../shared/sound/useSound';
 
 export type SqueezePhase = 'loading' | 'idle' | 'sending' | 'retrying' | 'uncertain' | 'dealing' | 'squeezing' | 'done' | 'offline';
 const BUSY: SqueezePhase[] = ['loading', 'sending', 'retrying', 'dealing', 'squeezing'];
@@ -167,17 +169,22 @@ export function useSqueeze<Q extends Base, R extends Played>(config: SqueezeConf
   /** 새 판. make는 지금 판 번호와 새 요청 ID로 요청을 만든다. */
   const play = (make: (requestId: string, expectedRoundNo: number) => Q) => {
     if (!editable || !table) return;
+    playSound('betPlaced');
     void run(make(crypto.randomUUID(), table.lastRoundNo));
   };
   const retry = () => { if (pending.current && phase === 'uncertain') void run(pending.current); };
 
+  const openSound = (done: R) => { playSound('cardHeavy'); if (cfg.current.payout(done) === 0) playSound('lose'); };
   /** 조이기 한 단계: 세로로 본 뒤 옆으로 돌리고, 옆으로 돌린 뒤에는 카드를 뒤집고 결과를 보여 준다. */
   const advance = () => {
     if (phase !== 'squeezing' || !result) return;
-    if (stage === 0) setStage(1); else finish(result);
+    if (stage === 0) setStage(1); else { openSound(result); finish(result); }
   };
   /** 남은 단계를 건너뛰고 바로 연다. */
-  const openNow = () => { if (phase === 'squeezing' && result) finish(result); };
+  const openNow = () => { if (phase === 'squeezing' && result) { openSound(result); finish(result); } };
+  // 소리: 자동으로 여는 카드마다 한 장씩, 옆으로 돌릴 때, 직접 다 열었을 때(무게 있는 뒤집기 + 지면 짐 소리).
+  useGrowSound(phase === 'dealing' ? revealed.size : 0, 'cardFlip', result?.requestId);
+  useKeySound(phase === 'squeezing' && stage === 1 ? result?.requestId : null, 'cardDeal');
 
   return { table, phase, result, revealed, stage, history, message, editable, play, retry, advance, openNow, setMessage };
 }

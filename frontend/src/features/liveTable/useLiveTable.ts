@@ -5,6 +5,7 @@ import { watchChanges } from '../sevenPoker/socket';
 import type { LinkStatus } from '../sevenPoker/socket';
 import { cancelBets, getTable, isTableChange, liveSocketUrl, placeBets } from './api';
 import type { LiveGame, TableView } from './api';
+import { playSound } from '../../shared/sound/engine';
 
 /** 화면 시계를 다시 그리는 간격. 남은 초와 카드 공개 진행이 이 간격으로 바뀐다. */
 const TICK_MS = 200;
@@ -102,14 +103,14 @@ export function useLiveTable<R>(game: LiveGame, isResult: (r: unknown) => r is R
     const roundId = latest.current?.roundId;
     if (roundId == null) return Promise.resolve(false);
     const requestId = crypto.randomUUID();
-    return send(() => placeBets(game, { requestId, roundId, bets }), () => done);
+    return send(() => placeBets(game, { requestId, roundId, bets }), () => done).then((ok) => { if (ok) playSound('betPlaced'); return ok; });
   };
 
   const cancel = () => {
     const roundId = latest.current?.roundId;
     if (roundId == null) return Promise.resolve(false);
     const requestId = crypto.randomUUID();
-    return send(() => cancelBets(game, { requestId, roundId }), () => '베팅을 취소하고 칩을 돌려받았어요.');
+    return send(() => cancelBets(game, { requestId, roundId }), () => '베팅을 취소하고 칩을 돌려받았어요.').then((ok) => { if (ok) playSound('chipStack'); return ok; });
   };
 
   return { view, offline, link, message, setMessage, busy, serverNow: now + offset.current, refresh, place, cancel };
