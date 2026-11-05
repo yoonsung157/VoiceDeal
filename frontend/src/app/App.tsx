@@ -14,6 +14,7 @@ import { GAMES } from '../features/lobby/games';
 import { ROUTE_HREF, useHash, useRoute } from './routes';
 import { FriendPulse } from '../features/friends/FriendPulse';
 import { NameTag } from '../shared/ui/NameTag';
+import { SoundButton } from '../shared/sound/SoundButton';
 
 // 로비 말고 다른 화면은 들어갈 때 내려받는다. 첫 접속에 열세 게임과 관리자 화면을 한꺼번에 받지 않게 한다.
 const AdminPage = lazy(() => import('../pages/AdminPage').then((m) => ({ default: m.AdminPage })));
@@ -81,6 +82,7 @@ export function App() {
         {me && <a className="topbar-link" href={ROUTE_HREF.shop}>상점</a>}
         {me && <FriendPulse userId={me.id} />}
         {me && <a className="topbar-link who" href={ROUTE_HREF.my} title="마이페이지"><NameTag name={me.nickname} frame={me.nameFrame} /></a>}
+        <SoundButton />
         {me && <InboxButton userId={me.id} />}
         {me && <WalletBadge userId={me.id} />}
       </div>

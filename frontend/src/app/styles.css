@@ -384,7 +384,9 @@ a.brand { text-decoration: none; }
   .topbar { padding: 8px 16px 6px; flex-wrap: wrap; gap: 4px 14px; }
   .topbar .brand { letter-spacing: .08em; font-size: .9rem; order: 0; }
   .topbar-side { display: contents; }
-  .topbar .inbox { order: 1; margin-left: auto; }
+  /* 소리 버튼은 메시지함 왼쪽. 오른쪽으로 미는 여백은 소리 버튼이 맡는다. */
+  .topbar .sound { order: 1; margin-left: auto; }
+  .topbar .inbox { order: 1; }
   .topbar .wallet-badge { order: 2; }
   .topbar::after { content: ''; order: 2; flex-basis: 100%; height: 0; }
   .topbar-link { order: 3; font-size: .85rem; }
@@ -682,6 +684,24 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .inbox { position: relative; }
 .inbox-button { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 12px; background: var(--chip-box); border: 1px solid var(--line-strong); color: var(--text-soft); font-size: 1.1rem; cursor: pointer; }
 .inbox-button:hover, .inbox-button[aria-expanded=true] { color: var(--cyan); border-color: var(--cyan); }
+/* 상단 소리 버튼(메시지함 버튼과 같은 모양)과 설정 칸 */
+.sound { position: relative; }
+.sound-button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 12px; background: var(--chip-box); border: 1px solid var(--line-strong); color: var(--text-soft); font-size: 1.05rem; cursor: pointer; }
+.sound-button:hover, .sound-button[aria-expanded=true] { border-color: var(--cyan); }
+.sound-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; display: grid; gap: 10px; width: 240px; padding: 14px; border-radius: 12px;
+  background: var(--panel); border: 1px solid var(--line-strong); box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
+.sound-row { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .9rem; color: var(--text); }
+/* 전역 input(폭 100%·안쪽 여백)이 체크박스·슬라이더를 늘리지 않게 되돌린다. */
+.sound-row input { width: auto; padding: 0; margin: 0; border: none; background: none; accent-color: var(--cyan); }
+.sound-row input[type=checkbox] { width: 18px; height: 18px; flex: none; }
+.sound-row input[type=range] { flex: 1; min-width: 0; }
+.sound-percent { width: 3em; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.sound-note { margin: 0; font-size: .78rem; color: var(--text-secondary); line-height: 1.4; }
+@media (max-width: 560px) {
+  .sound-button { width: 36px; height: 36px; }
+  .sound { position: static; }
+  .sound-panel { position: fixed; top: 84px; left: 16px; right: 16px; width: auto; }
+}
 .inbox-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: var(--rose); color: var(--text); font-size: .7rem; font-weight: 900; line-height: 18px; text-align: center; }
 /* 목록은 버튼 아래 오른쪽에 붙고, 고른 메시지는 목록 왼쪽에서 밀려 나온다. */
 .inbox-popover { position: absolute; top: calc(100% + 10px); right: 0; display: flex; align-items: flex-start; gap: 12px; }
