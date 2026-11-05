@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { playSound } from '../../shared/sound/engine';
+import { useEnterSound, useKeySound } from '../../shared/sound/useSound';
 import { ApiError, holdChips, onToppedUp } from '../../shared/api/client';
 import { browserStorage } from '../../shared/storage';
 import { useSession } from '../auth/session';
@@ -150,6 +152,7 @@ export function useSicBo() {
     if (!table || !editable) return;
     const reason = blockReason(bets, table.balance);
     if (reason) { setMessage(reason); return; }
+    playSound('betPlaced');
     void run({ userId, request: { requestId: crypto.randomUUID(), bets: betList(bets), expectedRoundNo: table.lastRoundNo } });
   };
 
@@ -184,6 +187,9 @@ export function useSicBo() {
     start();
   };
 
+  useEnterSound(phase, { rolling: 'diceShake' });
+  useKeySound(phase === 'done' ? result?.requestId : null, 'diceLand');
+  useKeySound(phase === 'done' && result ? `${result.requestId}-after` : null, result?.triple ? 'triple' : result && result.totalPayout === 0 ? 'lose' : null);
   return {
     table, bets, chip, phase, result, message, editable,
     setChip: (next: number) => { if (editable) setChip(next); },

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { playSound } from '../../shared/sound/engine';
+import { useEnterSound, useGrowSound, useKeySound } from '../../shared/sound/useSound';
 import { ApiError, holdChips, onToppedUp } from '../../shared/api/client';
 import { browserStorage } from '../../shared/storage';
 import { useSession } from '../auth/session';
@@ -191,6 +193,7 @@ export function useRaccoonHunt() {
     if (!table || !editable) return;
     const reason = blockReason(cave, stake, table.balance);
     if (reason || !cave) { setMessage(reason ?? ''); return; }
+    playSound('betPlaced');
     void run({ userId, request: { requestId: crypto.randomUUID(), cave, stake, expectedRoundNo: table.lastRoundNo } });
   };
 
@@ -228,6 +231,10 @@ export function useRaccoonHunt() {
     start();
   };
 
+  useEnterSound(phase, { hunting: 'dig' });
+  useGrowSound(phase === 'hunting' ? scene?.step ?? 0 : 0, 'rumble', result?.requestId);
+  useKeySound(phase === 'done' ? result?.requestId : null, 'pop');
+  useKeySound(phase === 'done' && result?.outcome === 'LOSE' ? `${result.requestId}-lose` : null, 'lose');
   return {
     table, cave, stake, chip, phase, result, scene, history, message, editable,
     pick, add, undo, clear, start, retry, voiceTicket, applyVoice, confirmVoiceStart,

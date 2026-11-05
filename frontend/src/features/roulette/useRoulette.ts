@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { playSound } from '../../shared/sound/engine';
+import { playSequence, useKeySound } from '../../shared/sound/useSound';
 import { ApiError, holdChips, onToppedUp } from '../../shared/api/client';
 import { browserStorage } from '../../shared/storage';
 import { useSession } from '../auth/session';
@@ -151,6 +153,7 @@ export function useRoulette() {
     if (!table || !editable) return;
     const reason = blockReason(layout, table.balance);
     if (reason) { setMessage(reason); return; }
+    playSound('betPlaced');
     void run({ userId, request: { requestId: crypto.randomUUID(), bets: toBets(layout), expectedRoundNo: table.lastRoundNo } });
   };
 
@@ -210,6 +213,9 @@ export function useRoulette() {
     start();
   };
 
+  useEffect(() => phase === 'rolling' ? playSequence('wheelSpin', 3, 1400) : undefined, [phase]);
+  useKeySound(phase === 'done' ? result?.requestId : null, 'ballDrop');
+  useKeySound(phase === 'done' && result && result.payout === 0 ? `${result.requestId}-lose` : null, 'lose');
   return {
     table, layout, phase, result, history, message, editable, total: total(layout), canUndo: placed.length > 0,
     place, undo, clear, start, retry, voiceTicket, applyVoice, confirmVoiceSpin,

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { playSound } from '../../shared/sound/engine';
+import { useGrowSound, useKeySound } from '../../shared/sound/useSound';
 import { ApiError, holdChips, onToppedUp } from '../../shared/api/client';
 import { browserStorage } from '../../shared/storage';
 import { useSession } from '../auth/session';
@@ -142,6 +144,7 @@ export function useSlot() {
     if (!table || !editable) return;
     const reason = blockReason(stake, table.balance);
     if (reason) { setMessage(reason); return; }
+    playSound('lever');
     void run({ userId, request: { requestId: crypto.randomUUID(), stake, expectedRoundNo: table.lastRoundNo } });
   };
 
@@ -172,6 +175,10 @@ export function useSlot() {
     start();
   };
 
+  useGrowSound(phase === 'stopping' || phase === 'done' ? stopped : 0, 'reelStop', result?.requestId);
+  const close = Boolean(result && result.reels[0][1] === result.reels[1][1]);
+  useKeySound(phase === 'stopping' && stopped === 2 && close ? result?.requestId : null, 'reelTension');
+  useKeySound(phase === 'done' ? result?.requestId : null, !result ? null : result.totalMultiplier >= 100 ? 'jackpot' : result.lineWins.length ? 'lineWin' : result.payout === 0 ? 'lose' : null);
   return {
     table, stake, phase, result, stopped, message, editable,
     setStake: changeStake,
