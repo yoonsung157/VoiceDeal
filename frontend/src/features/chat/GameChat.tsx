@@ -4,6 +4,7 @@ import { watchChanges } from '../sevenPoker/socket';
 import { charCount, chatSocketUrl, chatTime, deleteChat, getChat, isChatChange, MAX_LENGTH, sendChat } from './api';
 import type { ChatMessage } from './api';
 import { NameTag } from '../../shared/ui/NameTag';
+import { useGrowSound } from '../../shared/sound/useSound';
 
 /**
  * 게임 화면 채팅(2026-11-03 사용자 결정). 왼쪽 가운데에 붙은 반투명 말풍선 아이콘을 누르면 채팅창이 화면 절반만큼 열린다
@@ -48,6 +49,7 @@ export function GameChat({ channel, title }: { channel: string; title: string })
   // 열려 있으면 모두 본 것이다.
   useEffect(() => { if (open) setSeen(lastId); }, [open, lastId]);
   const unread = seen === null ? 0 : messages.filter((m) => m.id > seen && !m.mine).length;
+  useGrowSound(open ? 0 : unread, 'chatPop');
 
   // 새 메시지가 오면 맨 아래로 내린다.
   useEffect(() => {

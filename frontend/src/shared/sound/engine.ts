@@ -2,6 +2,8 @@ import { browserStorage } from '../storage';
 import type { Storage } from '../storage';
 import { RECIPES } from './recipes';
 import type { Part, Recipe, SoundName } from './recipes';
+import { MUSIC, MUSIC_GAIN } from './music';
+import type { MusicTheme } from './music';
 import { readSoundSettings, writeSoundSettings } from './settings';
 import type { SoundSettings } from './settings';
 
@@ -55,6 +57,34 @@ export class SoundEngine {
   }
 
   setListening(on: boolean) { this.listening = on; }
+
+  private musicTheme: MusicTheme | null = null;
+  private musicTimer: ReturnType<typeof setInterval> | null = null;
+  private musicBar = 0;
+
+  /**
+   * 배경음(화면마다 다른 테마, 없으면 null). 마디마다 화음 하나를 낸다. 켜 둔 경우에만 들리고(기본 끔),
+   * 음성 인식이 듣는 동안(누르고 말하기·상시 듣기)과 탭이 가려진 동안은 쉰다.
+   */
+  setMusic(theme: MusicTheme | null) {
+    if (theme === this.musicTheme) return;
+    this.musicTheme = theme;
+    this.musicBar = 0;
+    if (this.musicTimer !== null) clearInterval(this.musicTimer);
+    this.musicTimer = null;
+    if (!theme) return;
+    this.musicTimer = setInterval(() => this.playBar(), MUSIC[theme].barMs);
+    this.playBar();
+  }
+
+  /** 지금 마디를 냈으면 true. */
+  playBar(): boolean {
+    const theme = this.musicTheme;
+    const s = this.settings;
+    if (!theme || !s.on || !s.music || s.volume <= 0 || this.hidden() || this.voiceHolds > 0 || this.listening || !this.output.ready()) return false;
+    this.output.render(MUSIC[theme].bar(this.musicBar++), s.volume * MUSIC_GAIN);
+    return true;
+  }
 
   /** 소리를 냈으면 true. level은 칩 단계 등 소리마다 쓰는 값. */
   play(name: SoundName, level = 0): boolean {

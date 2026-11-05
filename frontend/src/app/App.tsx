@@ -15,6 +15,8 @@ import { ROUTE_HREF, useHash, useRoute } from './routes';
 import { FriendPulse } from '../features/friends/FriendPulse';
 import { NameTag } from '../shared/ui/NameTag';
 import { SoundButton } from '../shared/sound/SoundButton';
+import { sound } from '../shared/sound/engine';
+import { musicFor } from '../shared/sound/music';
 
 // 로비 말고 다른 화면은 들어갈 때 내려받는다. 첫 접속에 열세 게임과 관리자 화면을 한꺼번에 받지 않게 한다.
 const AdminPage = lazy(() => import('../pages/AdminPage').then((m) => ({ default: m.AdminPage })));
@@ -71,6 +73,8 @@ export function App() {
     : route === 'baccarat' ? <BaccaratPage /> : route === 'blackjack' ? <BlackjackPage /> : route === 'slot' ? <SlotPage /> : route === 'roulette' ? <RoulettePage /> : route === 'sic-bo' ? <SicBoPage /> : route === 'dragon-tiger' ? <DragonTigerPage /> : route === 'raccoon-hunt' ? <RaccoonHuntPage /> : route === 'ultimate-holdem' ? <UltimateHoldemPage /> : route === 'holdem' ? <HoldemPage /> : route === 'hilo' ? <HiLoPage /> : route === 'crash' ? <CrashPage /> : route === 'raccoon-race' ? <RaccoonRacePage /> : route === 'baccarat-squeeze' ? <BaccaratSqueezePage /> : route === 'dragon-tiger-squeeze' ? <DragonTigerSqueezePage /> : route === 'video-poker' ? <VideoPokerPage /> : <SevenPokerPage />;
 
   const chat = chatChannel(route, hash);
+  // 화면마다 배경음 테마를 바꾼다(소리 설정에서 배경음을 켠 경우에만 들림).
+  useEffect(() => { sound.setMusic(musicFor(route)); }, [route]);
 
   // 상점에서 착용한 카드 뒷면·딜러는 이 속성에 맞춘 CSS 변수로 모든 게임 화면에 적용된다.
   return <main data-card-back={me?.cardBack} data-dealer={me?.dealer}>

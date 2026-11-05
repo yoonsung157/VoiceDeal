@@ -7,6 +7,7 @@ import { ApiError } from '../shared/api/client';
 import { avatarArt } from '../shared/ui/avatarArt';
 import { dealerArt } from '../shared/ui/dealerArt';
 import { NameTag } from '../shared/ui/NameTag';
+import { playSound } from '../shared/sound/engine';
 
 const chips = (value: number) => value.toLocaleString('ko-KR');
 const sections: { kind: ItemKind; title: string; note: string }[] = [
@@ -57,6 +58,7 @@ export function ShopPage() {
     setPending(true); setMessage(undefined);
     try {
       const result = await buyItem(itemId, requestId);
+      playSound('purchase');
       setUncertain(undefined); setConfirm(undefined);
       const fresh = await getShop();
       setShop(fresh); update(withEquipped(me, fresh));
@@ -71,6 +73,7 @@ export function ShopPage() {
     setPending(true); setMessage(undefined);
     try {
       const fresh = await equipItem(itemId);
+      playSound('equip');
       setShop(fresh); update(withEquipped(me, fresh));
     } catch (error) { fail(error); }
     finally { setPending(false); }

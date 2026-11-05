@@ -5,6 +5,7 @@ import type { SoundOutput } from './engine';
 import { RECIPES, chipLevel } from './recipes';
 import type { Part } from './recipes';
 import { DEFAULT_SOUND, SOUND_KEY, readSoundSettings } from './settings';
+import { MUSIC_GAIN, musicFor } from './music';
 
 function memory(initial: Record<string, string> = {}): Storage & { data: Record<string, string> } {
   const data = { ...initial };
@@ -110,4 +111,29 @@ it('모든 소리 정의가 들을 수 있는 범위·짧은 길이 안에 있�
     }
   }
   expect([100, 500, 1_000, 5_000, 10_000, 50_000, 100_000].map(chipLevel)).toEqual([0, 0, 1, 1, 2, 3, 3]);
+});
+
+it('배경음은 기본으로 꺼져 있고, 켜면 화면 테마의 마디를 내며 음성 인식·가려진 탭에서는 쉰다', async () => {
+  const { engine, played, state } = setup();
+  engine.setMusic('lounge');
+  expect(engine.playBar()).toBe(false);
+  engine.update({ music: true });
+  expect(engine.playBar()).toBe(true);
+  expect(played.at(-1)!.gain).toBeCloseTo(0.6 * MUSIC_GAIN);
+  const release = engine.holdForVoice();
+  expect(engine.playBar()).toBe(false);
+  release();
+  engine.setListening(true);
+  expect(engine.playBar()).toBe(false);
+  engine.setListening(false);
+  state.hidden = true;
+  expect(engine.playBar()).toBe(false);
+  state.hidden = false;
+  engine.setMusic(null);
+  expect(engine.playBar()).toBe(false);
+});
+
+it('화면 경로마다 배경음 테마가 정해져 있고, 크래시·경주·관리자에는 없다', () => {
+  expect(['home', 'baccarat', 'slot', 'holdem', 'crash', 'raccoon-race', 'admin'].map(musicFor))
+    .toEqual(['lounge', 'cards', 'machines', 'poker', null, null, null]);
 });

@@ -3,6 +3,7 @@ import { ApiError } from '../../shared/api/client';
 import { formatChips } from '../../shared/cards';
 import { applyClaim, applyRead, claimChips, deleteMessages, deleteNotice, getInbox, markRead } from './api';
 import type { Inbox } from './api';
+import { useGrowSound } from '../../shared/sound/useSound';
 
 const REFRESH_MS = 60_000;
 const time = (value: string) => {
@@ -95,6 +96,7 @@ export function InboxButton({ userId }: { userId: number }) {
   };
 
   const unread = inbox?.unread ?? 0;
+  useGrowSound(unread, 'mail');
   const selected = inbox?.items.find((item) => item.id === expanded);
   return <div className="inbox" ref={root}>
     <button type="button" className="inbox-button" aria-expanded={open} aria-haspopup="dialog" onClick={toggle}

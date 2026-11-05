@@ -38,6 +38,8 @@ export function SoundButton({ engine = appSound }: { engine?: SoundEngine }) {
         onChange={(e) => engine.update({ effects: e.target.checked })} /> 효과음</label>
       <label className="sound-row"><input type="checkbox" checked={settings.alerts} disabled={!settings.on}
         onChange={(e) => engine.update({ alerts: e.target.checked })} /> 알림음(내 차례 등)</label>
+      <label className="sound-row"><input type="checkbox" checked={settings.music} disabled={!settings.on}
+        onChange={(e) => engine.update({ music: e.target.checked })} /> 배경음</label>
       <p className="sound-note">음성 인식이 듣는 동안은 효과음이 나지 않아요.</p>
     </div>}
   </div>;
