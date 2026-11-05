@@ -1,6 +1,6 @@
 # VoiceDeal
 
-한국어 음성과 버튼으로 즐기는 가상 칩 카지노 웹 프로젝트. 바카라·블랙잭(싱글)과 세븐 포커 멀티플레이(방 목록·방 화면·WebSocket 실시간 알림), 세 게임의 한국어 음성 명령, 서버 규칙·정산 엔진과 칩 트랜잭션, 아이디·비밀번호 회원 기능, 관리자 페이지와 메시지·칩 보내기, 회원 메시지함이 구현되어 운영 중입니다(https://13-54-18-102.sslip.io). 화면 색은 Figma Cyber Neon 테마를 따릅니다.
+한국어 음성과 버튼으로 즐기는 가상 칩 카지노 웹 프로젝트. 열여섯 게임 — 혼자 하는 블랙잭·슬롯·룰렛·다이사이·비디오 포커·너구리 찾기·얼티밋 홀덤·바카라(스퀴즈)·드래곤타이거(스퀴즈), 모두가 보는 공유 판 바카라·드래곤 타이거·너구리 크래시·너구리 경주, 멀티 세븐 포커·텍사스 홀덤·하이로우(WebSocket 실시간 알림) — 과 모든 게임의 한국어 음성 명령, 서버 규칙·정산 엔진과 칩 트랜잭션, 아이디·비밀번호 회원 기능, 관리자 페이지, 메시지함·문의·상점·게임 채팅·오류 신고가 구현되어 운영 중입니다(https://13-54-18-102.sslip.io). 화면 색은 Figma Cyber Neon 테마를 따릅니다.
 
 설계, 작업 규칙, 다음 작업 3개는 [PROJECT.md](PROJECT.md)를 먼저 읽습니다.
 
@@ -20,11 +20,11 @@ npm ci
 npm run dev
 ```
 
-http://127.0.0.1:5173 에서 확인합니다. 개발 서버는 `/api` 요청과 WebSocket(`/api/seven-poker/ws`)을 127.0.0.1:8080으로 전달합니다(환경변수 `VOICEDEAL_API_TARGET`으로 바꿀 수 있음). 게임 화면(`#/baccarat`, `#/blackjack`, `#/slot`, `#/roulette`, `#/sic-bo`, `#/video-poker`, `#/dragon-tiger`, `#/raccoon-hunt`, `#/ultimate-holdem`, `#/seven-poker`, `#/seven-poker/<방 번호>`, `#/holdem`, `#/holdem/<방 번호>`)을 쓰려면 DB를 쓰는 백엔드를 8080으로 띄우고(아래 "백엔드 — PostgreSQL 연결") 화면에서 가입·로그인합니다. 운영에서는 Caddy가 같은 출처의 `/api`를 백엔드로 넘깁니다.
+http://127.0.0.1:5173 에서 확인합니다. 개발 서버는 `/api` 요청과 WebSocket(`/api/seven-poker/ws`·`/api/live-tables/ws`·`/api/chat/ws`)을 127.0.0.1:8080으로 전달합니다(환경변수 `VOICEDEAL_API_TARGET`으로 바꿀 수 있음). 게임 화면(`#/baccarat`, `#/baccarat-squeeze`, `#/blackjack`, `#/slot`, `#/roulette`, `#/sic-bo`, `#/video-poker`, `#/dragon-tiger`, `#/dragon-tiger-squeeze`, `#/raccoon-hunt`, `#/ultimate-holdem`, `#/crash`, `#/raccoon-race`, `#/seven-poker`, `#/seven-poker/<방 번호>`, `#/holdem`, `#/holdem/<방 번호>`, `#/hilo`, `#/hilo/<방 번호>`)을 쓰려면 DB를 쓰는 백엔드를 8080으로 띄우고(아래 "백엔드 — PostgreSQL 연결") 화면에서 가입·로그인합니다. 운영에서는 Caddy가 같은 출처의 `/api`를 백엔드로 넘깁니다.
 
 음성 칸은 "누르고 말하기"(누르는 동안 듣고 놓으면 보냄) 옆에 **상시 듣기** 켜기/끄기가 있습니다(`features/voice/continuous.ts`, 실제 브라우저 인식이 될 때만). 켜 두면 한 문장이 끝날 때마다 누르고 말하기와 같은 처리로 바로 보냅니다(받을 수 없는 때 들린 말은 적용하지 않고 알림만). 다른 탭·앱으로 가거나 게임 화면을 나가거나 5분 동안 들린 문장이 없으면 꺼지고, 브라우저가 인식을 스스로 끝내면 꺼질 때까지 다시 시작합니다.
 
-음성 인식은 브라우저 기능을 씁니다. 되는 곳: PC·안드로이드 Chrome, 아이폰 Safari(2026-11-04 사용자 확인). 아이폰의 Chrome·네이버·카카오톡 같은 다른 브라우저는 인식 기능이 있는 것처럼 보이지만 눌러도 반응이 없어, 음성 버튼을 끄고 "Safari로 열어 주세요"를 보여 줍니다(`features/voice/inputs.ts`의 `iosNeedsSafari`, user agent의 CriOS·NAVER·KAKAOTALK 등 표시로 가림). 아이패드 Safari는 PC처럼 자신을 알려 그대로 씁니다.
+음성 인식은 브라우저 기능을 씁니다. 되는 곳: PC Chrome, 아이폰 Safari(2026-11-04 사용자 확인). 안드로이드 Chrome은 같은 인식 기능이 있어 켜 두었지만 실제 기기로는 확인하지 않았습니다(Edge도 미검증). 아이폰의 Chrome·네이버·카카오톡 같은 다른 브라우저는 인식 기능이 있는 것처럼 보이지만 눌러도 반응이 없어, 음성 버튼을 끄고 "Safari로 열어 주세요"를 보여 줍니다(`features/voice/inputs.ts`의 `iosNeedsSafari`, user agent의 CriOS·NAVER·KAKAOTALK 등 표시로 가림). 아이패드 Safari는 PC처럼 자신을 알려 그대로 씁니다.
 
 한 자리에만 거는 게임은 자리와 금액(자리가 없는 게임은 금액)만 말해도 "시작" 없이 바로 시작합니다: 바카라(스퀴즈) "뱅커에 오천", 블랙잭·비디오 포커 "천", 슬롯 "천"(스핀), 너구리 찾기 "가운데 동굴 천", 얼티밋 홀덤 "앤티 오백"(트립스는 "트립스 백"을 먼저 말하면 함께 걸림), 너구리 크래시 "천", 너구리 경주 "1번 천". 자리만 또는 금액만 말하면(자리가 있는 게임) 고르기만 하고 "시작"·"걸어"를 기다립니다. 여러 자리에 나눠 거는 룰렛·다이사이·드래곤 타이거는 그대로 "걸어"·"굴려"·"스핀" 등으로 시작하고, 공유 바카라 테이블은 원래 말하면 바로 걸립니다.
 
@@ -80,7 +80,7 @@ cd backend
 ./mvnw.cmd spring-boot:run
 ```
 
-기본 프로필은 DB 연결을 요구합니다. `/actuator/health`는 DB를 포함한 상태 확인에 사용합니다. 실행 시 Flyway가 `backend/src/main/resources/db/migration`의 V1~V9를 차례로 적용합니다. 원격 배포에서는 바인딩 주소를 `SERVER_ADDRESS` 등으로 별도 설정하고 인증·HTTPS를 구성해야 합니다.
+기본 프로필은 DB 연결을 요구합니다. `/actuator/health`는 DB를 포함한 상태 확인에 사용합니다. 실행 시 Flyway가 `backend/src/main/resources/db/migration`의 V1~V40과 반복 마이그레이션 `R__shop_prices.sql`을 차례로 적용합니다. 원격 배포에서는 바인딩 주소를 `SERVER_ADDRESS` 등으로 별도 설정하고 인증·HTTPS를 구성해야 합니다.
 
 ## 로그인·회원과 게임 API
 
@@ -99,6 +99,8 @@ cd backend
 | `POST /api/messages/delete` `{scope}` | `READ`는 읽은 메시지, `ALL`은 전부를 내 목록에서 지운다(`deleted`·`kept` 반환). 받지 않은 칩이 붙은 메시지는 남긴다. 관리자 발송 기록과 칩 거래 연결은 그대로(V9 `deleted_at`) |
 | `POST /api/inquiries` `{requestId, title, body}` | 문의 남기기(제목 1~60자, 내용 1~1,000자). 같은 requestId 재전송은 같은 결과, 답변 대기 문의가 3개면 409 `TOO_MANY_OPEN` |
 | `GET /api/inquiries?page=` | 내 문의(최근 20개씩, `items[].{id,title,body,createdAt,answer,answeredAt}`, `total`, `open`) |
+| `POST /api/error-reports` `{requestId, message, route, userAgent, appVersion, clientErrors, images}` | 오류 신고(모든 화면 맨 아래 버튼, 로그인한 회원만). 최근 화면 오류 20개까지, 사진 3장·장마다 1.5MB까지(400 `INVALID_IMAGE`), 한 시간에 5번(409 `TOO_MANY_REPORTS`) |
+| `GET /api/me/recent-games` · `GET /api/ranking` | 최근 플레이한 게임·칩 랭킹 상위 3명(아래 "관리자 페이지" 절 끝의 로비 설명) |
 | `GET /api/shop` | 상점 상품(`items[].{id,kind,name,price,owned}`, 가격 0인 기본 상품은 항상 `owned`)과 착용 중인 `cardBack`·`dealer`, `balance` |
 | `POST /api/shop/{itemId}/buy` `{requestId}` | 칩으로 사기(`SHOP_PURCHASE` 거래). 같은 requestId 재전송은 같은 결과, 이미 가졌으면 409 `ALREADY_OWNED`, 잔액 부족 409 `INSUFFICIENT_BALANCE`, 게임 중·포커 착석 중 409 `GAME_IN_PROGRESS` |
 | `POST /api/shop/equip` `{itemId}` | 가진 상품 착용(종류마다 하나). 없으면 409 `NOT_OWNED`. `/api/me`에도 `cardBack`·`dealer`가 실린다 |
@@ -179,11 +181,13 @@ cd backend
 ```powershell
 # V7이 적용된 로컬 DB에서 실행. 기존 활성 계정이어야 합니다.
 ./scripts/grant-local-admin.ps1 -LoginId yoonsung157
-# 이 PC의 현재 미리보기는 public 대신 아래 스키마를 씁니다.
-./scripts/grant-local-admin.ps1 -LoginId yoonsung157 -Schema vd_dealer_preview_20261102
+# OneDrive 클론 PC의 로컬 실행 설정(backend-scratch)은 public 대신 아래 스키마를 씁니다.
+./scripts/grant-local-admin.ps1 -LoginId yoonsung157 -Schema vd_local_check
 ```
 
 2026-11-02 로컬 미리보기의 `yoonsung157`에 권한을 적용했습니다. 기존 로그인 세션이면 페이지를 새로고침하면 됩니다. 운영 서버는 2026-11-02 V7을 배포하고 `yoonsung157`을 ADMIN으로 지정했습니다. 다른 계정은 DB 운영자가 SQL 트랜잭션으로 해당 활성 계정의 role을 ADMIN으로 지정하고 결과를 확인합니다. 로컬 스크립트는 운영 서버에 접속하지 않습니다.
+
+관리자 API는 모두 `/api/admin` 아래이고 요청마다 DB에서 ADMIN인지 확인합니다: `GET /dashboard`, `GET /users`·`/users/{id}`, `GET /transactions`·`/games`, `POST /users/{id}/balance`·`/status`·`/top-up-bonus`, `GET`·`POST /messages`, `GET /inquiries`·`POST /inquiries/{id}/answer`·`/ignore`, `GET /error-reports`·`/error-reports/{id}/images/{position}`·`POST /error-reports/{id}/resolve`.
 
 회원 잔액 수정은 회원 상세에서 **변경 후 잔액**(0~1,000,000,000,000 정수), **사유**(5~300자), 확인 체크를 입력합니다. 100칩 단위 제한은 적용하지 않습니다. 수정 전 잔액이 달라지면 재조회해야 하며, 정지·탈퇴 계정·미정산 게임·포커 착석 중에는 수정할 수 없습니다.
 
@@ -201,7 +205,6 @@ cd backend
 
 관리자 수정 거래는 `action_requests.user_id`가 관리자, `chip_transactions.user_id`가 대상 회원이며 감사 기록이 둘을 연결합니다. 일반 게임 거래와 달리 두 user_id가 다르다는 점을 기록 조회·추가 기능에서 유지해야 합니다.
 
-
 ### 메시지·칩 보내기
 
 관리자 페이지 **메시지 보내기** 탭(확인 체크 없이 바로 보냄)(또는 회원 상세의 **메시지 보내기**)에서 회원 한 명이나 지금 활성인 회원 전체에게 제목(1~60자)·내용(1~1,000자)과 칩(0~10,000,000, 0이면 메시지만)을 보냅니다(`POST /api/admin/messages` `{requestId, userId|null, title, body, chips}`, `userId`가 null이면 전체). 보낸 목록(`GET /api/admin/messages`)에서 받은 사람 수·읽음·받기 수를 봅니다. 칩은 보낼 때가 아니라 회원이 상단 ✉ 메시지함에서 메시지를 골라 목록 왼쪽에 열린 내용의 **받기**를 눌러야 잔액에 들어가고, 칩 거래에는 `MESSAGE_GIFT`(사유=메시지 제목, 관리자=보낸 사람)로 남습니다. 전체 발송 뒤 가입한 회원은 그 메시지를 받지 않습니다. 저장 구조는 `V8__admin_messages.sql`(`admin_messages`, `user_messages`)입니다.
@@ -212,7 +215,7 @@ cd backend
 
 ### 상점
 
-상단·로비의 **상점**(`#/shop`)에서 카드 뒷면 무늬(너구리 기본, 네온 그리드·로열 레드·미드나잇 스타 20,000, 골드 클래식 30,000칩)와 딜러 캐릭터(기본 너구리, 민트·핑크·골드 20,000칩, 펭귄 50,000칩), 내 캐릭터(누더기 너구리 기본, 후드 너구리 80,000칩, 왕 너구리 200,000칩)를 미리보기로 보고 한 번 더 확인한 뒤 칩으로 삽니다. 산 상품은 영구 소장이고 종류마다 하나를 **착용**합니다. 착용한 뒷면은 바카라·블랙잭·세븐 포커·비디오 포커·드래곤 타이거의 카드 뒷면에, 딜러는 바카라·블랙잭 딜러에 내 화면에서만 보입니다. 화면 적용은 `main`의 `data-card-back`·`data-dealer` 속성에 맞춘 CSS 변수(`--card-back-*`, `--dealer-filter`)로 하므로 게임 코드는 건드리지 않습니다. 색만 바꾼 너구리 3종은 같은 그림에 CSS 필터를 씌우고, 펭귄은 사용자가 준 사진에서 배경·테이블을 떼어 낸 투명 그림(`shared/assets/penguin-dealer.webp`)입니다. 딜러마다 쓸 그림은 `shared/ui/dealerArt.ts`가 고릅니다. 구매는 칩 거래 `SHOP_PURCHASE`(관리자 칩 거래 탭의 "상점 구매", 사유=상품 이름)로 남습니다. 저장 구조는 `V16__add_shop.sql`(`shop_items`, `user_items`, `users.card_back`·`dealer`)과 `V17__add_penguin_dealer.sql`(펭귄 상품)이고, 상품을 늘릴 때는 새 마이그레이션으로 `shop_items`에 넣고 CSS에 같은 ID의 규칙을 더합니다. 가격은 반복 마이그레이션 `R__shop_prices.sql` 한 곳에서 정합니다(파일을 고치면 다음 배포 때 다시 돌아 가격이 바뀜, 버전 번호를 쓰지 않아 다른 작업의 V 번호와 엉키지 않음). 가격을 바꿔도 이미 산 상품은 그대로 소장합니다. 내 캐릭터(`V24__add_avatars.sql`, `users.avatar`)는 세븐 포커·멀티 텍사스 홀덤·하이로우 방 상태의 자리마다 `avatar`로 실려 같은 테이블의 모두에게 보입니다(그림은 `shared/ui/avatarArt.ts`, 자리 표시는 `shared/ui/SeatAvatar.tsx`, 판에서 접은 자리는 흐리게). 닉네임 테두리(`V39__add_name_frames.sql`, `users.name_frame`: 테두리 없음 기본, 은빛 30,000, 금빛 50,000, 네온 80,000, 무지개 150,000칩)는 로그인 정보(`nameFrame`)·멀티 자리·채팅 메시지·크래시 참가자·로비 랭킹 응답에 실려 상단 닉네임, 세븐 포커·홀덤·하이로우 자리, 게임 채팅, 크래시 이번 판 목록, 칩 랭킹에서 모두에게 보입니다. 표시는 `shared/ui/NameTag.tsx`의 `data-name-frame` 속성과 CSS(`.name-tag[data-name-frame=…]`)로 하고, 무지개는 움직임 줄이기 설정이면 멈춥니다.
+상단·로비의 **상점**(`#/shop`)에서 카드 뒷면 무늬(너구리 기본, 네온 그리드·로열 레드·미드나잇 스타 20,000, 골드 클래식 30,000칩)와 딜러 캐릭터(기본 너구리, 민트·핑크·골드 20,000칩, 펭귄 50,000칩, 원숭이 80,000칩), 내 캐릭터(누더기 너구리 기본, 후드 너구리 80,000칩, 왕 너구리 200,000칩, 누더기 원숭이 50,000칩, 모자 원숭이 80,000칩, 왕 원숭이 200,000칩)를 미리보기로 보고 한 번 더 확인한 뒤 칩으로 삽니다. 산 상품은 영구 소장이고 종류마다 하나를 **착용**합니다. 착용한 뒷면은 바카라·블랙잭·세븐 포커·비디오 포커·드래곤 타이거의 카드 뒷면에, 딜러는 바카라·블랙잭 딜러에 내 화면에서만 보입니다. 화면 적용은 `main`의 `data-card-back`·`data-dealer` 속성에 맞춘 CSS 변수(`--card-back-*`, `--dealer-filter`)로 하므로 게임 코드는 건드리지 않습니다. 색만 바꾼 너구리 3종은 같은 그림에 CSS 필터를 씌우고, 펭귄은 사용자가 준 사진에서 배경·테이블을 떼어 낸 투명 그림(`shared/assets/penguin-dealer.webp`)입니다. 딜러마다 쓸 그림은 `shared/ui/dealerArt.ts`가 고릅니다. 구매는 칩 거래 `SHOP_PURCHASE`(관리자 칩 거래 탭의 "상점 구매", 사유=상품 이름)로 남습니다. 저장 구조는 `V16__add_shop.sql`(`shop_items`, `user_items`, `users.card_back`·`dealer`)과 `V17__add_penguin_dealer.sql`(펭귄 상품)이고, 상품을 늘릴 때는 새 마이그레이션으로 `shop_items`에 넣고 CSS에 같은 ID의 규칙을 더합니다. 가격은 반복 마이그레이션 `R__shop_prices.sql` 한 곳에서 정합니다(파일을 고치면 다음 배포 때 다시 돌아 가격이 바뀜, 버전 번호를 쓰지 않아 다른 작업의 V 번호와 엉키지 않음). 가격을 바꿔도 이미 산 상품은 그대로 소장합니다. 내 캐릭터(`V24__add_avatars.sql`, `users.avatar`)는 세븐 포커·멀티 텍사스 홀덤·하이로우 방 상태의 자리마다 `avatar`로 실려 같은 테이블의 모두에게 보입니다(그림은 `shared/ui/avatarArt.ts`, 자리 표시는 `shared/ui/SeatAvatar.tsx`, 판에서 접은 자리는 흐리게). 닉네임 테두리(`V39__add_name_frames.sql`, `users.name_frame`: 테두리 없음 기본, 은빛 30,000, 금빛 50,000, 네온 80,000, 무지개 150,000칩)는 로그인 정보(`nameFrame`)·멀티 자리·채팅 메시지·크래시 참가자·로비 랭킹 응답에 실려 상단 닉네임, 세븐 포커·홀덤·하이로우 자리, 게임 채팅, 크래시 이번 판 목록, 칩 랭킹에서 모두에게 보입니다. 표시는 `shared/ui/NameTag.tsx`의 `data-name-frame` 속성과 CSS(`.name-tag[data-name-frame=…]`)로 하고, 무지개는 움직임 줄이기 설정이면 멈춥니다.
 
 ### 친구와 같이 하기
 
@@ -229,7 +232,7 @@ cd backend
 | 게임 채팅 | 하루. 하루 지난 메시지는 보이지 않고 지워짐(관리자가 지운 것 포함) |
 | 처리한 오류 신고의 사진 | 처리 30일 뒤 사진만 지움(신고 글·처리 기록은 남김). 처리 전 신고는 그대로 |
 | 요청 기록(`action_requests`) | 줄은 칩 거래 등이 참조해 영구 보관, 저장된 응답만 7일 뒤 비움(`REQUEST_EXPIRED`) |
-| 바카라·드래곤 타이거·크래시의 베팅 없는 판 | 끝나고 하루 뒤 지움(테이블이 가리키는 지금 판은 남김) |
+| 바카라·드래곤 타이거·크래시·너구리 경주의 베팅 없는 판 | 끝나고 하루 뒤 지움(테이블이 가리키는 지금 판은 남김) |
 
 ## 검증 명령
 
@@ -252,7 +255,7 @@ cd backend
 
 ### DB 스키마·제약 통합 테스트
 
-`CoreSchemaMigrationTest`는 Flyway 마이그레이션을 실제 PostgreSQL에 적용하고 잔액·중복 요청·중복 지급 등의 제약을 확인합니다. `BaccaratRoundIntegrationTest`는 dev 프로필 앱 전체를 같은 방식의 임시 스키마에 띄워 게임 시작·충전 트랜잭션, 재전송, 동시 요청, 롤백을 확인합니다. `SlotSpinIntegrationTest`는 같은 방식으로 슬롯 스핀의 차감·지급·결과 저장과 재전송·거절을 확인하고, `SlotMachineTest`는 32³ 모든 멈춤 위치를 세어 환수율(96.44%)을 검증합니다. 룰렛도 `RouletteSpinIntegrationTest`(차감·지급·결과 저장·재전송·거절)와 `RouletteWheelTest`(모든 자리의 37칸 환수율 36/37)로 같은 방식을 확인합니다. 다이사이는 `SicBoRollIntegrationTest`(자리별 차감·지급·결과 저장·재전송·거절)와 `SicBoGameTest`(216가지 전체로 52개 자리의 환수율이 표준표와 같음)로 확인합니다. 텍사스 홀덤은 `HoldemIntegrationTest`(블라인드·쇼다운 정산·팟 나누기·레이즈 반환·버튼 이동·사이드 팟·시간 초과·나가기·포커 방 중복 착석 막기)와 `HoldemRoundTest`(블라인드 순서·BB 옵션·레이즈 규칙·올인 런아웃·남는 칩)로 확인합니다. 얼티밋 홀덤은 `UltimateHoldemIntegrationTest`(받기 차감·체크·플레이·폴드 정산·재전송·방치 판 폴드)와 `UltimateHoldemRulesTest`(딜러 자격·블라인드·트립스 배당), `StandardHandTest`(5장 2,598,960가지 족보 수 전수 확인·키커·무승부)로 확인합니다. 드래곤 타이거는 `DragonTigerRoundIntegrationTest`(자리별 차감·지급·타이 절반 반환·결과 저장·재전송·거절)와 `DragonTigerGameTest`(8덱 모든 경우의 수로 자리별 환수율이 배당표와 같음)로 확인합니다. 너구리 찾기는 `RaccoonHuntRoundIntegrationTest`(차감·지급·결과 저장·재전송·거절)와 `RaccoonHuntGameTest`(2.9배 지급·환수율 96.7%·동굴 무작위)로 확인합니다. 비디오 포커는 `VideoPokerIntegrationTest`(받기 차감·바꾸기 정산·재전송·거절·방치 판 자동 정산)와 `VideoPokerRulesTest`(족보 판정·8/5 배당)로 확인합니다. 개발 DB `voicedeal`이 아닌 별도 `voicedeal_test` DB에 매번 임시 스키마를 만들고 끝나면 그 스키마만 삭제합니다. `TEST_DB_URL`이 없으면 건너뛰므로 DB 없이도 `verify`는 통과합니다.
+`CoreSchemaMigrationTest`는 Flyway 마이그레이션을 실제 PostgreSQL에 적용하고 잔액·중복 요청·중복 지급 등의 제약을 확인합니다. `BaccaratRoundIntegrationTest`는 dev 프로필 앱 전체를 같은 방식의 임시 스키마에 띄워 게임 시작·충전 트랜잭션, 재전송, 동시 요청, 롤백을 확인합니다. `SlotSpinIntegrationTest`는 같은 방식으로 슬롯 스핀의 차감·지급·결과 저장과 재전송·거절을 확인하고, `SlotMachineTest`는 32³ 모든 멈춤 위치를 세어 환수율(96.44%)을 검증합니다. 룰렛도 `RouletteSpinIntegrationTest`(차감·지급·결과 저장·재전송·거절)와 `RouletteWheelTest`(모든 자리의 37칸 환수율 36/37)로 같은 방식을 확인합니다. 다이사이는 `SicBoRollIntegrationTest`(자리별 차감·지급·결과 저장·재전송·거절)와 `SicBoGameTest`(216가지 전체로 52개 자리의 환수율이 표준표와 같음)로 확인합니다. 텍사스 홀덤은 `HoldemIntegrationTest`(블라인드·쇼다운 정산·팟 나누기·레이즈 반환·버튼 이동·사이드 팟·시간 초과·나가기·포커 방 중복 착석 막기)와 `HoldemRoundTest`(블라인드 순서·BB 옵션·레이즈 규칙·올인 런아웃·남는 칩)로 확인합니다. 얼티밋 홀덤은 `UltimateHoldemIntegrationTest`(받기 차감·체크·플레이·폴드 정산·재전송·방치 판 폴드)와 `UltimateHoldemRulesTest`(딜러 자격·블라인드·트립스 배당), `StandardHandTest`(5장 2,598,960가지 족보 수 전수 확인·키커·무승부)로 확인합니다. 드래곤 타이거는 `DragonTigerRoundIntegrationTest`(자리별 차감·지급·타이 절반 반환·결과 저장·재전송·거절)와 `DragonTigerGameTest`(8덱 모든 경우의 수로 자리별 환수율이 배당표와 같음)로 확인합니다. 너구리 찾기는 `RaccoonHuntRoundIntegrationTest`(차감·지급·결과 저장·재전송·거절)와 `RaccoonHuntGameTest`(2.9배 지급·환수율 96.7%·동굴 무작위)로 확인합니다. 비디오 포커는 `VideoPokerIntegrationTest`(받기 차감·바꾸기 정산·재전송·거절·방치 판 자동 정산)와 `VideoPokerRulesTest`(족보 판정·8/5 배당)로 확인합니다. 그 밖에 블랙잭(`BlackjackIntegrationTest`), 세븐 포커(`SevenPokerIntegrationTest`·`SevenPokerSocketIntegrationTest`), 하이로우(`HiLoIntegrationTest`), 공유 테이블(`LiveTableIntegrationTest`), 너구리 크래시(`CrashIntegrationTest`), 너구리 경주(`RaceIntegrationTest`), 스퀴즈(`SqueezeIntegrationTest`), 회원·관리자·메시지·문의·상점·채팅·오류 신고·랭킹·최근 게임·충전 추가·회원 정지(`*ApiTest`), 기록 정리(`RecordCleanupTest`)도 같은 방식입니다. 개발 DB `voicedeal`이 아닌 별도 `voicedeal_test` DB에 매번 임시 스키마를 만들고 끝나면 그 스키마만 삭제합니다. `TEST_DB_URL`이 없으면 건너뛰므로 DB 없이도 `verify`는 통과합니다.
 
 ```powershell
 ./scripts/local-db.ps1 test-db
