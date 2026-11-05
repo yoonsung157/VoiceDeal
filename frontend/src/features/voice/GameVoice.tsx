@@ -3,6 +3,7 @@ import { PushToTalk } from './PushToTalk';
 import { BrowserSpeechInput, RecorderMockInput, recognitionConstructor, unsupportedVoiceText } from './inputs';
 import { VoiceSession } from './session';
 import type { VoiceState } from './session';
+import { playSound, sound } from '../../shared/sound/engine';
 
 type Source = 'mock' | 'browser' | 'text';
 type Feedback = { transcript: string; source: Source; message: string; applied: boolean };
@@ -36,6 +37,7 @@ export function GameVoice<T, F = never>({ id, title, talkLabel, mockLabel, help,
     if (!sent) return;
     const result = apply(transcript, sent.value);
     setFeedback({ transcript, source, message: result.message, applied: result.applied });
+    playSound(result.applied ? 'voiceOk' : 'voiceFail');
     setFollow(result.follow != null ? { value: result.follow } : null);
   };
   const [session] = useState(() => new VoiceSession((next) => {
@@ -43,6 +45,20 @@ export function GameVoice<T, F = never>({ id, title, talkLabel, mockLabel, help,
     if (next.phase === 'success' && next.result) handle.current(next.result.transcript, next.result.source);
     else if (next.phase === 'error' || next.phase === 'canceled') ticket.current = null;
   }));
+  // 듣기 시작·끝 신호. 듣는 동안(권한 요청부터 처리까지)은 효과음이 마이크에 들어가지 않게 소리 장치를 붙잡는다.
+  const listening = ['permission', 'recording', 'processing'].includes(state.phase);
+  useEffect(() => {
+    if (!listening) return;
+    return sound.holdForVoice();
+  }, [listening]);
+  const lastPhase = useRef(state.phase);
+  useEffect(() => {
+    const before = lastPhase.current;
+    lastPhase.current = state.phase;
+    if (state.phase === 'recording' && before !== 'recording') playSound('voiceStart');
+    else if (before === 'recording' && state.phase === 'processing') playSound('voiceEnd');
+    else if (state.phase === 'error' && before !== 'error') playSound('voiceFail');
+  }, [state.phase]);
   // 시작처럼 금액을 바꾼 뒤에 할 일은 바뀐 금액이 반영된 다음 렌더에서 보낸다.
   useEffect(() => {
     if (!follow) return;

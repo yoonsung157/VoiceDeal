@@ -1,5 +1,6 @@
 // 게임들이 함께 쓰는 백엔드 API 호출. 사용자는 로그인 세션 쿠키로 식별한다(Spring Security, README "로그인·회원").
 import { recordClientError } from '../errorLog';
+import { playSound } from '../sound/engine';
 
 export interface Card { suit: string; rank: string }
 
@@ -50,6 +51,7 @@ export async function call<T>(path: string, init: RequestInit, check: (body: unk
     const message = isObject(body) && typeof body.message === 'string' ? body.message : '요청을 처리하지 못했어요.';
     // 로그인 전 401은 흔한 일이라 남기지 않는다.
     if (response.status !== 401) recordClientError(`API ${response.status} ${code} ${path}`);
+    if (response.status !== 401 && (init.method ?? 'GET').toUpperCase() !== 'GET' && !path.startsWith('/api/admin') && !path.startsWith(CHAT_PATH)) playSound('rejected');
     throw new ApiError(response.status, code, message);
   }
   if (!check(body)) { recordClientError(`API 응답 모양 다름 ${path}`); throw new UncertainError('예상하지 않은 응답'); }

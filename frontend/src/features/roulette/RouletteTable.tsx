@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { formatChips } from '../../shared/cards';
+import { playSound } from '../../shared/sound/engine';
+import { chipLevel } from '../../shared/sound/recipes';
 import { Chip } from '../baccarat/ChipRack';
 import { CHIP_VALUES, chipLabel } from '../baccarat/chips';
 import type { ChipValue } from '../baccarat/chips';
@@ -89,7 +91,7 @@ export function RouletteTable() {
           className={`board-cell ${kind}${hit ? ' hit' : ''}${amount ? ' has-bet' : ''}`}
           style={{ '--hc': cell.h[0], '--hr': cell.h[1], '--vc': cell.v[0], '--vr': cell.v[1] } as CSSProperties}
           aria-label={`${spotName(cell.spot)}${amount ? `, ${formatChips(amount)}칩 걸림` : ''}`}
-          onClick={() => game.place(cell.spot, chip)}>
+          onClick={() => { if (game.place(cell.spot, chip)) playSound('chip', chipLevel(chip)); }}>
           <SpotLabel spot={cell.spot} />
           {amount > 0 && <span className="board-chip" aria-hidden="true">{chipLabel(amount)}</span>}
         </button>;

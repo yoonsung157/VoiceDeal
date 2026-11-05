@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ContinuousListener } from './continuous';
 import type { ListenState } from './continuous';
 import type { VoiceSession } from './session';
+import { playSound, sound } from '../../shared/sound/engine';
 
 /**
  * 누르는 동안 녹음하는 버튼과 취소 버튼, 상시 듣기 켜기/끄기. 포인터·키보드 입력과 화면 이탈 시 취소를 한곳에서 처리한다.
@@ -30,6 +31,14 @@ export function PushToTalk({ session, busy, recording, disabled, onBegin, label 
     return () => { document.removeEventListener('visibilitychange', hide); window.removeEventListener('pagehide', leave); listener.stop(); };
   }, [listener]);
   useEffect(() => { if (!canListen) listener.stop(); }, [canListen, listener]);
+  // 상시 듣기가 켜져 있는 동안 효과음은 절반 크기로(마이크에 덜 들어가게). 켜고 끌 때 신호를 낸다.
+  const wasListening = useRef(false);
+  useEffect(() => {
+    sound.setListening(listen.on);
+    if (listen.on !== wasListening.current) playSound(listen.on ? 'listenOn' : 'listenOff');
+    wasListening.current = listen.on;
+  }, [listen.on]);
+  useEffect(() => () => sound.setListening(false), []);
   const held = useRef<number | 'keyboard' | null>(null);
   const cancel = () => { held.current = null; session.cancel(); };
   // 바깥에서 세션을 취소해도 다음 누름을 받을 수 있게 한다.

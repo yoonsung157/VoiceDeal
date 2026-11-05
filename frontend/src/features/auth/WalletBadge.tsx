@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, CHIPS_CHANGED, announceToppedUp, chargedText, chipsHeld, getBalance, topUp } from '../../shared/api/client';
 import { formatChips } from '../../shared/cards';
+import { playSound } from '../../shared/sound/engine';
+import { BIG_WIN } from '../../shared/sound/recipes';
 
 type Wallet = { kind: 'loading' } | { kind: 'ready'; balance: number } | { kind: 'error' };
 
@@ -19,6 +21,17 @@ export function WalletBadge({ userId }: { userId: number }) {
   const [charging, setCharging] = useState(false);
   const [notice, setNotice] = useState<{ text: string; ok: boolean }>();
   const noticeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // 마지막으로 보여 준 잔액. 다시 읽은 잔액이 더 크면 칩을 받은 것이다(게임 결과는 연출이 끝나 holdChips가 풀린 뒤에 읽히므로 결과를 미리 알리지 않는다).
+  const shown = useRef<number | null>(null);
+  const showBalance = (balance: number, charged = false) => {
+    const before = shown.current;
+    shown.current = balance;
+    if (charged) playSound('topUp');
+    else if (before !== null && balance > before) playSound(balance - before >= BIG_WIN ? 'bigWin' : 'payout');
+    setWallet({ kind: 'ready', balance });
+  };
+  const showRef = useRef(showBalance);
+  showRef.current = showBalance;
   useEffect(() => {
     let controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -28,7 +41,7 @@ export function WalletBadge({ userId }: { userId: number }) {
       const { signal } = controller;
       getBalance(signal)
         // 읽는 사이 연출이 시작됐으면 결과를 미리 보여 주지 않는다. 연출이 끝나면(holdChips 해제) 다시 읽는다.
-        .then(({ balance }) => { if (!chipsHeld()) setWallet({ kind: 'ready', balance }); })
+        .then(({ balance }) => { if (!chipsHeld()) showRef.current(balance); })
         .catch(() => { if (!signal.aborted) setWallet((current) => current.kind === 'ready' ? current : { kind: 'error' }); });
     };
     // 신호를 받은 때와 실제로 읽는 때(0.3초 뒤) 모두 확인한다. 공유 테이블은 결과가 담긴 응답 직후 화면이 잔액을 붙잡으므로,
@@ -57,7 +70,7 @@ export function WalletBadge({ userId }: { userId: number }) {
     setCharging(true);
     try {
       const result = await topUp(crypto.randomUUID());
-      setWallet({ kind: 'ready', balance: result.balanceAfter });
+      showBalance(result.balanceAfter, true);
       announceToppedUp(result.balanceAfter);
       show(chargedText(result), true);
     } catch (error) {

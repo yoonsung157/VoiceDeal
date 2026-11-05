@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import { CHIP_VALUES, chipLabel } from './chips';
 import type { ChipValue } from './chips';
+import { playSound } from '../../shared/sound/engine';
+import { chipLevel } from '../../shared/sound/recipes';
 
 interface Flight { id: number; value: ChipValue; left: number; top: number; dx: number; dy: number }
 let nextFlightId = 0;
@@ -21,7 +23,9 @@ export function ChipRack({ disabled, target, onAdd, values = CHIP_VALUES }: {
   const [flights, setFlights] = useState<Flight[]>([]);
 
   const throwChip = (value: ChipValue, from: HTMLElement) => {
-    if (!onAdd(value) || reducedMotion()) return;
+    if (!onAdd(value)) return;
+    playSound('chip', chipLevel(value));
+    if (reducedMotion()) return;
     const to = target()?.getBoundingClientRect();
     if (!to) return;
     const start = from.getBoundingClientRect();
