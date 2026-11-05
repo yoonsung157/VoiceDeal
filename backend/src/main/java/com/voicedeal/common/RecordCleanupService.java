@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
  * <li>처리한 오류 신고의 사진: 처리하고 30일 뒤 사진만 지운다(신고 글·처리 기록은 남김).</li>
  * <li>요청 기록: 칩 거래 등이 참조해 줄은 남기고, 7일 지난 저장 응답만 {@link ActionRequestRepository#EXPIRED}로 비운다.</li>
  * <li>공유 판(바카라·드래곤 타이거·크래시·너구리 경주): 아무도 베팅하지 않은 판은 끝나고 하루 뒤 지운다(지금 판은 남김).</li>
+ * <li>친구 게임 초대: 만든 지 하루 지난 초대는 지운다(칩과 상관없고, 받아들인 초대의 방은 그대로 남는다).</li>
  * </ul>
  * 한 번에 많이 잠그지 않게 묶음으로 나눠 처리한다. {@link RecordCleanup}이 한 시간마다 부른다.
  */
@@ -24,6 +25,7 @@ public class RecordCleanupService {
 	static final String REPORT_IMAGES_KEEP = "30 days";
 	static final String REQUEST_REPLY_KEEP = "7 days";
 	static final String EMPTY_ROUND_KEEP = "1 day";
+	static final String INVITE_KEEP = "1 day";
 	static final int BATCH = 1000;
 	// 공유 판에 딸린 표. 베팅이 없는 판에는 이것들만 붙어 있다(bets는 없음을 확인하고 고른다).
 	private static final List<String> ROUND_DETAILS = List.of("baccarat_results", "dragon_tiger_results", "live_table_rounds",
@@ -90,5 +92,17 @@ public class RecordCleanupService {
 			jdbc.sql("DELETE FROM " + table + " WHERE round_id IN (:ids)").param("ids", rounds).update();
 		}
 		return jdbc.sql("DELETE FROM game_rounds WHERE id IN (:ids)").param("ids", rounds).update();
+	}
+
+	/** 만든 지 하루 지난 게임 초대를 한 묶음 지우고 지운 개수를 돌려준다. */
+	@Transactional
+	public int purgeOldInvites() {
+		return jdbc.sql("""
+				DELETE FROM game_invites WHERE id IN (SELECT id FROM game_invites
+				             WHERE created_at <= now() - CAST(:keep AS interval) ORDER BY created_at LIMIT :batch)
+				""")
+				.param("keep", INVITE_KEEP)
+				.param("batch", BATCH)
+				.update();
 	}
 }

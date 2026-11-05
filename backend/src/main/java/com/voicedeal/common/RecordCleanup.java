@@ -34,6 +34,7 @@ public class RecordCleanup {
 		report("처리하고 30일 지난 오류 신고 사진", cleanup.purgeResolvedReportImages());
 		report("7일 지난 요청 응답", drain(cleanup::expireRequestReplies));
 		report("베팅 없이 하루 지난 공유 판", drain(cleanup::purgeEmptySharedRounds));
+		report("하루 지난 게임 초대", drain(cleanup::purgeOldInvites));
 	}
 
 	/** 묶음이 꽉 차 있는 동안 이어서 처리한다(최대 MAX_BATCHES번). */
