@@ -46,6 +46,8 @@ export function App() {
   const hash = useHash();
   const [status, setStatus] = useState('서버 연결 확인 중');
   const { state: auth, signedIn, signedOut } = useAuth();
+  // 첫 로그인 확인이 서버를 다시 찾는 동안에는 상단 표시도 그에 맞추고, 확인이 끝나면 서버 상태를 한 번 더 읽는다.
+  const authPending = auth.status === 'loading' || auth.status === 'reconnecting';
   useEffect(() => {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
@@ -55,12 +57,14 @@ export function App() {
       .catch(() => { if (active) setStatus('서버에 연결할 수 없습니다'); })
       .finally(() => clearTimeout(timeout));
     return () => { active = false; clearTimeout(timeout); controller.abort(); };
-  }, []);
+  }, [authPending]);
+  const shownStatus = auth.status === 'reconnecting' ? '서버에 다시 연결하는 중' : status;
   const me = auth.status === 'authenticated' ? auth.me : null;
   const session = useMemo<Session | null>(() => me && { me, update: signedIn, signedOut }, [me, signedIn, signedOut]);
 
   // 게임은 칩이 오가므로 로그인해야 연다. 음성 시험실은 칩을 쓰지 않아 로그인 없이 연다.
   const gate = auth.status === 'loading' ? <p className="status">로그인 상태 확인 중</p>
+    : auth.status === 'reconnecting' ? <p className="status" role="status">서버에 다시 연결하는 중이에요. 잠시만 기다려 주세요.</p>
     : auth.status === 'error' ? <p className="message" role="alert">{auth.message}</p>
     : <AuthPanel onAuthenticated={signedIn} />;
   const page = route === 'voice-lab' ? <VoiceLabPage />
@@ -81,7 +85,7 @@ export function App() {
     <header className="topbar">
       <a className="brand" href={ROUTE_HREF.home}>VOICEDEAL</a>
       <div className="topbar-side">
-        <p role="status" className="status" title={status}><span className={`dot${status === '서버 연결됨' ? ' ok' : ''}`} aria-hidden="true" /><span className="status-text">{status}</span></p>
+        <p role="status" className="status" title={shownStatus}><span className={`dot${shownStatus === '서버 연결됨' ? ' ok' : ''}`} aria-hidden="true" /><span className="status-text">{shownStatus}</span></p>
         {me?.role === 'ADMIN' && <a className="topbar-link" href={ROUTE_HREF.admin}>관리자</a>}
         {me && <a className="topbar-link" href={ROUTE_HREF.shop}>상점</a>}
         {me && <FriendPulse userId={me.id} />}
