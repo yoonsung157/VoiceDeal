@@ -7,6 +7,8 @@ import type { TablePhase } from './useVideoPoker';
 import { FLIP_MS } from './flow';
 import { VideoPokerHelp } from './VideoPokerHelp';
 import { VideoPokerVoice } from './VideoPokerVoice';
+import { playSound } from '../../shared/sound/engine';
+import { chipLevel } from '../../shared/sound/recipes';
 
 const CHIPS = [100, 1000, 5000, 10_000, 50_000, 100_000];
 const STATUS: Partial<Record<TablePhase, string>> = {
@@ -83,7 +85,7 @@ export function VideoPokerTable() {
         {!game.inRound && <>
           <p className="label vp-bet-label">BET AMOUNT · <b className="stake">{formatChips(game.stake)}칩</b> <span className="muted">(100칩 이상)</span></p>
           <div className="chips vp-bet-chips">
-            {CHIPS.map((amount) => <button key={amount} type="button" disabled={!game.canBet} onClick={() => game.add(amount)}>+{formatChips(amount)}</button>)}
+            {CHIPS.map((amount) => <button key={amount} type="button" disabled={!game.canBet} onClick={() => { game.add(amount); playSound('chip', chipLevel(amount)); }}>+{formatChips(amount)}</button>)}
             <button type="button" className="ghost" disabled={!game.canBet} onClick={game.reset}>초기화</button>
           </div>
         </>}

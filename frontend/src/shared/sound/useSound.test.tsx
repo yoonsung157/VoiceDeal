@@ -12,14 +12,16 @@ function Grow({ count, round }: { count: number; round: number }) { useGrowSound
 function Key({ k }: { k: string | null }) { useKeySound(k, 'lose'); return null; }
 function Enter({ phase }: { phase: 'BETTING' | 'CLOSING' | 'SHOWING' }) { useEnterSound(phase, { BETTING: 'bell', CLOSING: 'closed' }); return null; }
 
-it('보이는 수가 늘 때만, 새 판(resetKey)으로 바뀐 때는 기준만 다시 잡는다', () => {
+it('보이는 수가 늘 때, 새 판(resetKey)은 처음부터 보이는 것이 있으면 한 번만', () => {
   const view = render(<Grow count={2} round={1} />);
   expect(played).toEqual([]);
   view.rerender(<Grow count={3} round={1} />);
   view.rerender(<Grow count={3} round={1} />);
   view.rerender(<Grow count={2} round={2} />);
   view.rerender(<Grow count={4} round={2} />);
-  expect(played).toEqual(['cardFlip', 'cardFlip']);
+  view.rerender(<Grow count={0} round={3} />);
+  view.rerender(<Grow count={1} round={3} />);
+  expect(played).toEqual(['cardFlip', 'cardFlip', 'cardFlip', 'cardFlip']);
 });
 
 it('결과 키가 새로 뜰 때 한 번, 처음부터 있던 결과(새로고침)에는 내지 않는다', () => {

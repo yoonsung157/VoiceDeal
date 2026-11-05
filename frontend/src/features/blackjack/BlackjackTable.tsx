@@ -12,6 +12,8 @@ import { useBlackjack } from './useBlackjack';
 import type { TablePhase } from './useBlackjack';
 import { BlackjackHelp } from './BlackjackHelp';
 import { useGrowSound, useKeySound } from '../../shared/sound/useSound';
+import { playSound } from '../../shared/sound/engine';
+import { chipLevel } from '../../shared/sound/recipes';
 
 const CHIPS = [100, 1000, 5000, 10_000, 50_000, 100_000];
 const PLAY_ACTIONS: { action: Action; label: string }[] = [
@@ -177,7 +179,7 @@ export function BlackjackTable() {
     {!game.inRound && <>
       <p className="label bj-bet-label">BET AMOUNT · <b className="stake">{formatChips(game.stake)}칩</b> <span className="muted">(100칩 이상 · 블랙잭 3:2)</span></p>
       <div className="chips bj-bet-chips">
-        {CHIPS.map((amount) => <button key={amount} type="button" disabled={!game.canBet} onClick={() => game.add(amount)}>+{formatChips(amount)}</button>)}
+        {CHIPS.map((amount) => <button key={amount} type="button" disabled={!game.canBet} onClick={() => { game.add(amount); playSound('chip', chipLevel(amount)); }}>+{formatChips(amount)}</button>)}
         <button type="button" className="ghost" disabled={!game.canBet} onClick={game.reset}>초기화</button>
       </div>
     </>}

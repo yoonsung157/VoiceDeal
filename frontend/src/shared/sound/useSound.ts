@@ -7,13 +7,15 @@ import type { SoundName } from './recipes';
  * 처음 그릴 때(새로고침해 이어 보기)는 소리를 내지 않는다.
  */
 
-/** count가 늘 때마다 한 번(카드가 한 장 더 보임 등). resetKey가 바뀌면(새 판) 늘어난 것으로 치지 않고 기준만 다시 잡는다. */
+/** count가 늘 때마다 한 번(카드가 한 장 더 보임 등). resetKey가 바뀌면(새 판) 그 판의 처음 값이 0보다 클 때만 한 번 내고 기준을 다시 잡는다. */
 export function useGrowSound(count: number, name: SoundName, resetKey?: unknown, level = 0) {
   const last = useRef<{ count: number; key: unknown } | null>(null);
   useEffect(() => {
     const before = last.current;
     last.current = { count, key: resetKey };
-    if (before && before.key === resetKey && count > before.count) playSound(name, level);
+    if (!before) return;
+    // 같은 판에서 늘었거나, 새 판이 이미 보이는 것이 있는 채로 시작했으면(블랙잭 첫 4장 등) 한 번.
+    if (before.key === resetKey ? count > before.count : count > 0) playSound(name, level);
   }, [count, resetKey, name, level]);
 }
 

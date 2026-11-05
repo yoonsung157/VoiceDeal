@@ -20,11 +20,11 @@ function Sounds({ value, cards = 0, now = Date.parse('2026-11-05T00:00:00Z') }: 
   return null;
 }
 
-it('처음 그릴 때는 조용하고, 누가 들어오면 문 소리, 새 판이면 섞는 소리', () => {
+it('처음 그릴 때는 조용하고, 누가 들어오면 문 소리, 새 판이면 섞는 소리와 앤티 칩 소리', () => {
   const view = render(<Sounds value={room(null)} />);
   view.rerender(<Sounds value={room(null, 3)} />);
   view.rerender(<Sounds value={room({}, 3)} />);
-  expect(played).toEqual(['join', 'shuffle']);
+  expect(played).toEqual(['join', 'shuffle', 'chip']);
 });
 
 it('내 차례가 되면 알림, 남은 5초부터 경고, 칩을 내거나 폴드하면 그 소리', () => {
