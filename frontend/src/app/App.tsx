@@ -12,6 +12,7 @@ import { GameChat } from '../features/chat/GameChat';
 import { chatChannel } from '../features/chat/api';
 import { GAMES } from '../features/lobby/games';
 import { ROUTE_HREF, useHash, useRoute } from './routes';
+import { FriendPulse } from '../features/friends/FriendPulse';
 import { NameTag } from '../shared/ui/NameTag';
 
 // 로비 말고 다른 화면은 들어갈 때 내려받는다. 첫 접속에 열세 게임과 관리자 화면을 한꺼번에 받지 않게 한다.
@@ -34,6 +35,7 @@ const UltimateHoldemPage = lazy(() => import('../pages/UltimateHoldemPage').then
 const HoldemPage = lazy(() => import('../pages/HoldemPage').then((m) => ({ default: m.HoldemPage })));
 const HiLoPage = lazy(() => import('../pages/HiLoPage').then((m) => ({ default: m.HiLoPage })));
 const SlotPage = lazy(() => import('../pages/SlotPage').then((m) => ({ default: m.SlotPage })));
+const FriendsPage = lazy(() => import('../pages/FriendsPage').then((m) => ({ default: m.FriendsPage })));
 const VoiceLabPage = lazy(() => import('../pages/VoiceLabPage').then((m) => ({ default: m.VoiceLabPage })));
 
 export function App() {
@@ -63,6 +65,7 @@ export function App() {
     : !session ? <><a className="back-link" href={ROUTE_HREF.home}>← 로비</a>{gate}</>
     : route === 'my' ? <MyPage />
     : route === 'shop' ? <ShopPage />
+    : route === 'friends' ? <FriendsPage />
     : route === 'admin' ? (me?.role === 'ADMIN' ? <AdminPage /> : <p className="message" role="alert">관리자 권한이 필요합니다. <a href={ROUTE_HREF.home}>로비로 돌아가기</a></p>)
     : route === 'baccarat' ? <BaccaratPage /> : route === 'blackjack' ? <BlackjackPage /> : route === 'slot' ? <SlotPage /> : route === 'roulette' ? <RoulettePage /> : route === 'sic-bo' ? <SicBoPage /> : route === 'dragon-tiger' ? <DragonTigerPage /> : route === 'raccoon-hunt' ? <RaccoonHuntPage /> : route === 'ultimate-holdem' ? <UltimateHoldemPage /> : route === 'holdem' ? <HoldemPage /> : route === 'hilo' ? <HiLoPage /> : route === 'crash' ? <CrashPage /> : route === 'raccoon-race' ? <RaccoonRacePage /> : route === 'baccarat-squeeze' ? <BaccaratSqueezePage /> : route === 'dragon-tiger-squeeze' ? <DragonTigerSqueezePage /> : route === 'video-poker' ? <VideoPokerPage /> : <SevenPokerPage />;
 
@@ -76,6 +79,7 @@ export function App() {
         <p role="status" className="status" title={status}><span className={`dot${status === '서버 연결됨' ? ' ok' : ''}`} aria-hidden="true" /><span className="status-text">{status}</span></p>
         {me?.role === 'ADMIN' && <a className="topbar-link" href={ROUTE_HREF.admin}>관리자</a>}
         {me && <a className="topbar-link" href={ROUTE_HREF.shop}>상점</a>}
+        {me && <FriendPulse userId={me.id} />}
         {me && <a className="topbar-link who" href={ROUTE_HREF.my} title="마이페이지"><NameTag name={me.nickname} frame={me.nameFrame} /></a>}
         {me && <InboxButton userId={me.id} />}
         {me && <WalletBadge userId={me.id} />}

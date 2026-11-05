@@ -1584,3 +1584,28 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 @media (prefers-reduced-motion: reduce) { .sq-card { transition: none; } }
 @media (max-width: 720px) { .game-baccaratsqueeze { border-top-color: var(--gold); } .game-dtsqueeze { border-top-color: var(--gold); } }
 .game-baccaratsqueeze .game-en, .game-dtsqueeze .game-en { color: var(--gold); }
+
+/* 친구(#/friends)와 상단 친구 메뉴·게임 초대 알림(2026-11-05). */
+.friends-link { position: relative; }
+.friends-page { max-width: 900px; }
+.friends-panel { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+.friends-panel h2 { margin: 0 0 10px; font-size: 1.05rem; }
+.friends-search { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.friends-search .field { flex: 1 1 220px; }
+.friends-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.friends-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-deep); }
+.friend-who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.friend-who .dot { margin-right: 0; }
+.friend-room { flex-basis: 100%; color: var(--cyan); font-size: .85rem; }
+.friends-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.friends-actions button { padding: 6px 10px; font-size: .82rem; }
+.friends-ok { color: var(--green); }
+.friend-toast { position: fixed; z-index: 60; right: 16px; bottom: 16px; max-width: min(360px, calc(100vw - 32px)); padding: 14px 16px; border: 1px solid var(--cyan); border-radius: 16px;
+  background: var(--hud); box-shadow: 0 12px 32px rgb(0 0 0 / .55); }
+.friend-toast p { margin: 0; }
+.friend-toast-actions { display: flex; gap: 8px; margin-top: 10px; }
+.friend-toast-notice { margin-top: 6px !important; font-size: .85rem; color: var(--text-secondary); }
+/* 휴대폰은 게임의 행동·베팅 칸이 화면 아래에 붙어 있어 알림은 위에 띄운다. */
+@media (max-width: 720px) {
+  .friend-toast { left: 16px; right: 16px; top: 88px; bottom: auto; max-width: none; }
+}
