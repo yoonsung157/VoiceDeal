@@ -86,7 +86,7 @@ cd backend
 
 ## 로그인·회원과 게임 API
 
-게임 API는 로그인한 사용자만 쓸 수 있고, 사용자는 `SESSION` 쿠키(HttpOnly·Secure·SameSite=Lax, 최대 7일, 서버 DB의 `spring_session`에 저장)로 식별합니다. 상태를 바꾸는 요청은 `XSRF-TOKEN` 쿠키 값을 `X-XSRF-TOKEN` 헤더로 보내야 합니다(`frontend/src/shared/api/client.ts`가 처리). 로컬 `http://localhost`에서도 브라우저가 Secure 쿠키를 허용합니다. 다른 주소의 http로 띄울 때만 `COOKIE_SECURE=false`를 지정합니다.
+게임 API는 로그인한 사용자만 쓸 수 있고, 사용자는 `SESSION` 쿠키(HttpOnly·Secure·SameSite=Lax, 최대 7일, 서버 DB의 `spring_session`에 저장)로 식별합니다. 상태를 바꾸는 요청은 `XSRF-TOKEN` 쿠키 값을 `X-XSRF-TOKEN` 헤더로 보내야 합니다(`frontend/src/shared/api/client.ts`가 처리). 로컬 `http://localhost`에서도 브라우저가 Secure 쿠키를 허용합니다. 다른 주소의 http로 띄울 때만 `COOKIE_SECURE=false`를 지정합니다. 화면을 처음 열 때의 로그인 확인(`GET /api/me`)이 연결 실패·5xx로 끝나면(배포·재시작 중) "서버에 다시 연결하는 중"을 보이며 3초마다 다시 확인하고, 약 2분 넘게 안 되면 새로고침을 안내합니다(`features/auth/useAuth.ts`).
 
 | 메서드·경로 | 설명 |
 | --- | --- |
