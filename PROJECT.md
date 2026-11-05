@@ -28,7 +28,6 @@
 
 ### 목록
 
-- 2026-11-05 11:57 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 다음에 할 일 3번(첫 로그인 확인이 서버 일시 중단에 멈추지 않게 재시도) · 폴더 `C:/Users/yoons/vd-worktrees/auth-retry` · 브랜치 `codex/auth-retry` · frontend 첫 `/api/me` 확인·로그인 상태 처리
 
 ## 사용자 지시 작업 — 최우선
 
