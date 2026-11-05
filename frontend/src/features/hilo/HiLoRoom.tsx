@@ -11,6 +11,7 @@ import { HiLoVoice } from './HiLoVoice';
 import { LOBBY_HREF, useHiLoRoom } from './useHiLo';
 import type { RoomPhase } from './useHiLo';
 import { HiLoHelp } from './HiLoHelp';
+import { useRoomSounds } from '../sevenPoker/useRoomSounds';
 import { SeatAvatar } from '../../shared/ui/SeatAvatar';
 import { NameTag } from '../../shared/ui/NameTag';
 
@@ -128,6 +129,7 @@ export function HiLoRoom({ roomId }: { roomId: number }) {
   const hand = room?.hand ?? null;
   const deadline = hand && hand.phase !== 'SETTLED' ? hand.deadlineAt : room?.nextHandAt ?? null;
   const now = useNow(deadline !== null);
+  useRoomSounds(room, hand?.players.reduce((sum, p) => sum + p.upCards.length + p.downCount, 0) ?? 0, now);
 
   if (game.phase === 'gone') return <section className="poker-room">
     <p className="status">방이 닫혔거나 없는 방이에요.</p>

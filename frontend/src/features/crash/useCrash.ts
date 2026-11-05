@@ -7,6 +7,8 @@ import { cancelCrashBet, cashOut, crashSocketUrl, formatMultiplier, getCrash, is
 import type { CrashView } from './api';
 import { isStale } from './voiceCommand';
 import type { CrashVoiceCommand, VoiceTicket } from './voiceCommand';
+import { playSound } from '../../shared/sound/engine';
+import { useGrowSound, useKeySound } from '../../shared/sound/useSound';
 
 /** 단계가 끝났는데 알림이 오지 않으면 이만큼 뒤에 직접 다시 읽는다. */
 const LATE_REFRESH_MS = 1500;
@@ -140,7 +142,7 @@ export function useCrash() {
     const requestId = crypto.randomUUID();
     const roundId = v.roundId;
     void send(() => placeCrashBet({ requestId, roundId, stake: amount }),
-      () => `${amount.toLocaleString('ko-KR')}칩을 걸었어요. 출발하면 “멈추기”를 눌러요.`);
+      () => { playSound('betPlaced'); return `${amount.toLocaleString('ko-KR')}칩을 걸었어요. 출발하면 “멈추기”를 눌러요.`; });
     return true;
   };
 
@@ -149,7 +151,7 @@ export function useCrash() {
     if (!v || v.roundId === null || state.current.screen !== 'placed') return false;
     const requestId = crypto.randomUUID();
     const roundId = v.roundId;
-    void send(() => cancelCrashBet({ requestId, roundId }), () => '베팅을 취소하고 칩을 돌려받았어요.');
+    void send(() => cancelCrashBet({ requestId, roundId }), () => { playSound('chipStack'); return '베팅을 취소하고 칩을 돌려받았어요.'; });
     return true;
   };
 
@@ -159,7 +161,7 @@ export function useCrash() {
     const requestId = crypto.randomUUID();
     const roundId = v.roundId;
     void send(() => cashOut({ requestId, roundId }),
-      (r) => `${formatMultiplier(r.multiplier)}에 멈춰 ${r.payout.toLocaleString('ko-KR')}칩을 받았어요.`);
+      (r) => { playSound('cashout'); return `${formatMultiplier(r.multiplier)}에 멈춰 ${r.payout.toLocaleString('ko-KR')}칩을 받았어요.`; });
     return true;
   };
 
@@ -188,6 +190,20 @@ export function useCrash() {
     return place(nextStake) ? { message: '베팅을 보냈어요.', applied: true } : { message: '걸 수 없어요. 금액을 확인해 주세요.', applied: false };
   };
 
+  // 소리: 새 판 벨·남은 5초 똑딱 → 출발 시동 → 걷기·뛰기 발소리, 5배부터 로켓(배수에 맞춰 빨라짐) → 2·5·10배 단계 → 다른 사람 멈춤 틱 → 터짐(100배는 특별).
+  const roundId = view?.roundId ?? null;
+  const left = bettingOpen && view?.phaseEndsAt ? Math.ceil((Date.parse(view.phaseEndsAt) - serverNow) / 1000) : null;
+  useKeySound(bettingOpen ? roundId : null, 'bell');
+  useKeySound(left !== null && left <= 5 ? `${roundId}-${left}` : null, 'tick', left !== null && left <= 2 ? 1 : 0);
+  const running = view?.phase === 'RUNNING';
+  useKeySound(running ? roundId : null, 'engine');
+  const sinceStart = running && view?.startedAt ? serverNow - Date.parse(view.startedAt) : 0;
+  const gait = multiplier >= 5 ? 500 : multiplier >= 2 ? 220 : 450;
+  useKeySound(running && sinceStart > 0 ? `${roundId}-${Math.floor(sinceStart / gait)}-${gait}` : null, multiplier >= 5 ? 'engine' : 'step', multiplier >= 2 ? 1 : 0);
+  const tier = [2, 5, 10].filter((m) => multiplier >= m).length;
+  useKeySound(running && tier > 0 ? `${roundId}-tier-${tier}` : null, 'milestone', tier);
+  useGrowSound(view?.players.filter((p) => !p.me && p.cashout !== null).length ?? 0, 'tick', roundId);
+  useKeySound(view?.phase === 'SHOWING' ? roundId : null, view?.crashPoint !== null && view?.crashPoint !== undefined && view.crashPoint >= view.maxMultiplier ? 'jackpot' : 'explosion');
   return {
     view, screen, multiplier, serverNow, link, message, busy, balance, stake, blocked, mine, live,
     place, cancel, cashout, changeStake, voiceTicket, applyVoice,

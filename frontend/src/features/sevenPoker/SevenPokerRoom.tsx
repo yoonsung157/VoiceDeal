@@ -13,6 +13,7 @@ import type { RoomPhase } from './useSevenPoker';
 import { SevenPokerHelp } from './SevenPokerHelp';
 import { SeatAvatar } from '../../shared/ui/SeatAvatar';
 import { NameTag } from '../../shared/ui/NameTag';
+import { useRoomSounds } from './useRoomSounds';
 
 const STATUS: Partial<Record<RoomPhase, string>> = {
   loading: '방 정보를 불러오는 중', sending: '처리 중', retrying: '응답이 늦어 같은 요청으로 다시 확인하는 중',
@@ -112,6 +113,7 @@ export function SevenPokerRoom({ roomId }: { roomId: number }) {
   const hand = room?.hand ?? null;
   const deadline = hand && hand.phase !== 'SETTLED' ? hand.deadlineAt : room?.nextHandAt ?? null;
   const now = useNow(deadline !== null);
+  useRoomSounds(room, hand?.players.reduce((sum, p) => sum + p.upCards.length + p.downCount, 0) ?? 0, now);
 
   if (game.phase === 'gone') return <section className="poker-room">
     <p className="status">방이 닫혔거나 없는 방이에요.</p>

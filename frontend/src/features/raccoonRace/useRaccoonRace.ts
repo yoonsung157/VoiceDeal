@@ -3,10 +3,12 @@ import { ApiError, onToppedUp } from '../../shared/api/client';
 import { useSession } from '../auth/session';
 import { watchChanges } from '../sevenPoker/socket';
 import type { LinkStatus } from '../sevenPoker/socket';
-import { cancelRaceBet, getRace, isRaceChange, placeRaceBet, RACERS, raceSocketUrl, stakeProblem } from './api';
+import { cancelRaceBet, getRace, isRaceChange, placeRaceBet, RACERS, raceSocketUrl, secondsUntil, stakeProblem, standings } from './api';
 import type { Lane, RaceView } from './api';
 import { isStale } from './voiceCommand';
 import type { RaceVoiceCommand, VoiceTicket } from './voiceCommand';
+import { playSound } from '../../shared/sound/engine';
+import { useGrowSound, useKeySound } from '../../shared/sound/useSound';
 
 /** 단계가 끝났는데 알림이 오지 않으면 이만큼 뒤에 직접 다시 읽는다. */
 const LATE_REFRESH_MS = 1500;
@@ -133,7 +135,7 @@ export function useRaccoonRace() {
     const requestId = crypto.randomUUID();
     const roundId = v.roundId;
     void send(() => placeRaceBet({ requestId, roundId, lane: pick, stake: amount }),
-      () => `${pick}번 ${RACERS[pick].name}에게 ${amount.toLocaleString('ko-KR')}칩을 걸었어요.`);
+      () => { playSound('betPlaced'); return `${pick}번 ${RACERS[pick].name}에게 ${amount.toLocaleString('ko-KR')}칩을 걸었어요.`; });
     return true;
   };
 
@@ -142,7 +144,7 @@ export function useRaccoonRace() {
     if (!v || v.roundId === null || state.current.screen !== 'placed') return false;
     const requestId = crypto.randomUUID();
     const roundId = v.roundId;
-    void send(() => cancelRaceBet({ requestId, roundId }), () => '베팅을 취소하고 칩을 돌려받았어요.');
+    void send(() => cancelRaceBet({ requestId, roundId }), () => { playSound('chipStack'); return '베팅을 취소하고 칩을 돌려받았어요.'; });
     return true;
   };
 
@@ -172,6 +174,19 @@ export function useRaccoonRace() {
     return place(nextLane, nextStake) ? { message: '베팅을 보냈어요.', applied: true } : { message: '걸 수 없어요. 금액을 확인해 주세요.', applied: false };
   };
 
+  // 소리: 새 판 벨·남은 5초 똑딱 → 출발 호루라기 → 발소리(0.3초마다) → 선두가 바뀌면 관중 "와" → 결승 호루라기, 내 너구리가 지면 짐.
+  const roundId = view?.roundId ?? null;
+  const left = bettingOpen ? secondsUntil(view?.phaseEndsAt ?? null, serverNow) : null;
+  useKeySound(bettingOpen ? roundId : null, 'bell');
+  useKeySound(left !== null && left <= 5 ? `${roundId}-${left}` : null, 'tick', left !== null && left <= 2 ? 1 : 0);
+  const racing = screen === 'running';
+  useKeySound(racing ? roundId : null, 'whistle');
+  const stride = racing && elapsed > 0 ? Math.floor(elapsed / 300) : null;
+  useKeySound(stride !== null ? `${roundId}-${stride}` : null, 'step', (stride ?? 0) % 2);
+  const leader = racing && view?.splits && elapsed > 1500 ? standings(view.splits, elapsed)[0] : null;
+  useKeySound(leader !== null ? `${roundId}-${leader}` : null, 'cheer');
+  useKeySound(screen === 'finished' ? roundId : null, 'whistle');
+  useKeySound(screen === 'finished' && mine && mine.payout === 0 ? `${roundId}-lose` : null, 'lose');
   return {
     view, screen, elapsed, serverNow, link, message, busy, balance, stake, lane, blocked, mine,
     place, cancel, changeStake, pickLane, voiceTicket, applyVoice,

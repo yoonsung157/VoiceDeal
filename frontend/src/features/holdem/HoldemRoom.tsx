@@ -13,6 +13,7 @@ import { LOBBY_HREF, useHoldemRoom } from './useHoldem';
 import type { RoomPhase } from './useHoldem';
 import { SeatAvatar } from '../../shared/ui/SeatAvatar';
 import { NameTag } from '../../shared/ui/NameTag';
+import { useRoomSounds } from '../sevenPoker/useRoomSounds';
 
 const STATUS: Partial<Record<RoomPhase, string>> = {
   loading: '방 정보를 불러오는 중', sending: '처리 중', retrying: '응답이 늦어 같은 요청으로 다시 확인하는 중',
@@ -138,6 +139,8 @@ export function HoldemRoom({ roomId }: { roomId: number }) {
   const hand = room?.hand ?? null;
   const deadline = hand && hand.phase !== 'SETTLED' ? hand.deadlineAt : room?.nextHandAt ?? null;
   const now = useNow(deadline !== null);
+  // 홀덤은 보드 카드와 내 홀 카드(남의 카드는 쇼다운에만 보임).
+  useRoomSounds(room, (hand?.board.length ?? 0) + (hand?.players.reduce((sum, p) => sum + p.holeCards.length, 0) ?? 0), now);
 
   if (game.phase === 'gone') return <section className="poker-room">
     <p className="status">방이 닫혔거나 없는 방이에요.</p>
