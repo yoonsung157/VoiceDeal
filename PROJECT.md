@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-07 15:57 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · **배포 중** — Lightsail→EC2 서울 이전 3단계(옛 앱 멈춤·덤프·새 DB 복원·새 서버 배포, 운영 약 10~20분 중단) · 폴더 기본 클론 `main` · 브랜치 `main` · 서버·`.env.deploy`·README 배포 절
 
 ## 사용자 지시 작업 — 최우선
 
