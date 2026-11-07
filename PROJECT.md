@@ -29,7 +29,6 @@
 ### 목록
 
 - 2026-11-07 13:53 · OneDrive 클론 PC · 로비 최근 플레이한 게임을 틀부터 보여 주기(불러오는 동안 튀어나오지 않게) · `C:/Users/yoons/vd-worktrees/lobby-recent-frame` · `codex/lobby-recent-frame` · `frontend/src/features/lobby/RecentGames.tsx`·`styles.css`
-- 2026-11-07 13:58 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 모든 화면 틀을 먼저 그리고 오래 걸리는 부분은 "불러오는 중"으로 자리 잡아 화면이 왔다갔다 하지 않게 · `C:/Users/yoons/vd-worktrees/loading-frame` · `codex/loading-frame` · `frontend/src` 화면 전반(로비 최근 게임 칸은 `lobby-recent-frame` 세션 몫이라 제외)·`styles.css`
 
 ## 사용자 지시 작업 — 최우선
 
@@ -42,7 +41,7 @@
 
 ### 대기·진행 중
 
-- 2026-11-07 지시: "전체적으로 화면을 렌더링할때 틀은 먼저 싹다 하고 그 다음 오래걸리는 것들은 로딩중..으로 표시해서 로딩중에 화면이 왔다갔다 하지 않도록 하자". 상태: 진행 중(`codex/loading-frame`). 로비 최근 게임 칸은 먼저 시작한 `lobby-recent-frame` 세션이 맡는다.
+- 2026-11-07 지시: "전체적으로 화면을 렌더링할때 틀은 먼저 싹다 하고 그 다음 오래걸리는 것들은 로딩중..으로 표시해서 로딩중에 화면이 왔다갔다 하지 않도록 하자". 상태: 대기. 사용자가 "넌 다른거하자"로 이 작업을 로비 최근 게임 칸을 고치던 `lobby-recent-frame` 세션 쪽에 맡겼다(그 세션은 최근 게임 칸만 등록돼 있어 나머지 화면은 아직 아무도 안 맡음).
 
 ## 다음에 할 일 — 항상 3개 유지
 
