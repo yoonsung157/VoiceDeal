@@ -119,7 +119,10 @@ export function InboxButton({ userId }: { userId: number }) {
       </article>}
       <section className="inbox-panel" role="dialog" aria-label="메시지함">
         <header><h2>메시지함</h2>{inbox && inbox.unclaimed > 0 && <p className="inbox-note">받지 않은 칩 선물 {inbox.unclaimed}개</p>}</header>
-        {!inbox && <p className="muted">불러오는 중</p>}
+        {/* 불러오는 동안 메시지 줄 자리를 먼저 깔아 둔다(다 불러온 뒤 창 크기가 튀지 않게). */}
+        {!inbox && <ul aria-hidden="true">{[0, 1, 2].map((i) => <li key={i} className="read placeholder-row">
+          <span className="inbox-item"><span className="inbox-title">&nbsp;</span><span className="inbox-meta">&nbsp;</span></span>
+        </li>)}</ul>}
         {inbox && !inbox.items.length && <p className="muted">받은 메시지가 없어요.</p>}
         {inbox && inbox.items.length > 0 && <ul>{inbox.items.map((item) => <li key={item.id} className={`${item.read ? 'read' : 'unread'}${expanded === item.id ? ' selected' : ''}`}>
           <button type="button" className="inbox-item" aria-pressed={expanded === item.id} onClick={() => expand(item.id)}>

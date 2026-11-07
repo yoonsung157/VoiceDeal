@@ -18,6 +18,16 @@ export function roomSlots(rooms: RoomSummary[]): (RoomSummary | null)[] {
   return Array.from({ length }, (_, i) => rooms[i] ?? null);
 }
 
+/** 방 목록을 불러오는 동안 같은 크기의 빈 칸 줄을 먼저 깔아, 다 불러온 뒤 아래 "새 방 만들기"가 밀려 내려가지 않게 한다. */
+export function RoomRowPlaceholder() {
+  return <>
+    <ul className="room-row" aria-hidden="true">
+      {Array.from({ length: ROOM_SLOTS }, (_, i) => <li key={i} className="room-empty placeholder-row placeholder-hide-text"><b>빈방</b><span className="muted">아래에서 새 방을 만들 수 있어요</span></li>)}
+    </ul>
+    <p className="room-row-hint muted" role="status">방 목록을 불러오는 중</p>
+  </>;
+}
+
 /** 마우스로 가로 목록을 끌어 넘긴다. 터치는 브라우저 기본 가로 스크롤(scroll-snap)을 쓴다. */
 export function useDragScroll() {
   const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
@@ -73,7 +83,7 @@ export function SevenPokerLobby() {
     {myRoomId !== null && <p className="poker-notice">앉아 있는 방이 있어요. <a href={roomHref(myRoomId)}>내 방으로 돌아가기 →</a></p>}
 
     <div className="room-board">
-      {lobby.list === null ? <p className="status">방 목록을 불러오는 중</p>
+      {lobby.list === null ? <RoomRowPlaceholder />
         : <>
           <ul className={`room-row${dragScroll.dragging ? ' dragging' : ''}`} aria-label="방 목록" onPointerDown={dragScroll.onPointerDown}
             onPointerMove={dragScroll.onPointerMove} onPointerUp={dragScroll.onPointerUp} onPointerCancel={dragScroll.onPointerUp}>

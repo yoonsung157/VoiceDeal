@@ -69,15 +69,16 @@ function CrashStage({ game }: { game: ReturnType<typeof useCrash> }) {
     </div>
     <div className="crash-readout" role="status" aria-live="off">
       <b className="crash-multiplier">{headline}</b>
-      {sub && <span className="crash-sub">{sub}</span>}
+      <span className="crash-sub">{sub || ' '}</span>
       {myCashout !== null && <span className="crash-mine">내 멈춤 {formatMultiplier(myCashout)}</span>}
     </div>
   </div>;
 }
 
+/** 기록이 아직 없어도(불러오는 중·첫 판) 한 줄 자리를 남겨, 기록이 들어올 때 아래가 밀리지 않게 한다. */
 function History({ history }: { history: number[] }) {
-  if (!history.length) return null;
   return <ol className="crash-history" aria-label="최근 터진 배수(최근 것부터)">
+    {!history.length && <li className="history-slot" aria-hidden="true">&nbsp;</li>}
     {history.map((m, i) => <li key={i} className={m >= 10 ? 'high' : m >= 2 ? 'mid' : 'low'}>{formatMultiplier(m)}</li>)}
   </ol>;
 }

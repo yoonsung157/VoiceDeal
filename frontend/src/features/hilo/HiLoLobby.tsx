@@ -5,6 +5,7 @@ import { roomHref, useHiLoLobby } from './useHiLo';
 import type { RoomSummary } from './api';
 import type { LinkStatus } from '../sevenPoker/socket';
 import { HiLoHelp } from './HiLoHelp';
+import { RoomRowPlaceholder } from '../sevenPoker/SevenPokerLobby';
 
 export const LINK_TEXT: Record<LinkStatus, string> = { connecting: '실시간 연결 중', live: '실시간 연결됨', down: '실시간 연결 끊김 · 다시 연결 중' };
 /** 가로 한 줄에 최소로 두는 방 칸 수. 모자라면 빈방으로 채운다. */
@@ -73,7 +74,7 @@ export function HiLoLobby() {
     {myRoomId !== null && <p className="poker-notice">앉아 있는 방이 있어요. <a href={roomHref(myRoomId)}>내 방으로 돌아가기 →</a></p>}
 
     <div className="room-board">
-      {lobby.list === null ? <p className="status">방 목록을 불러오는 중</p>
+      {lobby.list === null ? <RoomRowPlaceholder />
         : <>
           <ul className={`room-row${dragScroll.dragging ? ' dragging' : ''}`} aria-label="방 목록" onPointerDown={dragScroll.onPointerDown}
             onPointerMove={dragScroll.onPointerMove} onPointerUp={dragScroll.onPointerUp} onPointerCancel={dragScroll.onPointerUp}>

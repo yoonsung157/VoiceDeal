@@ -181,9 +181,10 @@ export function BaccaratTable() {
 
     <BaccaratVoice game={game} />
 
-    {game.history.length > 0 && <div className="bead" aria-label="이 슈의 승리 기록">
-      <p className="label">BEAD PLATE ROADMAP · 슈 {view?.shoeNo}</p>
+    {/* 기록이 없어도(불러오는 중·새 슈) 칸을 남겨, 기록이 들어올 때 화면이 늘어나지 않게 한다. */}
+    <div className="bead" aria-label="이 슈의 승리 기록">
+      <p className="label">BEAD PLATE ROADMAP{view ? ` · 슈 ${view.shoeNo}` : ''}</p>
       <div className="bead-row">{game.history.map((side, i) => <span key={i} className={`bead-dot bead-${side.toLowerCase()}`}>{side[0]}</span>)}</div>
-    </div>}
+    </div>
   </section>;
 }

@@ -51,9 +51,10 @@ function Track({ game }: { game: Game }) {
   </div>;
 }
 
+/** 기록이 아직 없어도(불러오는 중·첫 판) 한 줄 자리를 남겨, 기록이 들어올 때 아래가 밀리지 않게 한다. */
 function History({ history }: { history: Lane[] }) {
-  if (!history.length) return null;
   return <ol className="crash-history race-history" aria-label="최근 1등(최근 것부터)">
+    {!history.length && <li className="history-slot" aria-hidden="true">&nbsp;</li>}
     {history.map((lane, i) => <li key={i} data-lane={lane}>{lane}번 {RACERS[lane].name}</li>)}
   </ol>;
 }

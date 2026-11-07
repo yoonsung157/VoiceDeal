@@ -13,7 +13,11 @@ export function LiveStatus<R>({ view, serverNow, link, revealing }: {
   useKeySound(open ? view.roundId : null, view?.newShoe ? 'shuffle' : 'bell');
   useKeySound(open && left <= 5 ? `${view.roundId}-${left}` : null, 'tick', left !== null && left <= 2 ? 1 : 0);
   useKeySound(view && view.roundId && (view.phase === 'CLOSING' || (view.phase === 'BETTING' && left === 0)) ? view.roundId : null, 'closed');
-  if (!view) return <div className="live-status" role="status"><span>테이블에 연결하는 중</span></div>;
+  // 연결 전에도 진행 줄·시간 막대 자리를 똑같이 두어, 판 정보가 들어올 때 아래 테이블이 밀리지 않게 한다.
+  if (!view) return <div className="live-status" role="status">
+    <div className="live-status-row"><span>테이블에 연결하는 중</span><span className="live-meta">&nbsp;</span></div>
+    <div className="live-timer" aria-hidden="true"><i style={{ transform: 'scaleX(0)' }} /></div>
+  </div>;
   const betting = view.phase === 'BETTING' && left !== null && left > 0;
   const text = betting ? `베팅 시간 · ${left}초`
     : view.phase === 'BETTING' || view.phase === 'CLOSING' ? '베팅 마감 · 카드를 나누는 중'

@@ -312,7 +312,9 @@ button:not(:disabled) { cursor: pointer; }
 .chips button { padding: 8px 14px; }
 .table-actions { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 24px; }
 .table-status { color: var(--text-secondary); font-size: .9rem; }
-.bead-row { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 12px; background: var(--well); border: 1px solid var(--line); border-radius: 8px; }
+/* 안내 글이 비어 있어도 한 줄 자리를 지켜, 글이 생길 때 아래가 밀리지 않게 한다. */
+.table-status:empty::before { content: '\00a0'; }
+.bead-row { display: flex; gap: 8px; flex-wrap: wrap; min-height: 22px; padding: 10px 12px; background: var(--well); border: 1px solid var(--line); border-radius: 8px; }
 .bead-dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: .65rem; font-weight: 900; }
 .bead-player { background: var(--cyan); color: #000; }
 .bead-banker { background: var(--rose); color: #fff; }
@@ -417,6 +419,16 @@ a.button.primary { background: linear-gradient(135deg, var(--cyan), var(--cyan-2
 .game-card .game-name { font-size: 1.1rem; font-weight: 800; overflow-wrap: anywhere; }
 .game-card .game-note { font-size: .75rem; color: var(--text-muted); }
 .recent-games { padding-bottom: 14px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+/* 최근 게임을 불러오는 동안의 빈 칸: 진짜 칸과 같은 크기로 은은하게 숨 쉬게 한다. */
+.game-card-placeholder { border-style: dashed; opacity: .55; animation: placeholder-breathe 1.4s ease-in-out infinite alternate; }
+/* 다른 화면의 불러오는 동안 줄 자리(랭킹·목록 등)도 같은 숨쉬기를 쓴다. */
+.history-slot { visibility: hidden; }
+/* 진짜 칸과 같은 글을 넣어 높이를 맞추되 글은 감춘다(빈 칸 줄). */
+.placeholder-hide-text > * { visibility: hidden; }
+.page-loading { min-height: 70vh; }
+.placeholder-row { opacity: .55; animation: placeholder-breathe 1.4s ease-in-out infinite alternate; }
+@keyframes placeholder-breathe { to { opacity: .25; } }
+.recent-empty { display: flex; align-items: center; min-height: 40px; margin: 0; color: var(--text-muted); font-size: .9rem; }
 a.game-card:hover, a.game-card:focus-visible { border-color: var(--cyan); box-shadow: var(--glow); transform: translateY(-2px); }
 .game-blackjack .game-en { color: var(--purple); }
 @media (max-width: 720px) {
@@ -474,7 +486,7 @@ a.game-card:hover, a.game-card:focus-visible { border-color: var(--cyan); box-sh
 .step-no { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgb(0 242 254 / .15); color: var(--cyan); border: 1px solid var(--line-strong); }
 .lobby-footer { margin-top: 24px; text-align: right; font-size: .85rem; color: var(--text-muted); }
 .lobby-footer a { color: var(--text-muted); }
-@media (prefers-reduced-motion: reduce) { .game-card { transition: none; } a.game-card:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .game-card { transition: none; } .game-card-placeholder, .placeholder-row { animation: none; } a.game-card:hover { transform: none; } }
 
 /* 블랙잭 테이블 */
 /* 한 화면 배치: 딜러 그림을 딜러 패 옆에 두고, 넓은 화면은 오른쪽에 베팅·행동 칸, 좁은 화면은 그 칸을 아래에 고정한다. */

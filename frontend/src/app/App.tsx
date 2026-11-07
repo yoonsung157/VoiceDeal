@@ -19,6 +19,11 @@ import { sound } from '../shared/sound/engine';
 import { musicFor } from '../shared/sound/music';
 
 // 로비 말고 다른 화면은 들어갈 때 내려받는다. 첫 접속에 열세 게임과 관리자 화면을 한꺼번에 받지 않게 한다.
+/** 화면 파일을 내려받는 동안: 글자를 띄웠다 지우지 않고 화면 높이만큼 빈 자리를 지켜, 아래(채팅·바닥 링크)가 위아래로 튀지 않게 한다. */
+function PageLoading() {
+  return <div className="page-loading" role="status" aria-label="화면 불러오는 중" />;
+}
+
 const AdminPage = lazy(() => import('../pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 const BaccaratPage = lazy(() => import('../pages/BaccaratPage').then((m) => ({ default: m.BaccaratPage })));
 const BlackjackPage = lazy(() => import('../pages/BlackjackPage').then((m) => ({ default: m.BlackjackPage })));
@@ -95,7 +100,7 @@ export function App() {
         {me && <WalletBadge userId={me.id} />}
       </div>
     </header>
-    <SessionContext.Provider value={session}><Suspense fallback={<p className="status">화면 불러오는 중</p>}>{page}</Suspense></SessionContext.Provider>
+    <SessionContext.Provider value={session}><Suspense fallback={<PageLoading />}>{page}</Suspense></SessionContext.Provider>
     {/* 게임 화면마다 왼쪽에 붙는 채팅. 방이 있는 게임은 방마다 따로다. */}
     {session && chat && <GameChat key={chat} channel={chat} title={GAMES.find((g) => g.href === ROUTE_HREF[route])?.name ?? '게임'} />}
     {/* 모든 화면 맨 아래의 오류 신고. 누가 남겼는지 알아야 해서 로그인한 회원만 쓴다. */}

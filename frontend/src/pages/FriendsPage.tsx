@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { ROUTE_HREF } from '../app/routes';
 import { ApiError } from '../shared/api/client';
 import { NameTag } from '../shared/ui/NameTag';
+import { browserStorage } from '../shared/storage';
 import {
   GAME_LABELS, acceptFriend, cancelInvite, declineFriend, getOverview, inviteFriend, removeFriend, requestFriend, roomHref,
   searchPeople, secondsLeft,
@@ -11,6 +12,7 @@ import type { Found, InviteGame, Overview, Relation } from '../features/friends/
 import { FRIENDS_CHANGED, announceFriendsChanged } from '../features/friends/FriendPulse';
 
 const REFRESH_MS = 15_000;
+const FRIEND_COUNT_KEY = 'voicedeal.friendCount';
 const GAMES: InviteGame[] = ['SEVEN_POKER', 'HILO', 'HOLDEM'];
 const RELATION_TEXT: Record<Exclude<Relation, 'NONE' | 'INCOMING'>, string> = { FRIEND: '친구', OUTGOING: '요청 보냄' };
 const errorText = (error: unknown) => error instanceof ApiError ? error.message : '처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
@@ -26,6 +28,9 @@ export function FriendsPage() {
   const [message, setMessage] = useState<{ text: string; ok: boolean }>();
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  // 불러오는 동안 깔아 둘 친구 줄 수: 지난번 친구 수(0~8). 처음이면 0(안내 한 줄 자리).
+  const [slots] = useState(() => { const n = Number(browserStorage.get(FRIEND_COUNT_KEY)); return Number.isInteger(n) && n > 0 ? Math.min(n, 8) : 0; });
+  useEffect(() => { if (overview) browserStorage.set(FRIEND_COUNT_KEY, String(overview.friends.length)); }, [overview]);
 
   const load = useCallback(() => {
     getOverview().then(setOverview).catch((error) => setMessage({ text: errorText(error), ok: false }));
@@ -95,7 +100,10 @@ export function FriendsPage() {
 
     <section className="friends-panel" aria-labelledby="friends-list-title">
       <h2 id="friends-list-title">내 친구 {overview ? overview.friends.length : ''}</h2>
-      {!overview ? <p className="muted">불러오는 중</p>
+      {!overview && !slots ? <p className="muted" role="status">친구 목록을 불러오는 중</p>
+        : !overview ? <ul className="friends-list" aria-hidden="true">{Array.from({ length: slots }, (_, i) => <li key={i} className="friend-row placeholder-row">
+        <div className="friend-who"><span className="dot" /><span>&nbsp;</span></div><div className="friends-actions"><button type="button" className="ghost" tabIndex={-1} disabled>&nbsp;</button></div>
+      </li>)}</ul>
         : overview.friends.length === 0 ? <p className="muted">아직 친구가 없어요. 위에서 닉네임으로 찾아 요청해 보세요.</p>
         : <ul className="friends-list">{overview.friends.map((friend) => {
           const sent = overview.invitesOut.find((i) => i.to.userId === friend.userId && secondsLeft(i.expiresAt, now) > 0);

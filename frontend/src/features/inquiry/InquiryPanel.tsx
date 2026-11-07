@@ -64,6 +64,8 @@ export function InquiryPanel() {
     </form>
     <h3>내 문의</h3>
     {loadError && <p role="alert" className="message">{loadError}</p>}
+    {/* 불러오는 동안에도 안내 한 줄 자리를 두어, 목록이 들어올 때 갑자기 줄이 생기지 않게 한다. */}
+    {!list && !loadError && <p className="account-meta" role="status">문의 기록을 불러오는 중</p>}
     {list && !list.items.length && <p className="account-meta">남긴 문의가 없어요.</p>}
     {list && list.items.length > 0 && <ul className="inquiry-list">{list.items.map((item) => <li key={item.id}>
       <p className="inquiry-head"><strong>{item.title}</strong><span className={item.answer ? 'badge' : item.ignoredAt ? 'badge closed' : 'badge pending'}>{item.answer ? '답변 완료' : item.ignoredAt ? '닫힘' : '답변 대기'}</span></p>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { LINK_TEXT, roomSlots, useDragScroll } from '../sevenPoker/SevenPokerLobby';
+import { LINK_TEXT, RoomRowPlaceholder, roomSlots, useDragScroll } from '../sevenPoker/SevenPokerLobby';
 import { BIG_BLIND, MAX_SEATS, MIN_BUY_IN, SMALL_BLIND } from './flow';
 import { roomHref, useHoldemLobby } from './useHoldem';
 import { HoldemHelp } from './HoldemHelp';
@@ -29,7 +29,7 @@ export function HoldemLobby() {
     {myRoomId !== null && <p className="poker-notice">앉아 있는 방이 있어요. <a href={roomHref(myRoomId)}>내 방으로 돌아가기 →</a></p>}
 
     <div className="room-board">
-      {lobby.list === null ? <p className="status">방 목록을 불러오는 중</p>
+      {lobby.list === null ? <RoomRowPlaceholder />
         : <>
           <ul className={`room-row${dragScroll.dragging ? ' dragging' : ''}`} aria-label="방 목록" onPointerDown={dragScroll.onPointerDown}
             onPointerMove={dragScroll.onPointerMove} onPointerUp={dragScroll.onPointerUp} onPointerCancel={dragScroll.onPointerUp}>
