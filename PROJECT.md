@@ -28,6 +28,8 @@
 
 ### 목록
 
+- 2026-11-07 13:53 · OneDrive 클론 PC · 로비 최근 플레이한 게임을 틀부터 보여 주기(불러오는 동안 튀어나오지 않게) · `C:/Users/yoons/vd-worktrees/lobby-recent-frame` · `codex/lobby-recent-frame` · `frontend/src/features/lobby/RecentGames.tsx`·`styles.css`
+
 ## 사용자 지시 작업 — 최우선
 
 사용자가 직접 하자고 지시한 작업을 여기에 적는다. 이 목록의 대기·진행 중 작업이 "다음에 할 일"보다 항상 먼저다(2026-11-01 사용자 결정). 대기 중인 작업이 없을 때만 "다음에 할 일"을 진행한다.
