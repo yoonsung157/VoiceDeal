@@ -270,29 +270,32 @@ cd backend
 
 작업용 Java와 Maven 다운로드·캐시는 `.tools/`에 둘 수 있으며 Git에 포함하지 않습니다. 이 폴더는 재현에 필수인 소스가 아니므로 다른 환경에서는 Java 21을 별도로 준비합니다.
 
-## 배포 — AWS Lightsail
+## 배포 — AWS EC2 (서울)
 
-Lightsail Linux 2GB 서버 한 대(현재 시드니 `ap-southeast-2`)에 Caddy(HTTPS·프론트 정적 파일), Spring Boot(`/api`), PostgreSQL 18을 함께 올립니다. 서버 파일은 `infra/lightsail/`, 로컬 배포 스크립트는 `scripts/deploy-lightsail.ps1`입니다.
+EC2 서버 한 대(서울 `ap-northeast-2`, t4g.small 2GB ARM, Ubuntu 24.04)에 Caddy(HTTPS·프론트 정적 파일), Spring Boot(`/api`), PostgreSQL 18을 함께 올립니다. 2026-11-07까지는 Lightsail 시드니였고, 서버 파일 `infra/lightsail/`과 로컬 배포 스크립트 `scripts/deploy-lightsail.ps1`은 이름만 그대로입니다(Ubuntu에 SSH로 설치하는 방식이라 EC2에서도 같게 동작).
 
 ### 1. AWS에서 직접 준비할 것
 
-1. AWS 계정을 만들고 결제 수단을 등록합니다. 리전은 현재 시드니(`ap-southeast-2`)를 사용합니다. 고정 IP도 인스턴스와 같은 리전에 만들어야 합니다.
-2. 인스턴스 생성: **Linux 운영 체제**("Linux 앱" 아님) → **Ubuntu 24.04 LTS**(기본 선택된 앱 블루프린트 아님) → 2GB 듀얼 스택(IPv4 포함) 요금제. SSH 키는 기본 키를 내려받거나 새로 만듭니다.
-3. 네트워킹 탭에서 **고정 IP**를 만들어 인스턴스에 연결합니다(연결된 상태면 무료).
-4. IPv4 방화벽에 HTTPS(443)를 추가해 22·80·443만 열려 있게 합니다. 80은 인증서 발급과 HTTPS 리디렉션에 필요합니다.
-5. 내려받은 키(`.pem`)는 저장소 밖에 두고 본인만 읽을 수 있게 합니다.
+1. AWS 계정에 결제 수단을 등록하고 **유료 플랜**으로 씁니다. 무료 플랜은 시드니 등 일부 리전만 열립니다.
+   - 유료 플랜이어도 리전이 막히면("explicit deny in a service control policy") 관리 계정의 AWS Organizations → 정책 → 서비스 제어 정책 `AdvancedModeRegionRestrictionSecurityControlPolicy`를 엽니다. 그 안 `RegionFloor`의 `aws:RequestedRegion` 목록에 `ap-northeast-2`가 있어야 합니다. 2026-11-07에 직접 넣었고, AWS 쪽 "고급 모드" 설정이 바뀌면 다시 빠질 수 있습니다.
+2. EC2(서울) → **키 페어** 생성: ED25519, `.pem`.
+3. **인스턴스 시작**: Ubuntu Server 24.04 LTS **64비트(Arm)** → **t4g.small** → 위 키 페어 → 스토리지 gp3 30GiB → 고급 세부 정보의 크레딧 사양 **표준**(CPU를 많이 써도 추가 요금 없이 느려지기만 함).
+4. 보안 그룹: SSH 22는 **내 IP만**(통신사 IP가 바뀌면 이 규칙만 고침, 배포하는 PC마다 추가), HTTP 80·HTTPS 443은 전체. 80은 인증서 발급과 HTTPS 리디렉션에 필요합니다.
+5. **탄력적 IP**를 할당해 바로 인스턴스에 연결합니다. 연결 안 된 탄력적 IP도 요금이 나옵니다.
+6. Budgets에 월 예산 알림을 겁니다. 정액인 Lightsail과 달리 인스턴스·디스크·공인 IPv4를 따로 받습니다(약 $21~22/월).
+7. 내려받은 키(`.pem`)는 저장소 밖(`%USERPROFILE%/.ssh`)에 두고 본인만 읽을 수 있게 합니다.
 
 ```powershell
-icacls "C:\경로\LightsailKey.pem" /inheritance:r /grant:r "$($env:USERNAME):R"
+icacls "$env:USERPROFILE\.ssh\voicedeal-ec2-seoul.pem" /inheritance:r /grant:r "$($env:USERNAME):R"
 ```
 
 ### 2. 배포 설정
 
-저장소 루트에 `.env.deploy`를 만듭니다(Git 제외). 도메인을 비워 두면 고정 IP로 `1-2-3-4.sslip.io` 형태의 무료 주소를 만들어 정식 HTTPS 인증서를 받습니다.
+저장소 루트에 `.env.deploy`를 만듭니다(Git 제외). 도메인을 비워 두면 탄력적 IP로 `1-2-3-4.sslip.io` 형태의 무료 주소를 만들어 정식 HTTPS 인증서를 받습니다.
 
 ```text
-VOICEDEAL_DEPLOY_HOST=고정 IP
-VOICEDEAL_DEPLOY_KEY=C:\경로\LightsailKey.pem
+VOICEDEAL_DEPLOY_HOST=탄력적 IP
+VOICEDEAL_DEPLOY_KEY=C:\Users\<이름>\.ssh\voicedeal-ec2-seoul.pem
 VOICEDEAL_DOMAIN=
 ```
 
