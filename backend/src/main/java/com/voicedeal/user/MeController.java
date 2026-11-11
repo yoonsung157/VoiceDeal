@@ -47,13 +47,17 @@ class MeController {
 		return MeResponse.of(accounts.changeNickname(me.id(), body.nickname()));
 	}
 
-	/** 바꾼 뒤 다른 기기의 세션은 끝내고 지금 세션만 유지한다. */
+	/**
+	 * 바꾼 뒤 다른 기기의 세션은 끝내고 지금 세션만 유지한다. 지금 세션도 ID를 새로 바꾼다: 세션 ID가 새어 비밀번호를 바꾸는
+	 * 경우라면 예전 ID를 가진 사람이 계속 쓸 수 있었다(2026-11-11 점검 ⑤).
+	 */
 	@PostMapping("/password")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void changePassword(@AuthenticationPrincipal AuthenticatedUser me, @RequestBody PasswordChangeRequest body,
-			HttpServletRequest request) {
+			HttpServletRequest request, HttpServletResponse response) {
 		accounts.changePassword(me.id(), body.currentPassword(), body.newPassword());
 		loginSessions.endOthers(me.id(), request);
+		loginSessions.renew(request, response);
 	}
 
 	@DeleteMapping

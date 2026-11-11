@@ -6,7 +6,7 @@ import type { Storage } from '../../shared/storage';
 const played: string[] = [];
 vi.mock('../../shared/sound/engine', () => ({ playSound: (name: string) => { played.push(name); return true; } }));
 
-import { SLIDES, Tutorial, TutorialReplay, clearTutorialPending, isTutorialPending, markTutorialPending } from './Tutorial';
+import { SLIDES, Tutorial, clearTutorialPending, isTutorialPending, markTutorialPending } from './Tutorial';
 
 afterEach(() => { cleanup(); played.length = 0; });
 
@@ -54,14 +54,13 @@ it('첫 장의 건너뛰기와 ×로 닫는다', () => {
   expect(onClose).toHaveBeenCalledTimes(2);
 });
 
-it('닫혀 있으면 보이지 않고, 마이페이지 버튼으로 첫 장부터 다시 연다', () => {
-  render(<TutorialReplay />);
+it('닫혀 있으면 보이지 않고, 다시 열면 첫 장부터 보인다', () => {
+  const { rerender } = render(<Tutorial open={false} onClose={() => {}} />);
   expect(screen.queryByRole('heading', { name: SLIDES[0].title })).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: '튜토리얼 다시 보기' }));
-  expect(screen.getByRole('heading', { name: SLIDES[0].title })).toBeTruthy();
+  rerender(<Tutorial open onClose={() => {}} />);
   fireEvent.click(screen.getByRole('button', { name: '다음' }));
-  fireEvent.click(screen.getByRole('button', { name: '안내 닫기' }));
-  expect(screen.queryByRole('heading', { name: SLIDES[1].title })).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: '튜토리얼 다시 보기' }));
+  expect(screen.getByRole('heading', { name: SLIDES[1].title })).toBeTruthy();
+  rerender(<Tutorial open={false} onClose={() => {}} />);
+  rerender(<Tutorial open onClose={() => {}} />);
   expect(screen.getByRole('heading', { name: SLIDES[0].title })).toBeTruthy();
 });

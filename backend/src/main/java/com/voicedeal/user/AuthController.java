@@ -41,7 +41,7 @@ class AuthController {
 
 	@PostMapping("/login")
 	MeResponse login(@RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
-		AuthenticatedUser user = accounts.authenticate(body.loginId(), body.password());
+		AuthenticatedUser user = accounts.authenticate(body.loginId(), body.password(), request.getRemoteAddr());
 		loginSessions.start(user, request, response);
 		return MeResponse.of(accounts.activeAccount(user.id()));
 	}

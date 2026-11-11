@@ -39,15 +39,15 @@ export const SLIDES: Slide[] = [
     '잔액이 100칩 미만일 때, 하루 4번까지 받을 수 있어요. 결과를 기다리는 판이 있으면 끝난 뒤에 받아요.',
   ] },
   { title: '위쪽 메뉴', lines: [
-    '🔊 소리·배경음 설정, ✉ 메시지함(칩 선물도 여기서 받아요), 상점(카드 뒷면·딜러 꾸미기), 친구.',
-    '내 닉네임을 누르면 마이페이지예요. 이 안내도 거기서 다시 볼 수 있어요.',
+    '⚙ 설정(소리·배경음, 이 안내 다시 보기), ✉ 메시지함(칩 선물도 여기서 받아요), 상점(카드 뒷면·딜러 꾸미기), 친구.',
+    '내 닉네임을 누르면 마이페이지예요(닉네임·비밀번호 바꾸기, 문의하기).',
   ] },
   { title: '이제 시작해요', lines: [
     '처음이라면 규칙이 쉬운 바카라부터 추천해요.',
   ] },
 ];
 
-/** 가입 직후 한 번, 또는 마이페이지에서 다시 보는 여섯 장짜리 안내. 도움말 창과 같은 브라우저 기본 dialog를 쓴다. */
+/** 가입 직후 한 번, 또는 ⚙ 설정에서 다시 보는 여섯 장짜리 안내. 도움말 창과 같은 브라우저 기본 dialog를 쓴다. */
 export function Tutorial({ open, onClose }: { open: boolean; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
@@ -88,13 +88,4 @@ export function Tutorial({ open, onClose }: { open: boolean; onClose: () => void
       </div>
     </div>
   </dialog>;
-}
-
-/** 마이페이지의 "튜토리얼 다시 보기". */
-export function TutorialReplay() {
-  const [open, setOpen] = useState(false);
-  return <>
-    <button type="button" onClick={() => { playSound('page'); setOpen(true); }}>튜토리얼 다시 보기</button>
-    <Tutorial open={open} onClose={() => setOpen(false)} />
-  </>;
 }

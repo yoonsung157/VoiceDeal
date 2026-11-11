@@ -62,6 +62,14 @@ class LoginSessions {
 		csrfTokenRepository.saveToken(csrfTokenRepository.generateToken(request), request, response);
 	}
 
+	/** 로그인 상태는 그대로 두고 세션 ID와 CSRF 토큰만 새로 바꾼다(비밀번호 변경 뒤). */
+	void renew(HttpServletRequest request, HttpServletResponse response) {
+		if (request.getSession(false) != null) {
+			request.changeSessionId();
+		}
+		rotateCsrfToken(request, response);
+	}
+
 	/** 비밀번호 변경 시 지금 쓰는 세션만 남기고 같은 사용자의 다른 기기 세션을 끝낸다. */
 	void endOthers(long userId, HttpServletRequest request) {
 		HttpSession current = request.getSession(false);

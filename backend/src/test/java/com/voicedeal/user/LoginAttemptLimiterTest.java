@@ -65,6 +65,22 @@ class LoginAttemptLimiterTest {
 	}
 
 	@Test
+	void eachKeyUsesItsOwnPolicyAndOldFailuresStopCounting() {
+		LoginAttemptLimiter.Policy strict = new LoginAttemptLimiter.Policy(2, Duration.ofMinutes(1));
+		limiter.recordFailure("address", strict);
+		limiter.recordFailure("address", strict);
+		assertThatThrownBy(() -> limiter.checkAllowed("address", "X", "막힘")).isInstanceOf(ApiException.class).hasMessage("막힘");
+		now = now.plus(Duration.ofMinutes(1));
+		assertThatCode(() -> limiter.checkAllowed("address")).doesNotThrowAnyException();
+
+		// 잠금 시간 넘게 새 실패가 없으면 처음부터 다시 센다(띄엄띄엄 틀린 실패가 영원히 쌓이지 않음).
+		limiter.recordFailure("slow", strict);
+		now = now.plus(Duration.ofMinutes(2));
+		limiter.recordFailure("slow", strict);
+		assertThatCode(() -> limiter.checkAllowed("slow")).doesNotThrowAnyException();
+	}
+
+	@Test
 	void recordsAreClearedWhenLockedIdsPassTheHardLimit() {
 		// 잠긴 아이디만 한도를 넘게 쌓이면(정리해도 줄지 않으면) 기록을 비워 메모리가 끝없이 늘지 않게 한다.
 		for (int i = 0; i <= LoginAttemptLimiter.HARD_LIMIT; i++) {

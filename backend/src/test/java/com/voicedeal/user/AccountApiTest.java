@@ -275,6 +275,83 @@ class AccountApiTest extends PostgresIntegrationTest {
 			.andExpect(jsonPath("$.code").value("SIGNUP_IP_LIMIT"));
 	}
 
+	// --- 2026-11-11 점검 ⑤ 로그인 보호 ---
+
+	@Test
+	void someoneElseFailingCannotLockTheOwnerOut() throws Exception {
+		// 잠금은 아이디+접속 주소별이다. 다른 곳에서 5번 틀려도 주인은 자기 주소에서 그대로 로그인한다.
+		String loginId = uniqueLoginId();
+		signedUpClient(loginId);
+		ApiClient attacker = newClient().fromAddress(testAddress()).primeCsrf();
+		for (int i = 0; i < LoginAttemptLimiter.MAX_FAILURES; i++) {
+			attacker.post("/api/auth/login", login(loginId, "wrong-password")).andExpect(status().isUnauthorized());
+		}
+		attacker.post("/api/auth/login", login(loginId, PASSWORD))
+			.andExpect(status().isTooManyRequests())
+			.andExpect(jsonPath("$.code").value("LOGIN_LOCKED"));
+		newClient().fromAddress(testAddress()).primeCsrf().post("/api/auth/login", login(loginId, PASSWORD)).andExpect(status().isOk());
+	}
+
+	@Test
+	void oneAddressFailingAcrossManyIdsIsSlowedDown() throws Exception {
+		String loginId = uniqueLoginId();
+		signedUpClient(loginId);
+		ApiClient sprayer = newClient().fromAddress(testAddress()).primeCsrf();
+		for (int i = 0; i < AccountService.ADDRESS_LOGIN.maxFailures(); i++) {
+			sprayer.post("/api/auth/login", login(uniqueLoginId(), "123456789")).andExpect(status().isUnauthorized());
+		}
+		// 맞는 비밀번호라도 그 주소에서는 15분 동안 막힌다.
+		sprayer.post("/api/auth/login", login(loginId, PASSWORD))
+			.andExpect(status().isTooManyRequests())
+			.andExpect(jsonPath("$.code").value("LOGIN_LOCKED"));
+	}
+
+	@Test
+	void signupAttemptsPerAddressAreCountedBeforeTheTakenIdAnswer() throws Exception {
+		String taken = uniqueLoginId();
+		signedUpClient(taken);
+		ApiClient prober = newClient().fromAddress(testAddress()).primeCsrf();
+		for (int i = 0; i < AccountService.ADDRESS_SIGNUP.maxFailures(); i++) {
+			prober.post("/api/auth/signup", signup(taken, PASSWORD, "확인")).andExpect(jsonPath("$.code").value("LOGIN_ID_TAKEN"));
+		}
+		prober.post("/api/auth/signup", signup(taken, PASSWORD, "확인"))
+			.andExpect(status().isTooManyRequests())
+			.andExpect(jsonPath("$.code").value("SIGNUP_TOO_MANY"));
+	}
+
+	@Test
+	void currentPasswordChecksLockAfterRepeatedFailures() throws Exception {
+		ApiClient client = signedUpClient(uniqueLoginId());
+		for (int i = 0; i < LoginAttemptLimiter.MAX_FAILURES; i++) {
+			client.delete("/api/me", "{\"password\":\"wrong-password\"}").andExpect(jsonPath("$.code").value("WRONG_PASSWORD"));
+		}
+		client.post("/api/me/password", passwordChange(PASSWORD, "new-password-1"))
+			.andExpect(status().isTooManyRequests())
+			.andExpect(jsonPath("$.code").value("PASSWORD_LOCKED"));
+		client.get("/api/me").andExpect(status().isOk());
+	}
+
+	@Test
+	void passwordChangeGivesThisDeviceANewSessionId() throws Exception {
+		ApiClient client = signedUpClient(uniqueLoginId());
+		Cookie before = client.cookie("SESSION");
+		client.post("/api/me/password", passwordChange(PASSWORD, "new-password-1")).andExpect(status().isNoContent());
+		Cookie after = client.cookie("SESSION");
+		assertThat(after.getValue()).isNotEqualTo(before.getValue());
+		client.get("/api/me").andExpect(status().isOk());
+		// 예전 세션 쿠키를 가진 사람은 더 이상 쓸 수 없다.
+		mvc.perform(get("/api/me").cookie(before)).andExpect(status().isUnauthorized());
+	}
+
+	/** 테스트마다 겹치지 않는 문서용 주소(203.0.113.0/24·192.0.2.0/24). 같은 JVM의 다른 테스트 기록과 섞이지 않게 한다. */
+	private static String testAddress() {
+		int n = ADDRESS_SEQ.incrementAndGet();
+		return (n % 2 == 0 ? "203.0.113." : "192.0.2.") + (n / 2 % 254 + 1);
+	}
+
+	private static final java.util.concurrent.atomic.AtomicInteger ADDRESS_SEQ =
+			new java.util.concurrent.atomic.AtomicInteger(java.util.concurrent.ThreadLocalRandom.current().nextInt(0, 400));
+
 	private ApiClient signedUpClient(String loginId) throws Exception {
 		ApiClient client = newClient().primeCsrf();
 		client.post("/api/auth/signup", signup(loginId, PASSWORD, "닉")).andExpect(status().isCreated());
