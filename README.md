@@ -22,7 +22,7 @@ npm run dev
 
 http://127.0.0.1:5173 에서 확인합니다. 개발 서버는 `/api` 요청과 WebSocket(`/api/seven-poker/ws`·`/api/live-tables/ws`·`/api/chat/ws`)을 127.0.0.1:8080으로 전달합니다(환경변수 `VOICEDEAL_API_TARGET`으로 바꿀 수 있음). 게임 화면(`#/baccarat`, `#/baccarat-squeeze`, `#/blackjack`, `#/slot`, `#/roulette`, `#/sic-bo`, `#/video-poker`, `#/dragon-tiger`, `#/dragon-tiger-squeeze`, `#/raccoon-hunt`, `#/ultimate-holdem`, `#/crash`, `#/raccoon-race`, `#/seven-poker`, `#/seven-poker/<방 번호>`, `#/holdem`, `#/holdem/<방 번호>`, `#/hilo`, `#/hilo/<방 번호>`)을 쓰려면 DB를 쓰는 백엔드를 8080으로 띄우고(아래 "백엔드 — PostgreSQL 연결") 화면에서 가입·로그인합니다. 운영에서는 Caddy가 같은 출처의 `/api`를 백엔드로 넘깁니다.
 
-음성 칸은 "누르고 말하기"(누르는 동안 듣고 놓으면 보냄) 옆에 **상시 듣기** 켜기/끄기가 있습니다(`features/voice/continuous.ts`, 실제 브라우저 인식이 될 때만). 켜 두면 한 문장이 끝날 때마다 누르고 말하기와 같은 처리로 바로 보냅니다(받을 수 없는 때 들린 말은 적용하지 않고 알림만). 다른 탭·앱으로 가거나 게임 화면을 나가거나 5분 동안 들린 문장이 없으면 꺼지고, 브라우저가 인식을 스스로 끝내면 꺼질 때까지 다시 시작합니다.
+음성 칸은 "누르고 말하기"(누르는 동안 듣고 놓으면 보냄) 옆에 **상시 듣기** 켜기/끄기가 있습니다(`features/voice/continuous.ts`, 실제 브라우저 인식이 될 때만). 켜 두면 한 문장이 끝날 때마다 누르고 말하기와 같은 처리로 바로 보냅니다(받을 수 없는 때 들린 말은 적용하지 않고 알림만). 판·금액 표식은 그 문장을 말하기 시작한 직후(첫 중간 결과)에 잡아, 말하는 사이 상대가 레이즈하는 등 상황이 바뀌면 실행하지 않습니다. 다른 탭·앱으로 가거나 게임 화면을 나가거나 5분 동안 들린 문장이 없으면 꺼지고, 브라우저가 인식을 스스로 끝내면 꺼질 때까지 다시 시작합니다.
 
 음성 인식은 브라우저 기능을 씁니다. 되는 곳: PC Chrome, 아이폰 Safari(2026-11-04 사용자 확인). 안드로이드 Chrome은 같은 인식 기능이 있어 켜 두었지만 실제 기기로는 확인하지 않았습니다(Edge도 미검증). 아이폰의 Chrome·네이버·카카오톡 같은 다른 브라우저는 인식 기능이 있는 것처럼 보이지만 눌러도 반응이 없어, 음성 버튼을 끄고 "Safari로 열어 주세요"를 보여 줍니다(`features/voice/inputs.ts`의 `iosNeedsSafari`, user agent의 CriOS·NAVER·KAKAOTALK 등 표시로 가림). 아이패드 Safari는 PC처럼 자신을 알려 그대로 씁니다.
 
