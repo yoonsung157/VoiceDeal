@@ -804,6 +804,12 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .shop-heading { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
 .shop-heading h1 { margin: 4px 0 0; }
 .shop-balance { margin: 0; font-weight: 800; color: var(--cyan); }
+/* 옆쪽 분류 목록: 누르면 그 분류로 옮겨 가고, 스크롤하면 지금 분류가 켜진다. 상단 막대 밑에 붙어 따라 내려온다(top은 화면에서 막대 높이로 넣음). */
+.shop-body { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 20px; align-items: start; }
+.shop-nav { position: sticky; z-index: 5; display: grid; gap: 6px; margin-top: 28px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-deep); }
+.shop-nav button { padding: 10px 12px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--text-secondary); font-weight: 700; text-align: left; cursor: pointer; }
+.shop-nav button:hover { color: var(--text); background: var(--well); }
+.shop-nav button[aria-current] { color: var(--cyan); border-color: var(--cyan); background: var(--well); box-shadow: var(--glow); }
 .shop-section { margin-top: 28px; }
 .shop-section h2 { margin: 0 0 4px; font-size: 1.15rem; }
 .shop-grid { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
@@ -817,6 +823,10 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .shop-grid .badge { justify-self: start; margin: 0; }
 /* 휴대폰은 한 줄에 하나씩이면 상품 12개가 너무 길어 두 칸으로 줄인다. */
 @media (max-width: 560px) {
+  .shop-body { grid-template-columns: 58px minmax(0, 1fr); gap: 6px; margin-inline: -6px; }
+  .shop-section { padding: 12px 10px; }
+  .shop-nav { padding: 4px; gap: 4px; border-radius: 12px; }
+  .shop-nav button { padding: 10px 4px; font-size: .78rem; text-align: center; word-break: keep-all; line-height: 1.25; }
   .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .shop-grid li { padding: 10px; gap: 8px; }
   .shop-preview { min-height: 100px; gap: 4px; }
