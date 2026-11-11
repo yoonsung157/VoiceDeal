@@ -31,6 +31,7 @@
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · **배포 중** — ⚙ 설정 메뉴 지시로 지금 `main` 운영 배포(설정 메뉴, 로그인 보호 강화 포함, 마이그레이션 없음) · 폴더 `C:/Users/yoons/vd-worktrees/deploy-settings`(origin/main) · 브랜치 없음(분리 HEAD)
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 검은 배경에 흐릿한 큰 카드 무늬 넣기 · `C:/Users/yoons/vd-worktrees/card-backdrop` · `codex/card-backdrop` · `frontend/src/app/styles.css`(배경)
 - 2026-11-11 11:45 · OneDrive 클론 PC · 점검 ⑥ 친구 초대 수락 때 초대한 사람 상태 확인·정지/탈퇴 때 초대 취소 · `C:/Users/yoons/vd-worktrees/invite-status` · `codex/invite-status` · `backend/.../friend/`·`admin/`(회원 정지)·`user/`(탈퇴)
+- 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 다음에 할 일 3번: 알림 연결(WebSocket)이 끊기면 상단 서버 표시에도 알리기 · `C:/Users/yoons/vd-worktrees/socket-status` · `codex/socket-status` · `frontend/src/features/sevenPoker/socket.ts`(`watchChanges`)와 그 테스트
 
 
 ## 사용자 지시 작업 — 최우선
