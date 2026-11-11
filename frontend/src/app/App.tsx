@@ -17,6 +17,7 @@ import { NameTag } from '../shared/ui/NameTag';
 import { SoundButton } from '../shared/sound/SoundButton';
 import { sound } from '../shared/sound/engine';
 import { musicFor } from '../shared/sound/music';
+import { Tutorial, clearTutorialPending, isTutorialPending } from '../features/onboarding/Tutorial';
 
 // 로비 말고 다른 화면은 들어갈 때 내려받는다. 첫 접속에 열세 게임과 관리자 화면을 한꺼번에 받지 않게 한다.
 /** 화면 파일을 내려받는 동안: 글자를 띄웠다 지우지 않고 화면 높이만큼 빈 자리를 지켜, 아래(채팅·바닥 링크)가 위아래로 튀지 않게 한다. */
@@ -65,6 +66,11 @@ export function App() {
   }, [authPending]);
   const shownStatus = auth.status === 'reconnecting' ? '서버에 다시 연결하는 중' : status;
   const me = auth.status === 'authenticated' ? auth.me : null;
+  // 가입 직후(가입 화면이 표시해 둔 회원)에만 튜토리얼을 연다. 닫으면 표시를 지워 다시 뜨지 않는다.
+  const [tutorialOpen, setTutorialOpen] = useState(false);
+  const meId = me?.id;
+  useEffect(() => { setTutorialOpen(meId !== undefined && isTutorialPending(meId)); }, [meId]);
+  const closeTutorial = () => { clearTutorialPending(); setTutorialOpen(false); };
   const session = useMemo<Session | null>(() => me && { me, update: signedIn, signedOut }, [me, signedIn, signedOut]);
 
   // 게임은 칩이 오가므로 로그인해야 연다. 음성 시험실은 칩을 쓰지 않아 로그인 없이 연다.
@@ -105,5 +111,6 @@ export function App() {
     {session && chat && <GameChat key={chat} channel={chat} title={GAMES.find((g) => g.href === ROUTE_HREF[route])?.name ?? '게임'} />}
     {/* 모든 화면 맨 아래의 오류 신고. 누가 남겼는지 알아야 해서 로그인한 회원만 쓴다. */}
     {me && <footer className="app-footer"><ReportButton /></footer>}
+    {me && <Tutorial open={tutorialOpen} onClose={closeTutorial} />}
   </main>;
 }

@@ -1031,6 +1031,15 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .help-body td:first-child { white-space: nowrap; }
 .help-body th { color: var(--text-muted); font-size: .75rem; letter-spacing: .05em; }
 .help-close { display: block; margin: 24px 0 0 auto; }
+/* 가입 직후 튜토리얼(도움말 창 모양을 그대로 쓴다) */
+.tutorial-dialog { width: min(480px, calc(100vw - 32px)); }
+.tutorial-dialog .help-body p { font-size: 1rem; line-height: 1.6; }
+.tutorial-dots { display: flex; justify-content: center; gap: 8px; margin: 20px 0 16px; }
+.tutorial-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+.tutorial-dots span.on { background: var(--cyan); }
+.tutorial-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tutorial-end { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.tutorial-end a.button.primary { min-height: 0; padding: 10px 18px; }
 /* 다이사이 */
 .game-sicbo .game-en { color: var(--purple-light); }
 .sicbo-shaker { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px; margin: 24px auto 8px; padding: 20px;
