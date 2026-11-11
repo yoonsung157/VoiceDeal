@@ -29,6 +29,7 @@
 ### 목록
 
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 검은 배경에 흐릿한 큰 카드 무늬 넣기 · `C:/Users/yoons/vd-worktrees/card-backdrop` · `codex/card-backdrop` · `frontend/src/app/styles.css`(배경)
+- 2026-11-11 12:36 · OneDrive 클론 PC · 점검 ⑨ 크래시·공유 테이블·경주에서 늦게 온 응답이 새 상태를 덮지 않게 · `C:/Users/yoons/vd-worktrees/late-responses` · `codex/late-responses` · `frontend/src/features/crash/useCrash.ts`·`liveTable/useLiveTable.ts`·`raccoonRace/useRaccoonRace.ts`
 
 
 ## 사용자 지시 작업 — 최우선
