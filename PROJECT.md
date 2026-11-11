@@ -31,7 +31,6 @@
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 🔊 자리에 ⚙ 설정(소리 설정 + 튜토리얼 다시 보기) · `C:/Users/yoons/vd-worktrees/settings-menu` · `codex/settings-menu` · `frontend/src/shared/sound/SoundButton.tsx`·`features/onboarding/Tutorial.tsx`·`pages/MyPage.tsx`·`app/App.tsx`·styles.css(`.sound*`)
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 검은 배경에 흐릿한 큰 카드 무늬 넣기 · `C:/Users/yoons/vd-worktrees/card-backdrop` · `codex/card-backdrop` · `frontend/src/app/styles.css`(배경)
 - 2026-11-11 · OneDrive 클론 PC · 사용자 지시: 상점 테이블 바닥(펠트) 색 상품 · `C:/Users/yoons/vd-worktrees/shop-table-felt` · `codex/shop-table-felt` · `backend/.../shop/`·새 마이그레이션·`frontend/src/pages/ShopPage.tsx`·`features/shop/`·`styles.css`(테이블 바닥)
-- 2026-11-11 11:26 · OneDrive 클론 PC · 점검 ⑤ 로그인 보호(IP별 제한·남의 계정 잠그기·아이디 확인·비밀번호 확인 제한·세션 ID 교체) · `C:/Users/yoons/vd-worktrees/login-protection` · `codex/login-protection` · `backend/.../user/`
 
 
 ## 사용자 지시 작업 — 최우선
@@ -45,9 +44,8 @@
 
 ### 대기·진행 중
 
-- 2026-11-11 지시: "전체코드 한번 세세하게 확인하고 고칠부분 찾아봐" → 5개 영역(혼자 하는 게임 서버·멀티/공유 테이블 서버·로그인/관리자/보안·프론트·배포/백업)을 읽기 전용으로 점검. 이어서 "뱅커에만 천은 고칠필요 없어 나머지는 정리만해두고 중요한거부터 고치자". 상태: 진행 중 — 높음 ①(룰렛 칩 만들기)·②(로그인 메모리)와 중간 ③(버려진 포커 방, V42)·④(실시간 알림 막힌 연결)는 2026-11-11 고쳐 `main`에 합침(운영 미배포, 진행 기록). 아래 목록을 위에서부터 고치고, 끝난 줄은 지운다(파일:줄은 2026-11-11 기준).
+- 2026-11-11 지시: "전체코드 한번 세세하게 확인하고 고칠부분 찾아봐" → 5개 영역(혼자 하는 게임 서버·멀티/공유 테이블 서버·로그인/관리자/보안·프론트·배포/백업)을 읽기 전용으로 점검. 이어서 "뱅커에만 천은 고칠필요 없어 나머지는 정리만해두고 중요한거부터 고치자". 상태: 진행 중 — 높음 ①(룰렛 칩 만들기)·②(로그인 메모리)와 중간 ③(버려진 포커 방, V42)·④(실시간 알림 막힌 연결)는 2026-11-11 고쳐 운영 배포됨(`227f0af`), ⑤(로그인 보호)는 고쳐 `main`에 합침(운영 미배포). 자세한 내용은 진행 기록. 아래 목록을 위에서부터 고치고, 끝난 줄은 지운다(파일:줄은 2026-11-11 기준).
   - 중간
-    - ⑤ 로그인 보호: IP별 시도 제한 없음(비밀번호 대입·bcrypt CPU), 남의 아이디로 5번 틀려 계정(관리자 포함)을 계속 잠글 수 있음, 가입 "아이디 중복" 응답으로 아이디 존재를 무제한 확인, 비밀번호 변경·탈퇴의 비밀번호 확인에 실패 제한 없음, 비밀번호 변경 뒤 세션 ID를 바꾸지 않음.
     - ⑥ 친구 초대 수락 때 초대한 사람이 정지·탈퇴 계정인지 확인하지 않고, 정지·탈퇴 때 보낸 초대를 취소하지 않음(`friend/FriendService.java` `acceptInvite`·`invites`).
     - ⑦ 포커 방 채팅을 그 방에 앉지 않은 사람도 읽고 씀(`chat/ChatService.java` `channel`).
     - ⑧ 음성 상시 듣기의 "말하는 사이 상황이 바뀌었는지" 확인이 문장 도착 시점에 찍혀 늘 통과(`features/voice/GameVoice.tsx`) — 홀덤에서 상대가 레이즈한 뒤 "콜"이 커진 금액으로 나감.
