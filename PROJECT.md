@@ -28,6 +28,8 @@
 
 ### 목록
 
+- 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · **배포 중** — 서버 돌아오면 다시 불러오기 운영 배포(프론트만, 마이그레이션 없음, EC2 서울) · 폴더 기본 클론 `main` · 브랜치 `main`
+
 - 2026-11-11 09:55 · OneDrive 클론 PC · 전체 점검에서 찾은 문제 고치기(중요한 것부터, 지금 ① 룰렛 칩 만들기 ② 로그인 메모리) · `C:/Users/yoons/vd-worktrees/review-fixes` · `codex/review-fixes` · `backend/.../roulette/`·`backend/.../user/`
 
 ## 사용자 지시 작업 — 최우선
