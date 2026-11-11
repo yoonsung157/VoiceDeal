@@ -64,3 +64,11 @@ it('닫혀 있으면 보이지 않고, 다시 열면 첫 장부터 보인다', (
   rerender(<Tutorial open onClose={() => {}} />);
   expect(screen.getByRole('heading', { name: SLIDES[0].title })).toBeTruthy();
 });
+
+it('여섯 장을 모두 한 칸에 두고 지금 장만 보이게 해 창 크기가 바뀌지 않는다', () => {
+  const { container } = render(<Tutorial open onClose={() => {}} />);
+  expect(container.ownerDocument.querySelectorAll('.tutorial-slide')).toHaveLength(SLIDES.length);
+  expect(container.ownerDocument.querySelectorAll('.tutorial-slide.on')).toHaveLength(1);
+  // 마지막 장의 버튼은 숨은 동안 누르거나 탭으로 갈 수 없다.
+  expect(screen.queryByRole('link', { name: '바카라부터 해 보기' })).toBeNull();
+});

@@ -1077,7 +1077,13 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .tutorial-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
 .tutorial-dots span.on { background: var(--cyan); }
 .tutorial-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.tutorial-dialog a.tutorial-start { display: flex; width: 100%; box-sizing: border-box; margin-bottom: 12px; }
+/* 기본 버튼과 강조 버튼(다음)의 높이가 달라 장마다 창 높이가 1px씩 달라지지 않게 맞춘다. */
+.tutorial-nav button { min-height: 48px; box-sizing: border-box; }
+.tutorial-dialog a.tutorial-start { display: flex; width: 100%; box-sizing: border-box; margin-top: 8px; }
+.tutorial-slides { display: grid; }
+.tutorial-slide { grid-area: 1 / 1; visibility: hidden; }
+.tutorial-slide.on { visibility: visible; }
+.tutorial-slide h2 { margin: 4px 0 8px; font-size: 1.4rem; }
 /* 다이사이 */
 .game-sicbo .game-en { color: var(--purple-light); }
 .sicbo-shaker { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px; margin: 24px auto 8px; padding: 20px;
