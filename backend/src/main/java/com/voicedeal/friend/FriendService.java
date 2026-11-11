@@ -136,7 +136,7 @@ public class FriendService {
 				SELECT i.id, i.game_type, i.created_at, i.expires_at,
 				       f.id AS f_id, f.nickname AS f_nick, f.name_frame AS f_frame, t.id AS t_id, t.nickname AS t_nick, t.name_frame AS t_frame
 				FROM game_invites i JOIN users f ON f.id = i.from_user_id JOIN users t ON t.id = i.to_user_id
-				WHERE i.status = 'PENDING' AND i.expires_at > now()
+				WHERE i.status = 'PENDING' AND i.expires_at > now() AND f.status = 'ACTIVE' AND t.status = 'ACTIVE'
 				  AND (CASE WHEN :incoming THEN i.to_user_id ELSE i.from_user_id END) = :me
 				ORDER BY i.created_at DESC
 				""").param("me", userId).param("incoming", incoming)
@@ -255,6 +255,9 @@ public class FriendService {
 	 */
 	@Transactional
 	public Started acceptInvite(long userId, long inviteId) {
+		// 관리자 정지·탈퇴처럼 사용자 행 → 초대 행 순서로 잠근다(반대 순서면 서로 기다리다 교착될 수 있음).
+		jdbc.sql("SELECT from_user_id FROM game_invites WHERE id = :id AND to_user_id = :me").param("id", inviteId).param("me", userId)
+				.query(Long.class).optional().ifPresent(inviter -> lockPair(inviter, userId));
 		var invite = jdbc.sql("""
 				SELECT from_user_id, to_user_id, game_type, status, room_id, expires_at > now() AS live FROM game_invites WHERE id = :id FOR UPDATE
 				""").param("id", inviteId)
@@ -267,6 +270,12 @@ public class FriendService {
 		if ("ACCEPTED".equals(invite[3])) return new Started(inviteId, game, ((Number) invite[4]).longValue());
 		if (!"PENDING".equals(invite[3])) throw ApiException.conflict("INVITE_CLOSED", "취소되었거나 이미 답한 초대예요.");
 		if (!(boolean) invite[5]) throw ApiException.conflict("INVITE_EXPIRED", "시간이 지난 초대예요. 친구에게 다시 보내 달라고 해 주세요.");
+		// 두 사람 행을 잠근 상태(위, 관리자 정지·탈퇴와 한 줄로 세움)에서 초대한 사람이 아직 정상 계정이고 친구인지 다시 본다.
+		// 예전에는 확인하지 않아 정지된 회원이 방장인 방이 만들어지고, 받은 사람은 시작할 수 없는 방에 갇힐 수 있었다(2026-11-11 점검 ⑥).
+		var friendship = relation(from, userId);
+		if (!active(from) || friendship == null || !"ACCEPTED".equals(friendship.status())) {
+			throw ApiException.conflict("INVITE_CLOSED", "초대한 친구가 지금 함께할 수 없어요. 초대가 취소되었어요.");
+		}
 
 		String name = roomName(from, userId);
 		UUID create = UUID.nameUUIDFromBytes(("friend-invite-create-" + inviteId).getBytes(StandardCharsets.UTF_8));

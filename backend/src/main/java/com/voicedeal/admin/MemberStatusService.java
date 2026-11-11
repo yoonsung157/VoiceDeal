@@ -81,7 +81,10 @@ public class MemberStatusService {
             VALUES(:admin,:target,:action,:before,:after,:reason)
             """).param("admin", adminId).param("target", targetId).param("action", action)
             .param("before", before).param("after", rawStatus).param("reason", reason).update();
-        if (!"ACTIVE".equals(rawStatus)) endSessionsAfterCommit(targetId);
+        if (!"ACTIVE".equals(rawStatus)) {
+            users.cancelPendingInvites(targetId);
+            endSessionsAfterCommit(targetId);
+        }
         var result = new StatusChange(requestId, targetId, before, rawStatus, reason);
         requests.complete(action, result);
         return result;

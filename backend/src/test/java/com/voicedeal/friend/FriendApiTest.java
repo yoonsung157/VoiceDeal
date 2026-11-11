@@ -130,6 +130,30 @@ class FriendApiTest extends PostgresIntegrationTest {
 		assertThat(jdbc.sql("SELECT status FROM game_invites WHERE id = :id").param("id", open).query(String.class).single()).isEqualTo("CANCELLED");
 	}
 
+	@Test
+	void invitesFromSuspendedOrWithdrawnMembersCannotStartARoom() throws Exception {
+		// 2026-11-11 점검 ⑥: 초대한 사람이 정지·탈퇴했으면 받은 초대가 보이지 않고, 수락해도 방이 만들어지지 않는다.
+		Member a = member("정지가");
+		Member b = member("정지나");
+		befriend(a, b);
+		long invite = inviteId(a, b, "HOLDEM");
+		jdbc.sql("UPDATE users SET status = 'SUSPENDED', suspended_at = now() WHERE id = :id").param("id", a.id).update();
+		b.client.get("/api/friends/pulse").andExpect(jsonPath("$.invitesIn").isEmpty());
+		b.client.post("/api/friends/invites/" + invite + "/accept", "{}").andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("INVITE_CLOSED"));
+		assertThat(jdbc.sql("SELECT count(*) FROM session_players WHERE user_id IN (:a, :b) AND left_at IS NULL")
+				.param("a", a.id).param("b", b.id).query(Long.class).single()).isZero();
+
+		// 스스로 탈퇴하면 보냈거나 받은 기다리는 초대가 모두 취소된다.
+		Member c = member("탈퇴가");
+		befriend(b, c);
+		long sent = inviteId(c, b, "HILO");
+		long received = inviteId(b, c, "SEVEN_POKER");
+		c.client.delete("/api/me", "{\"password\":\"correct-horse\"}").andExpect(status().isNoContent());
+		assertThat(jdbc.sql("SELECT status FROM game_invites WHERE id IN (:a, :b) ORDER BY id").param("a", sent).param("b", received)
+				.query(String.class).list()).containsExactly("CANCELLED", "CANCELLED");
+	}
+
 	long inviteId(Member from, Member to, String game) throws Exception {
 		String body = from.client.post("/api/friends/" + to.id + "/invite", "{\"game\":\"" + game + "\"}").andExpect(status().isOk())
 				.andReturn().getResponse().getContentAsString();

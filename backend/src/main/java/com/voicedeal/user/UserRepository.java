@@ -83,6 +83,20 @@ public class UserRepository {
 		jdbc.sql("UPDATE users SET status = 'WITHDRAWN', withdrawn_at = now(), updated_at = now() WHERE id = :id")
 				.param("id", userId)
 				.update();
+		cancelPendingInvites(userId);
+	}
+
+	/**
+	 * 정지·탈퇴한 회원이 보냈거나 받은 기다리는 게임 초대를 취소한다. 남겨 두면 친구가 수락해 정지된 회원이 방장인 방이
+	 * 만들어질 수 있었다(2026-11-11 점검 ⑥).
+	 */
+	public void cancelPendingInvites(long userId) {
+		jdbc.sql("""
+				UPDATE game_invites SET status = 'CANCELLED', responded_at = now()
+				WHERE status = 'PENDING' AND (from_user_id = :id OR to_user_id = :id)
+				""")
+				.param("id", userId)
+				.update();
 	}
 
 	/** 잠금 순서의 첫 단계. 같은 사용자의 게임·충전 요청은 이 행 잠금으로 직렬화된다. */
