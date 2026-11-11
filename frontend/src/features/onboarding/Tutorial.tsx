@@ -79,13 +79,11 @@ export function Tutorial({ open, onClose }: { open: boolean; onClose: () => void
       <div className="tutorial-dots" aria-hidden="true">
         {SLIDES.map((s, i) => <span key={s.title} className={i === index ? 'on' : undefined} />)}
       </div>
+      {last && <a className="button primary tutorial-start" href={ROUTE_HREF.baccarat} onClick={onClose}>바카라부터 해 보기</a>}
       <div className="tutorial-nav">
         {index > 0 ? <button type="button" onClick={() => go(index - 1)}>이전</button> : <button type="button" onClick={onClose}>건너뛰기</button>}
         {last
-          ? <span className="tutorial-end">
-              <button type="button" onClick={onClose}>로비 둘러보기</button>
-              <a className="button primary" href={ROUTE_HREF.baccarat} onClick={onClose}>바카라부터 해 보기</a>
-            </span>
+          ? <button type="button" onClick={onClose}>로비 둘러보기</button>
           : <button type="button" className="primary" onClick={() => go(index + 1)}>다음</button>}
       </div>
     </div>
