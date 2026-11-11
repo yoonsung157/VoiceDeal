@@ -74,6 +74,35 @@ public class ChatService {
 		return channel;
 	}
 
+	/**
+	 * 방이 있는 게임의 방 채팅(seven-poker/12)은 그 방에 지금 앉아 있는 사람만 읽고 쓴다(관리자는 지우기 위해 예외).
+	 * 예전에는 형식만 보아 방 번호를 바꿔 가며 남의 방 채팅(친구 초대 방 포함)을 읽고 쓸 수 있었다(2026-11-11 점검 ⑦).
+	 */
+	private void requireRoomAccess(long userId, String channel) {
+		int slash = channel.indexOf('/');
+		if (slash < 0 || admins.isAdmin(userId)) {
+			return;
+		}
+		String gameType = switch (channel.substring(0, slash)) {
+		case "seven-poker" -> "SEVEN_POKER";
+		case "holdem" -> "HOLDEM";
+		default -> "HILO";
+		};
+		boolean seated = jdbc.sql("""
+				SELECT EXISTS (SELECT 1 FROM game_sessions s JOIN session_players sp ON sp.session_id = s.id
+				               WHERE s.id = :room AND s.game_type = :type AND s.status = 'OPEN'
+				                 AND sp.user_id = :userId AND sp.left_at IS NULL)
+				""")
+				.param("room", Long.parseLong(channel.substring(slash + 1)))
+				.param("type", gameType)
+				.param("userId", userId)
+				.query(Boolean.class)
+				.single();
+		if (!seated) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "CHAT_ROOM_ONLY", "이 방에 앉은 사람만 방 채팅을 볼 수 있어요.");
+		}
+	}
+
 	/** 메시지 본문을 다듬는다(제어 문자 제거, 앞뒤·연속 공백 정리). */
 	static String clean(String body) {
 		if (body == null) {
@@ -86,6 +115,7 @@ public class ChatService {
 	@Transactional(readOnly = true)
 	public Page read(long userId, String rawChannel, Long after) {
 		String channel = requireChannel(rawChannel);
+		requireRoomAccess(userId, channel);
 		List<Message> messages = jdbc.sql("""
 				SELECT * FROM (
 				  SELECT m.id, u.nickname, m.body, m.created_at, m.user_id = :userId AS mine, u.role = 'ADMIN' AS admin, u.name_frame
@@ -126,6 +156,7 @@ public class ChatService {
 		if (tooFast) {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "CHAT_TOO_FAST", "조금 천천히 보내 주세요.");
 		}
+		requireRoomAccess(userId, channel);
 		Message message = jdbc.sql("""
 				WITH m AS (INSERT INTO chat_messages (channel, user_id, body) VALUES (:channel, :userId, :body)
 				           RETURNING id, user_id, body, created_at)

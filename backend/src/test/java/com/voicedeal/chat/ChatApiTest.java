@@ -4,9 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.UUID;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import com.voicedeal.sevenpoker.SevenPokerService;
 import com.voicedeal.support.ApiClient;
 import com.voicedeal.support.PostgresIntegrationTest;
 
@@ -15,6 +18,9 @@ class ChatApiTest extends PostgresIntegrationTest {
 
 	@Autowired
 	ChatService chat;
+
+	@Autowired
+	SevenPokerService sevenPoker;
 
 	record Player(long id, ApiClient client) {
 	}
@@ -28,7 +34,8 @@ class ChatApiTest extends PostgresIntegrationTest {
 		// 1초 안에 또 보내면 막는다.
 		a.client().post("/api/chat", "{\"channel\":\"baccarat\",\"body\":\"또\"}").andExpect(status().isTooManyRequests())
 				.andExpect(jsonPath("$.code").value("CHAT_TOO_FAST"));
-		b.client().post("/api/chat", "{\"channel\":\"seven-poker/12\",\"body\":\"방 채팅\"}").andExpect(status().isOk());
+		String room = "seven-poker/" + sevenPokerRoom(b);
+		b.client().post("/api/chat", "{\"channel\":\"" + room + "\",\"body\":\"방 채팅\"}").andExpect(status().isOk());
 		b.client().post("/api/chat", "{\"channel\":\"baccarat/3\",\"body\":\"x\"}").andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("INVALID_CHANNEL"));
 		jdbc.sql("UPDATE chat_messages SET created_at = created_at - interval '2 seconds'").update();
@@ -45,7 +52,7 @@ class ChatApiTest extends PostgresIntegrationTest {
 				.andExpect(jsonPath("$.messages[0].nickname").value("채팅너구리")).andExpect(jsonPath("$.messages[0].mine").value(false))
 				.andExpect(jsonPath("$.messages[1].body").value("반가워요")).andExpect(jsonPath("$.messages[1].mine").value(true))
 				.andExpect(jsonPath("$.canModerate").value(false));
-		b.client().get("/api/chat?channel=seven-poker/12").andExpect(jsonPath("$.messages.length()").value(1));
+		b.client().get("/api/chat?channel=" + room).andExpect(jsonPath("$.messages.length()").value(1));
 
 		long first = jdbc.sql("SELECT min(id) FROM chat_messages WHERE channel = 'baccarat'").query(Long.class).single();
 		b.client().delete("/api/chat/" + first, null).andExpect(status().isForbidden());
@@ -55,6 +62,29 @@ class ChatApiTest extends PostgresIntegrationTest {
 		b.client().get("/api/chat?channel=baccarat").andExpect(jsonPath("$.messages.length()").value(1));
 		assertThat(jdbc.sql("SELECT deleted_by FROM chat_messages WHERE id = :id").param("id", first).query(Long.class).single())
 				.isEqualTo(a.id());
+	}
+
+	@Test
+	void roomChatIsOnlyForPeopleSeatedInThatRoom() throws Exception {
+		// 2026-11-11 점검 ⑦: 방 번호를 바꿔 가며 남의 방 채팅을 읽거나 쓸 수 없다. 관리자는 지우기 위해 볼 수 있다.
+		Player host = player("방장너구리");
+		Player stranger = player("구경원숭이");
+		Player admin = player("관리너구리");
+		long roomId = sevenPokerRoom(host);
+		String room = "seven-poker/" + roomId;
+		host.client().post("/api/chat", "{\"channel\":\"" + room + "\",\"body\":\"우리끼리\"}").andExpect(status().isOk());
+
+		stranger.client().get("/api/chat?channel=" + room).andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("CHAT_ROOM_ONLY"));
+		stranger.client().post("/api/chat", "{\"channel\":\"" + room + "\",\"body\":\"끼어들기\"}").andExpect(status().isForbidden());
+		// 번호가 같아도 다른 게임의 방 채팅은 아니다.
+		host.client().get("/api/chat?channel=holdem/" + roomId).andExpect(status().isForbidden());
+		jdbc.sql("UPDATE users SET role = 'ADMIN' WHERE id = :id").param("id", admin.id()).update();
+		admin.client().get("/api/chat?channel=" + room).andExpect(status().isOk()).andExpect(jsonPath("$.messages.length()").value(1));
+
+		// 방에서 일어나면 더 이상 볼 수 없다.
+		sevenPoker.leave(host.id(), roomId, new SevenPokerService.RoomRequest(UUID.randomUUID()));
+		host.client().get("/api/chat?channel=" + room).andExpect(status().isForbidden());
 	}
 
 	@Test
@@ -95,6 +125,11 @@ class ChatApiTest extends PostgresIntegrationTest {
 		assertThat(ChatService.channel("Crash")).isNull();
 		assertThat(ChatService.channel(null)).isNull();
 		assertThat(ChatService.clean(" a\t\tb \u0000 c ")).isEqualTo("a b c");
+	}
+
+	/** 이 사람이 방장으로 앉은 세븐 포커 방 번호. */
+	private long sevenPokerRoom(Player host) {
+		return sevenPoker.createRoom(host.id(), new SevenPokerService.CreateRoomRequest(UUID.randomUUID(), "채팅방")).roomId();
 	}
 
 	private Player player(String nickname) throws Exception {
