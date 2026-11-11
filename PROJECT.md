@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · **배포 중** — ⚙ 설정 메뉴 지시로 지금 `main` 운영 배포(설정 메뉴, 로그인 보호 강화 포함, 마이그레이션 없음) · 폴더 `C:/Users/yoons/vd-worktrees/deploy-settings`(origin/main) · 브랜치 없음(분리 HEAD)
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 검은 배경에 흐릿한 큰 카드 무늬 넣기 · `C:/Users/yoons/vd-worktrees/card-backdrop` · `codex/card-backdrop` · `frontend/src/app/styles.css`(배경)
 - 2026-11-11 · OneDrive 클론 PC · 사용자 지시: 상점 테이블 바닥(펠트) 색 상품 · `C:/Users/yoons/vd-worktrees/shop-table-felt` · `codex/shop-table-felt` · `backend/.../shop/`·새 마이그레이션·`frontend/src/pages/ShopPage.tsx`·`features/shop/`·`styles.css`(테이블 바닥)
 
