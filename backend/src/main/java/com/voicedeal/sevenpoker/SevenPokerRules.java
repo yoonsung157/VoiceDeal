@@ -11,6 +11,8 @@ public final class SevenPokerRules {
 
 	public static final int DECKS = 1;
 	public static final int MIN_SEATS = 2;
+	/** 진행 중인 판도 예약된 판도 없이 이만큼(분) 활동이 없으면 방을 닫는다. 세븐 포커·홀덤·하이로우가 함께 쓴다(2026-11-11). */
+	public static final int IDLE_ROOM_MINUTES = 30;
 	public static final int MAX_SEATS = 4;
 	public static final long ANTE = 100;
 	public static final long BRING_IN = 100;

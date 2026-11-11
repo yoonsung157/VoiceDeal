@@ -129,6 +129,9 @@ class SevenPokerIntegrationTest {
 	SevenPokerService poker;
 
 	@Autowired
+	SevenPokerRepository repository;
+
+	@Autowired
 	BlackjackService blackjack;
 
 	@Autowired
@@ -187,6 +190,45 @@ class SevenPokerIntegrationTest {
 		join(newUser(), roomId);
 		assertCode(() -> join(newUser(), roomId), "ROOM_FULL");
 		assertThat(poker.rooms(host).myRoomId()).isEqualTo(roomId);
+	}
+
+	@Test
+	void roomIdleWithoutAnyHandIsClosedAndFreesEveryone() {
+		// 첫 판을 시작하지 않은 채 버려진 방(친구 초대 방 포함)은 30분 뒤 닫혀, 앉은 사람이 다른 게임을 할 수 있게 된다.
+		long host = newUser();
+		long guest = newUser();
+		long roomId = create(host);
+		join(guest, roomId);
+		poker.closeIdleRoom(roomId);
+		assertThat(poker.rooms(host).myRoomId()).isEqualTo(roomId);
+
+		ageRoom(roomId, SevenPokerRules.IDLE_ROOM_MINUTES + 1);
+		assertThat(repository.idleRooms(SevenPokerRules.IDLE_ROOM_MINUTES)).contains(roomId);
+		poker.closeIdleRoom(roomId);
+
+		assertThat(poker.rooms(host).myRoomId()).isNull();
+		assertThat(poker.rooms(guest).myRoomId()).isNull();
+		assertCode(() -> poker.room(host, roomId), "ROOM_NOT_FOUND");
+		assertThat(balance(host)).isEqualTo(10_000);
+		blackjack.start(host, new BlackjackService.StartRequest(UUID.randomUUID(), 100L, 0));
+	}
+
+	@Test
+	void openingTheRoomOrAHandInProgressKeepsTheRoom() {
+		long host = newUser();
+		long guest = newUser();
+		long waiting = create(host);
+		ageRoom(waiting, SevenPokerRules.IDLE_ROOM_MINUTES + 1);
+		poker.room(host, waiting);
+		poker.closeIdleRoom(waiting);
+		assertThat(poker.rooms(host).myRoomId()).isEqualTo(waiting);
+		poker.leave(host, waiting, new RoomRequest(UUID.randomUUID()));
+
+		long playing = startedRoom(host, guest);
+		ageRoom(playing, SevenPokerRules.IDLE_ROOM_MINUTES + 1);
+		assertThat(repository.idleRooms(SevenPokerRules.IDLE_ROOM_MINUTES)).doesNotContain(playing);
+		poker.closeIdleRoom(playing);
+		assertThat(poker.room(guest, playing).hand()).isNotNull();
 	}
 
 	@Test
@@ -480,6 +522,12 @@ class SevenPokerIntegrationTest {
 
 	private long newUser() {
 		return users.create("포커").userId();
+	}
+
+	/** 방의 마지막 활동 시각을 minutes분 전으로 돌린다. */
+	private void ageRoom(long roomId, int minutes) {
+		jdbc.sql("UPDATE seven_poker_rooms SET last_activity_at = now() - make_interval(mins => :m) WHERE session_id = :id")
+				.param("m", minutes).param("id", roomId).update();
 	}
 
 	private long create(long host) {

@@ -45,4 +45,16 @@ public class HiLoScheduler {
 			}
 		}
 	}
+
+	/** 1분마다 오래 활동이 없는 방을 닫는다(첫 판을 시작하지 않은 방·혼자 남은 방). */
+	@Scheduled(fixedDelay = 60_000, initialDelay = 60_000)
+	public void closeIdleRooms() {
+		for (long roomId : poker.idleRooms(com.voicedeal.sevenpoker.SevenPokerRules.IDLE_ROOM_MINUTES)) {
+			try {
+				service.closeIdleRoom(roomId);
+			} catch (RuntimeException e) {
+				log.error("hilo idle close failed for room {}", roomId, e);
+			}
+		}
+	}
 }
