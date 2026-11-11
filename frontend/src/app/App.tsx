@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { checkHealth } from '../shared/api/health';
+import { onServerBack, onServerDown } from '../shared/api/serverBack';
 import { AuthPanel } from '../features/auth/AuthPanel';
 import { SessionContext } from '../features/auth/session';
 import type { Session } from '../features/auth/session';
@@ -64,6 +65,12 @@ export function App() {
       .finally(() => clearTimeout(timeout));
     return () => { active = false; clearTimeout(timeout); controller.abort(); };
   }, [authPending]);
+  // 화면을 쓰다가 요청이 연결 실패·5xx로 끝나 서버 확인이 응답을 못 받으면 상단도 바꾸고, 돌아오면 새로고침 없이 되돌린다.
+  useEffect(() => {
+    const stopDown = onServerDown(() => setStatus('서버에 다시 연결하는 중'));
+    const stopBack = onServerBack(() => setStatus('서버 연결됨'));
+    return () => { stopDown(); stopBack(); };
+  }, []);
   const shownStatus = auth.status === 'reconnecting' ? '서버에 다시 연결하는 중' : status;
   const me = auth.status === 'authenticated' ? auth.me : null;
   // 가입 직후(가입 화면이 표시해 둔 회원)에만 튜토리얼을 연다. 닫으면 표시를 지워 다시 뜨지 않는다.
