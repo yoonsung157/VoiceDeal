@@ -62,24 +62,26 @@ export function Tutorial({ open, onClose }: { open: boolean; onClose: () => void
     }
   }, [open]);
   const go = (next: number) => { playSound('page'); setIndex(next); };
-  const slide = SLIDES[index];
   const last = index === SLIDES.length - 1;
   return <dialog ref={dialog} className="help-dialog tutorial-dialog" aria-labelledby="tutorial-title"
     // Esc로 닫혀도(브라우저 기본 cancel) 본 것으로 친다.
     onCancel={(event) => { event.preventDefault(); onClose(); }}>
     <div className="help-body">
       <div className="help-head">
-        <div>
-          <p className="eyebrow">WELCOME · {index + 1}/{SLIDES.length}</p>
-          <h2 id="tutorial-title">{slide.title}</h2>
-        </div>
+        <p className="eyebrow">WELCOME · {index + 1}/{SLIDES.length}</p>
         <button type="button" className="help-x" onClick={onClose} aria-label="안내 닫기">×</button>
       </div>
-      {slide.lines.map((line) => <p key={line}>{line}</p>)}
+      {/* 여섯 장을 한 칸에 겹쳐 두고 지금 장만 보이게 한다. 칸 높이가 가장 긴 장에 맞춰져 넘겨도 창 크기가 그대로다. */}
+      <div className="tutorial-slides">
+        {SLIDES.map((s, i) => <div key={s.title} className={`tutorial-slide${i === index ? ' on' : ''}`} aria-hidden={i !== index}>
+          <h2 id={i === index ? 'tutorial-title' : undefined}>{s.title}</h2>
+          {s.lines.map((line) => <p key={line}>{line}</p>)}
+          {i === SLIDES.length - 1 && <a className="button primary tutorial-start" href={ROUTE_HREF.baccarat} onClick={onClose} tabIndex={i === index ? undefined : -1}>바카라부터 해 보기</a>}
+        </div>)}
+      </div>
       <div className="tutorial-dots" aria-hidden="true">
         {SLIDES.map((s, i) => <span key={s.title} className={i === index ? 'on' : undefined} />)}
       </div>
-      {last && <a className="button primary tutorial-start" href={ROUTE_HREF.baccarat} onClick={onClose}>바카라부터 해 보기</a>}
       <div className="tutorial-nav">
         {index > 0 ? <button type="button" onClick={() => go(index - 1)}>이전</button> : <button type="button" onClick={onClose}>건너뛰기</button>}
         {last
