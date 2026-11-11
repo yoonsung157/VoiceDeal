@@ -101,6 +101,34 @@ class RouletteWheelTest {
 				.isInstanceOf(IllegalArgumentException.class);
 	}
 
+	@Test
+	void rejectsNonAsciiDigitsSoTheSamePocketCannotBeBetTwice() {
+		// 전각 "７"·아랍 숫자 "٧"·데바나가리 "७"은 Character.isDigit이 숫자로 보지만 자리 이름으로 받지 않는다.
+		for (String alias : List.of("７", "٧", "७", "１７", "٠7")) {
+			assertThatThrownBy(() -> RouletteWheel.validate(List.of(new Bet(alias, 100))))
+					.isInstanceOf(IllegalArgumentException.class);
+		}
+		assertThatThrownBy(() -> RouletteWheel.validate(List.of(new Bet("7", 100), new Bet("７", 100))))
+				.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
+	void capsEachStakeSoTotalsAndPayoutsCannotOverflow() {
+		long max = RouletteWheel.MAX_STAKE_PER_SPOT;
+		assertThat(RouletteWheel.validate(List.of(new Bet("7", max)))).isEqualTo(max);
+		assertThatThrownBy(() -> RouletteWheel.validate(List.of(new Bet("7", max + 100))))
+				.isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> RouletteWheel.validate(List.of(new Bet("7", 9_000_000_000_000_000_000L), new Bet("8", 9_000_000_000_000_000_000L))))
+				.isInstanceOf(IllegalArgumentException.class);
+		// 모든 자리(49곳)에 최대 금액을 걸어도 합계·지급이 정확하다(넘침 없음). 7이면 숫자 7·RED·ODD·LOW·DOZEN_1·COLUMN_1이 이긴다.
+		List<Bet> all = new ArrayList<>();
+		IntStream.range(0, RouletteWheel.POCKETS).forEach(n -> all.add(new Bet(Integer.toString(n), max)));
+		RouletteWheel.OUTSIDE.forEach(spot -> all.add(new Bet(spot, max)));
+		var spin = RouletteWheel.spin(7, all);
+		assertThat(spin.total()).isEqualTo(max * 49);
+		assertThat(spin.payout()).isEqualTo(max * (36 + 2 + 2 + 2 + 3 + 3));
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = { "37", "07", "-1", "", "GREEN", "red", "DOZEN_4", "COLUMN_0" })
 	void rejectsUnknownSpots(String spot) {

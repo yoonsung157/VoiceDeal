@@ -14,6 +14,11 @@ public final class RouletteWheel {
 	public static final int POCKETS = 37;
 	public static final long MIN_TOTAL = 100;
 	public static final long STAKE_UNIT = 100;
+	/**
+	 * 자리 하나에 걸 수 있는 최대 금액(1조 칩). 실제 잔액보다 훨씬 크지만, 합계·지급 계산이 long을 넘지 않게 막는다
+	 * (2026-11-11 점검: 상한이 없으면 큰 금액 여러 개의 합이 넘쳐 작은 합계로 보이고, 이기면 큰 지급이 나갈 수 있었다).
+	 */
+	public static final long MAX_STAKE_PER_SPOT = 1_000_000_000_000L;
 
 	public static final Set<Integer> RED = Set.of(1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36);
 
@@ -56,7 +61,14 @@ public final class RouletteWheel {
 			if (bet.amount() < STAKE_UNIT || bet.amount() % STAKE_UNIT != 0) {
 				throw new IllegalArgumentException("amount must be in units of " + STAKE_UNIT + ": " + bet.amount());
 			}
-			total += bet.amount();
+			if (bet.amount() > MAX_STAKE_PER_SPOT) {
+				throw new IllegalArgumentException("amount too large: " + bet.amount());
+			}
+			try {
+				total = Math.addExact(total, bet.amount());
+			} catch (ArithmeticException e) {
+				throw new IllegalArgumentException("total too large", e);
+			}
 		}
 		if (total < MIN_TOTAL) {
 			throw new IllegalArgumentException("total must be at least " + MIN_TOTAL);
@@ -74,9 +86,9 @@ public final class RouletteWheel {
 		for (Bet bet : bets) {
 			int multiplier = multiplier(bet.spot());
 			boolean won = covers(bet.spot(), number);
-			long betPayout = won ? bet.amount() * multiplier : 0;
+			long betPayout = won ? Math.multiplyExact(bet.amount(), (long) multiplier) : 0;
 			results.add(new BetResult(bet.spot(), bet.amount(), multiplier, won, betPayout));
-			payout += betPayout;
+			payout = Math.addExact(payout, betPayout);
 		}
 		Outcome outcome = payout > total ? Outcome.WIN : payout == total ? Outcome.PUSH : Outcome.LOSE;
 		return new Spin(number, color(number), List.copyOf(results), total, payout, outcome);
@@ -124,9 +136,13 @@ public final class RouletteWheel {
 		};
 	}
 
-	/** "0"~"36"이면 그 숫자, 아니면 -1. "07"처럼 앞에 0이 붙은 표기는 받지 않는다. */
+	/**
+	 * "0"~"36"이면 그 숫자, 아니면 -1. "07"처럼 앞에 0이 붙은 표기는 받지 않는다.
+	 * 숫자는 ASCII 0~9만 받는다. Character.isDigit은 전각 "７"·아랍 숫자 "٧"도 숫자로 봐서, 같은 칸을 다른 자리 이름으로
+	 * 여러 번 걸어 중복 검사를 피할 수 있었다(2026-11-11 점검).
+	 */
 	private static int number(String spot) {
-		if (spot.isEmpty() || spot.length() > 2 || !spot.chars().allMatch(Character::isDigit)
+		if (spot.isEmpty() || spot.length() > 2 || !spot.chars().allMatch(c -> c >= '0' && c <= '9')
 				|| (spot.length() == 2 && spot.charAt(0) == '0')) {
 			return -1;
 		}
