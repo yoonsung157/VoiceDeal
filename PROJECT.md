@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 회원가입 직후 첫 로그인 튜토리얼 · `C:/Users/yoons/vd-worktrees/tutorial` · `codex/tutorial` · `frontend/src/features/onboarding/`(새)·`app/App.tsx`·`features/auth/AuthPanel.tsx`·`pages/MyPage.tsx`
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 검은 배경에 흐릿한 큰 카드 무늬 넣기 · `C:/Users/yoons/vd-worktrees/card-backdrop` · `codex/card-backdrop` · `frontend/src/app/styles.css`(배경)
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · **배포 중** — 서버 돌아오면 다시 불러오기 운영 배포(프론트만, 마이그레이션 없음, EC2 서울) · 멈춤: 이 PC 공인 IP가 106.101.8.116→222.117.126.33으로 바뀌어 보안 그룹 22번에 막힘(서버는 안 바뀜). 사용자가 규칙을 고치면 다시 배포 · 폴더 기본 클론 `main` · 브랜치 `main`
 - 2026-11-11 · OneDrive 클론 PC · 사용자 지시: 상점 옆쪽 카테고리 바로가기 · `C:/Users/yoons/vd-worktrees/shop-category-nav` · `codex/shop-category-nav` · `frontend/src/pages/`(상점 화면)·상점 CSS
