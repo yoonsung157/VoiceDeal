@@ -307,8 +307,9 @@ VOICEDEAL_DOMAIN=
 ```
 
 - `setup`: 스왑 1GB, rclone, Java 21, PostgreSQL 18(PGDG), Caddy 설치, DB 계정·DB 생성, Caddy·systemd·백업 cron 설치. DB 비밀번호는 서버에서 무작위로 만들어 `/etc/voicedeal/voicedeal.env`(root 전용)에만 저장합니다. 다시 실행해도 기존 DB와 비밀번호를 덮어쓰지 않습니다.
-- `deploy`: 프론트 빌드·테스트, 백엔드 `package`(테스트 포함. 로컬 테스트 DB를 켜고 `TEST_DB_URL`을 직접 설정하므로 DB 통합 테스트도 항상 돈다) → jar와 `web/` 업로드 → 이전 버전 보관 후 교체·재시작 → 서버 내부 health UP 확인 → `https://도메인/api/health` 확인. 서버에서 health UP이 되지 않으면 자동으로 이전 버전으로 되돌립니다.
-- Caddy 설정(`infra/lightsail/Caddyfile`)은 `deploy`가 아니라 `setup`이 설치한다. 설정을 바꿨으면 `setup`을 다시 실행해야 서버에 반영된다.
+- `deploy`: 프론트 빌드·테스트, 백엔드 `package`(테스트 포함. 로컬 테스트 DB를 켜고 `TEST_DB_URL`을 직접 설정하므로 DB 통합 테스트도 항상 돈다) → jar와 `web/` 업로드 → 서버 안에 배포 직전 DB 덤프(`/var/backups/voicedeal/predeploy-<시각>.dump`, 최근 3개, 덤프가 실패하면 배포하지 않음) → 이전 버전 보관 후 교체·재시작 → 서버 내부 health UP 확인 → `https://도메인/api/health` 확인. 서버에서 health UP이 되지 않거나 파일을 바꾸는 중에 실패하면 자동으로 이전 버전으로 되돌립니다. 되돌리기는 앱 파일만이고 DB는 그대로라, 새 버전에 DB 마이그레이션이 있었다면 옛 앱과 맞지 않을 수 있습니다. 그때 쓸 배포 직전 덤프 경로를 함께 알려 줍니다(아래 "복원"의 `pg_restore`로 되돌리면 그 뒤 기록은 사라짐).
+- 앱은 힙이 모자라면 끝나서 systemd가 다시 띄우고(`-XX:+ExitOnOutOfMemoryError`, `Restart=always`), 서버 메모리가 모자라면 운영체제가 PostgreSQL보다 앱을 먼저 끕니다(`OOMScoreAdjust=300`).
+- Caddy 설정(`infra/lightsail/Caddyfile`), systemd 서비스(`voicedeal.service`), 서버 스크립트(`install-release.sh`·`backup.sh`·`restore-test.sh`), cron·logrotate는 `deploy`가 아니라 `setup`이 설치한다. 바꿨으면 `setup`을 다시 실행해야 서버에 반영된다(기존 DB·비밀번호는 덮어쓰지 않음).
 - `/api` 요청 본문은 Caddy가 10MB로 막는다(넘으면 413). Spring은 JSON 본문 크기를 제한하지 않아, 막지 않으면 큰 요청 하나로 512MB 힙이 찰 수 있다. 가장 큰 정상 요청은 오류 신고 사진 3장(약 6MB)이다.
 - 예약 작업(공유 판·포커 시간 처리·정리)은 스레드 3개를 나눠 쓴다(`spring.task.scheduling.pool.size=3`). 한 시간마다 도는 기록 정리가 길어져도 판 진행이 멈추지 않는다.
 - `error-reports`: 운영 DB의 처리 전 오류 신고를 최근 순으로 한 줄에 하나씩 JSON으로 출력합니다(읽기 전용, `-Limit 20` 기본, `-All`이면 처리 완료 포함). 개발 도구(Claude Code 등)가 회원 신고와 함께 온 화면 오류를 읽을 때 씁니다. 처리한 신고의 사진은 처리 30일 뒤 지워집니다. `image_count`가 있으면 `error-report-images -ReportId <번호>`로 그 신고의 사진을 내 PC 임시 폴더(`-OutDir`로 바꿀 수 있음)에 받습니다(읽기 전용).
@@ -322,8 +323,9 @@ DB 덤프는 매일 03:00(KST) `/var/backups/voicedeal`에 7일치 보관하고,
 
 - Drive 연결은 서버 `/etc/voicedeal/rclone.conf`(root 전용, rclone 원격 이름 `gdrive`, 권한 `drive.file` — rclone이 만든 파일만 다룸)에 있습니다. 처음 연결하거나 다시 연결할 때는 PC에서 SSH 터널(`ssh -L 53682:127.0.0.1:53682 ...`)을 연 채 서버에서 `sudo rclone config create gdrive drive scope=drive.file config_is_local=true --config /etc/voicedeal/rclone.conf`를 실행하고, 나온 `http://127.0.0.1:53682/auth?...` 주소를 PC 브라우저에서 열어 Google 계정으로 허용합니다.
 - 암호화 비밀문구는 서버 `/etc/voicedeal/backup.pass`(root 전용, `setup`이 처음 한 번 만듦)입니다. **서버를 잃으면 이 문구 없이는 Drive 사본을 풀 수 없으므로** 사본을 비밀번호 관리자 등 서버 밖에 보관합니다. 비밀문구를 바꾸면 예전 백업을 풀 수 없습니다.
-- 연결이나 비밀문구가 없으면 서버 보관만 하고, Drive 올리기가 실패해도 서버 보관은 남습니다. 결과는 `/var/log/voicedeal-backup.log`에 남고, 마지막 결과(시도·성공 시각, OK·FAILED·SKIPPED)는 `/var/lib/voicedeal/backup-status`에 남아 관리자 대시보드 맨 위에 보입니다. 마지막 성공이 26시간을 넘으면 결과와 관계없이 "하루 넘게 없음" 경고가 뜹니다(파일 위치는 `app.backup-status-file`로 바꿀 수 있음).
-- 복원: Drive에서 `voicedeal-<시각>.dump.enc`를 내려받아 `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:<비밀문구 파일> -in <파일>.dump.enc -out restore.dump`(Windows는 Git에 든 openssl)로 풀고, 빈 DB에 `pg_restore --no-owner --no-privileges -d <DB> restore.dump`로 넣습니다.
+- 연결이나 비밀문구가 없으면 서버 보관만 하고, Drive 올리기가 실패해도 서버 보관은 남습니다. 덤프 자체가 실패하거나 덤프가 비었거나 깨졌으면(`pg_restore --list`로 검사) 그 자리에서 FAILED를 남깁니다. 결과는 `/var/log/voicedeal-backup.log`(주마다 돌려 8주치)에 남고, 마지막 결과(시도·성공 시각, OK·FAILED·SKIPPED)는 `/var/lib/voicedeal/backup-status`에 남아 관리자 대시보드 맨 위에 보입니다. 마지막 성공이 26시간을 넘으면 결과와 관계없이 "하루 넘게 없음" 경고가 뜹니다(파일 위치는 `app.backup-status-file`로 바꿀 수 있음).
+- 복원: Drive에서 `voicedeal-<시각>.dump.enc`를 내려받아 `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:<비밀문구 파일> -in <파일>.dump.enc -out restore.dump`(Windows는 Git에 든 openssl)로 풀고, 빈 DB에 `pg_restore --no-owner --no-privileges -d <DB> restore.dump`로 넣습니다. 풀어 둔 덤프(`*.dump`)는 회원 정보가 든 파일이므로 저장소 폴더가 아닌 임시 폴더에서 다룹니다.
+- 복원 시험: 서버에서 `sudo voicedeal-restore-test`는 가장 최근 서버 덤프를, `sudo voicedeal-restore-test --drive`는 Drive의 가장 최근 암호화 사본을 내려받아 비밀문구로 푼 것을 임시 DB(`voicedeal_restore_test`)에 넣고 회원·거래 수를 센 뒤 지웁니다(운영 DB는 건드리지 않음). 매달 1일 04:00(KST)에 `--drive`로 자동 실행되어 백업 로그에 "복원 시험 성공" 줄이 남습니다.
 
 #### 서버 상태(관리자 대시보드)
 
