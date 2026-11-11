@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ROUTE_HREF } from '../app/routes';
 import { useSession } from '../features/auth/session';
 import { buyItem, equipItem, getShop, withEquipped } from '../features/shop/api';
@@ -21,12 +21,26 @@ export function placeholderCounts(storage: Storage = browserStorage): Record<Ite
   const pick = (kind: ItemKind) => { const n = saved[kind]; return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 12 ? n : 3; };
   return { CARD_BACK: pick('CARD_BACK'), DEALER: pick('DEALER'), AVATAR: pick('AVATAR'), NAME_FRAME: pick('NAME_FRAME') };
 }
-const sections: { kind: ItemKind; title: string; note: string }[] = [
-  { kind: 'CARD_BACK', title: '카드 뒷면 무늬', note: '바카라·블랙잭·세븐 포커·비디오 포커·드래곤 타이거의 카드 뒷면에 보여요.' },
-  { kind: 'DEALER', title: '딜러 캐릭터', note: '바카라·블랙잭 테이블의 딜러로 나와요.' },
-  { kind: 'AVATAR', title: '내 캐릭터', note: '세븐 포커·텍사스 홀덤·하이로우에서 내 자리에 나오고, 같은 테이블 사람들도 봐요.' },
-  { kind: 'NAME_FRAME', title: '닉네임 테두리', note: '상단 닉네임, 멀티 자리, 채팅, 크래시 참가자, 로비 랭킹에서 내 닉네임에 둘러지고 다른 사람들도 봐요.' },
+const sections: { kind: ItemKind; title: string; short: string; note: string }[] = [
+  { kind: 'CARD_BACK', title: '카드 뒷면 무늬', short: '카드 뒷면', note: '바카라·블랙잭·세븐 포커·비디오 포커·드래곤 타이거의 카드 뒷면에 보여요.' },
+  { kind: 'DEALER', title: '딜러 캐릭터', short: '딜러', note: '바카라·블랙잭 테이블의 딜러로 나와요.' },
+  { kind: 'AVATAR', title: '내 캐릭터', short: '내 캐릭터', note: '세븐 포커·텍사스 홀덤·하이로우에서 내 자리에 나오고, 같은 테이블 사람들도 봐요.' },
+  { kind: 'NAME_FRAME', title: '닉네임 테두리', short: '테두리', note: '상단 닉네임, 멀티 자리, 채팅, 크래시 참가자, 로비 랭킹에서 내 닉네임에 둘러지고 다른 사람들도 봐요.' },
 ];
+
+/**
+ * 지금 보고 있는 분류 번호. tops는 분류 제목들의 화면 위쪽 기준 위치, line은 상단 막대 바로 아래 선.
+ * 선을 지난 마지막 분류가 지금 분류이고, 페이지 끝에 닿으면 마지막 분류다(짧아서 선까지 못 올라오는 분류도 고를 수 있게).
+ */
+export function activeSectionIndex(tops: number[], line: number, atBottom: boolean): number {
+  if (atBottom && tops.length) return tops.length - 1;
+  let index = 0;
+  tops.forEach((top, i) => { if (top <= line + 1) index = i; });
+  return index;
+}
+
+/** 상단 막대(sticky)의 높이. 분류로 옮길 때 제목이 막대 밑에 숨지 않게 그만큼 띄운다. */
+const topbarHeight = () => document.querySelector('.topbar')?.getBoundingClientRect().height ?? 0;
 
 /** 상품 미리보기. 착용 상태와 같은 data 속성을 써서 게임 화면과 똑같이 보인다. */
 function Preview({ item, nickname }: { item: ShopItem; nickname: string }) {
@@ -49,6 +63,36 @@ export function ShopPage() {
   const [uncertain, setUncertain] = useState<{ itemId: string; requestId: string }>();
   const [message, setMessage] = useState<{ text: string; ok: boolean }>();
   const [slots] = useState(() => placeholderCounts());
+  const [active, setActive] = useState(0);
+  const [navTop, setNavTop] = useState(0);
+  const sectionRefs = useRef<(HTMLElement | null)[]>([]);
+  const clickedAt = useRef(0);
+  // 스크롤하면 지금 보고 있는 분류를 옆 목록에 표시한다. 누르고 부드럽게 옮겨 가는 동안은 누른 분류를 그대로 둔다.
+  useEffect(() => {
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const bar = topbarHeight();
+      setNavTop(bar);
+      if (performance.now() - clickedAt.current < 900) return;
+      const tops = sectionRefs.current.map((el) => el?.getBoundingClientRect().top ?? Infinity);
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      setActive(activeSectionIndex(tops, bar + 16, atBottom));
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    measure();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => { window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); if (frame) cancelAnimationFrame(frame); };
+  }, [shop]);
+  const jump = (index: number) => {
+    const el = sectionRefs.current[index];
+    if (!el) return;
+    setActive(index);
+    clickedAt.current = performance.now();
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - topbarHeight() - 12, behavior: reduce ? 'auto' : 'smooth' });
+  };
   useEffect(() => {
     if (!shop) return;
     const counts = Object.fromEntries(sections.map(({ kind }) => [kind, shop.items.filter((item) => item.kind === kind).length]));
@@ -117,7 +161,13 @@ export function ShopPage() {
     {message && <p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'notice' : 'message'}>{message.text}</p>}
     {uncertain && <button type="button" className="primary" disabled={pending} onClick={() => void buy(uncertain.itemId, uncertain.requestId)}>같은 요청 확인·재시도</button>}
     {/* 분류 제목·설명은 고정이라 먼저 그리고, 상품 칸만 불러오는 동안 같은 크기의 빈 칸으로 둔다. 못 불러오면 위 안내만 남는다. */}
-    {(shop || !message) && sections.map((section) => <section key={section.kind} className="shop-section" aria-labelledby={`shop-${section.kind}`} aria-busy={!shop}>
+    {(shop || !message) && <div className="shop-body">
+    <nav className="shop-nav" aria-label="상점 분류" style={{ top: navTop + 12 }}>
+      {sections.map((section, index) => <button key={section.kind} type="button" aria-current={active === index ? 'true' : undefined}
+        title={section.title} onClick={() => jump(index)}>{section.short}</button>)}
+    </nav>
+    <div className="shop-sections">
+    {sections.map((section, index) => <section key={section.kind} ref={(el) => { sectionRefs.current[index] = el; }} className="shop-section" aria-labelledby={`shop-${section.kind}`} aria-busy={!shop}>
       <h2 id={`shop-${section.kind}`}>{section.title}</h2>
       <p className="admin-note">{section.note}</p>
       {!shop ? <ul className="shop-grid" aria-hidden="true">{Array.from({ length: slots[section.kind] }, (_, i) => <li key={i} className="placeholder-row">
@@ -137,5 +187,7 @@ export function ShopPage() {
               {shop.balance < item.price ? '칩이 부족해요' : `${chips(item.price)}칩에 사기`}</button>}
       </li>)}</ul>}
     </section>)}
+    </div>
+    </div>}
   </div>;
 }
