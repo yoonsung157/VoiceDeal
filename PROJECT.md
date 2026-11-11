@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-11 13:05 · OneDrive 클론 PC · **배포 중** — 사용자 "배포해": 닉네임 색깔(V44)·테두리 글자 흰색·가격 올림·기본 네온 미리보기를 포함한 지금 `main` 운영 배포(V44라 서버 백업 먼저) · 폴더 `C:/Users/yoons/vd-worktrees/deploy-namecolor`(origin/main) · 브랜치 없음(분리 HEAD)
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 검은 배경에 흐릿한 큰 카드 무늬 넣기 · `C:/Users/yoons/vd-worktrees/card-backdrop` · `codex/card-backdrop` · `frontend/src/app/styles.css`(배경)
 - 2026-11-11 · OneDrive 클론 PC · **배포 중** — 사용자 "배포와 setup 진행": 서버 `setup` 다시 실행(점검 ⑩ 배포·백업 안전장치 설치) 뒤 지금 `main` 운영 배포(점검 ⑦~⑨, 마이그레이션 없음) · 기본 클론 `main`
 
