@@ -710,7 +710,7 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .sound-percent { width: 3em; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
 .sound-note { margin: 0; font-size: .78rem; color: var(--text-secondary); line-height: 1.4; }
 .sound-button { position: relative; }
-.settings-muted { position: absolute; right: -6px; bottom: -6px; font-size: .7rem; line-height: 1; }
+.settings-muted { position: absolute; right: -5px; bottom: -5px; font-size: .85rem; line-height: 1; }
 .settings-title { margin: 4px 0 0; font-size: .72rem; letter-spacing: .08em; color: var(--text-secondary); }
 .settings-title:first-child { margin-top: 0; }
 .settings-action { width: 100%; padding: 8px 12px; font-size: .9rem; }
