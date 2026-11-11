@@ -30,6 +30,7 @@
 
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · **배포 중** — ⚙ 설정 메뉴 지시로 지금 `main` 운영 배포(설정 메뉴, 로그인 보호 강화, 상단 서버 표시, 상점 테이블 바닥 V43 포함 — 배포 전 서버 백업함) · 폴더 `C:/Users/yoons/vd-worktrees/deploy-settings`(origin/main) · 브랜치 없음(분리 HEAD)
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 검은 배경에 흐릿한 큰 카드 무늬 넣기 · `C:/Users/yoons/vd-worktrees/card-backdrop` · `codex/card-backdrop` · `frontend/src/app/styles.css`(배경)
+- 2026-11-11 12:07 · OneDrive 클론 PC · 점검 ⑦ 포커 방 채팅을 그 방에 앉은 사람만 읽고 쓰기 · `C:/Users/yoons/vd-worktrees/room-chat` · `codex/room-chat` · `backend/.../chat/`
 
 
 ## 사용자 지시 작업 — 최우선
