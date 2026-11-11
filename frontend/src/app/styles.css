@@ -102,6 +102,22 @@ button:not(:disabled) { cursor: pointer; }
     repeating-linear-gradient(135deg, #f5c542 0 3px, #c9971f 3px 6px);
   --card-back-shadow: inset 0 0 0 3px #8a6212, inset 0 0 0 4px rgb(255 241 184 / .85); }
 .card.back { border: 1px solid var(--card-back-border); background: var(--card-back-bg); box-shadow: var(--card-back-shadow); }
+/* 테이블 바닥(상점 상품). 착용한 바닥은 main(또는 상점 미리보기)의 data-table-felt에 맞춘 --felt-bg·--felt-border로 정한다.
+   기본 네온(FELT_NEON)은 변수를 두지 않아 테이블마다 원래 바닥(.felt 시안 빛, .dt-felt 금빛)을 그대로 쓴다. 글자가 잘 읽히게 모두 어두운 바탕이다. */
+[data-table-felt="FELT_GREEN"] { --felt-border: rgb(52 211 153 / .4);
+  --felt-bg: radial-gradient(ellipse at 50% 0%, rgb(52 211 153 / .22), transparent 65%), radial-gradient(ellipse at 50% 120%, rgb(0 0 0 / .45), transparent 60%), #0a3324; }
+[data-table-felt="FELT_PURPLE"] { --felt-border: rgb(192 132 252 / .45);
+  --felt-bg: radial-gradient(ellipse at 50% 0%, rgb(192 132 252 / .28), transparent 62%), radial-gradient(ellipse at 50% 120%, rgb(236 72 153 / .14), transparent 60%), #150a26; }
+[data-table-felt="FELT_VELVET"] { --felt-border: rgb(245 197 66 / .45);
+  --felt-bg: radial-gradient(ellipse at 50% 0%, rgb(244 63 94 / .26), transparent 65%), repeating-linear-gradient(90deg, rgb(255 255 255 / .018) 0 2px, transparent 2px 6px), #2a0712; }
+[data-table-felt="FELT_MIDNIGHT"] { --felt-border: rgb(129 140 248 / .45);
+  --felt-bg: radial-gradient(1.5px 1.5px at 12% 22%, rgb(255 255 255 / .7), transparent), radial-gradient(1px 1px at 38% 70%, rgb(255 255 255 / .55), transparent),
+    radial-gradient(1.5px 1.5px at 66% 18%, rgb(255 255 255 / .6), transparent), radial-gradient(1px 1px at 88% 62%, rgb(255 255 255 / .5), transparent),
+    radial-gradient(ellipse at 50% 0%, rgb(99 102 241 / .3), transparent 65%), #070d26; }
+[data-table-felt="FELT_MARBLE"] { --felt-border: rgb(226 232 240 / .3);
+  --felt-bg: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .13) 31%, transparent 33%), linear-gradient(160deg, transparent 55%, rgb(245 197 66 / .18) 56%, transparent 57.5%),
+    linear-gradient(35deg, transparent 68%, rgb(255 255 255 / .09) 69%, transparent 71%), linear-gradient(80deg, transparent 18%, rgb(255 255 255 / .06) 19%, transparent 20.5%),
+    radial-gradient(ellipse at 30% 20%, rgb(255 255 255 / .09), transparent 60%), #141418; }
 .card.back.empty { background: none; border: 1px dashed var(--line); box-shadow: none; }
 /* 바카라에서 받지 않은 세 번째 칸. 공개가 끝난 뒤에만 흐려진다. */
 .card.back.unused { opacity: .35; }
@@ -137,8 +153,8 @@ button:not(:disabled) { cursor: pointer; }
 @keyframes banner-out { to { opacity: 0; transform: scale(.95); } }
 @media (prefers-reduced-motion: reduce) { .result-banner { animation: banner-out .01s linear 2.2s forwards; } }
 /* 딜러를 위 가운데, 플레이어·타이·뱅커 자리를 그 아래에 둔 테이블 */
-.felt { position: relative; margin-top: 20px; padding: 20px 16px 24px; border: 1px solid var(--line); border-radius: 32px 32px 20px 20px;
-  background: radial-gradient(ellipse at 50% 0%, rgb(0 242 254 / .12), transparent 60%), var(--panel-deep); }
+.felt { position: relative; margin-top: 20px; padding: 20px 16px 24px; border: 1px solid var(--felt-border, var(--line)); border-radius: 32px 32px 20px 20px;
+  background: var(--felt-bg, radial-gradient(ellipse at 50% 0%, rgb(0 242 254 / .12), transparent 60%), var(--panel-deep)); }
 .dealer { display: grid; justify-items: center; }
 /* 결과 기록판: 오른쪽 위에 12줄 × 6칸 격자를 두고 왼쪽부터 채운다. 좁은 화면에서는 딜러 위 오른쪽에 둔다. */
 .road { --cell: 22px; position: absolute; top: 14px; right: 14px; z-index: 1; padding: 8px 10px 10px;
@@ -593,7 +609,7 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .room-row li > div b { font-size: 1.05rem; }
 .room-row button, .room-row a.button { align-self: stretch; padding: 8px 16px; color: var(--text); border: 1px solid var(--line-strong); text-align: center; }
 @media (max-width: 720px) { .room-row { grid-auto-columns: 72%; } }
-.poker-pot { margin-top: 20px; padding: 12px 16px; text-align: center; border: 1px solid var(--line); border-radius: 16px; background: radial-gradient(ellipse at 50% 0%, rgb(0 242 254 / .12), transparent 70%), var(--panel-deep); }
+.poker-pot { margin-top: 20px; padding: 12px 16px; text-align: center; border: 1px solid var(--felt-border, var(--line)); border-radius: 16px; background: var(--felt-bg, radial-gradient(ellipse at 50% 0%, rgb(0 242 254 / .12), transparent 70%), var(--panel-deep)); }
 .poker-pot p { margin: 4px 0; }
 .poker-pot b { color: var(--cyan); font-size: 1.4rem; }
 .poker-pot .label { margin: 0; }
@@ -817,6 +833,10 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .shop-grid li.equipped { border-color: var(--cyan); box-shadow: var(--glow); }
 .shop-preview { display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 130px; border-radius: 10px; background: var(--well); }
 .shop-preview .dealer-image { width: 120px; }
+/* 테이블 바닥 미리보기: 게임과 같은 --felt-bg를 쓰는 작은 타원 테이블에 착용한 카드 뒷면 두 장을 올린다. */
+.felt-swatch { display: flex; justify-content: center; align-items: center; gap: 8px; width: 88%; height: 112px; border-radius: 50% / 42%;
+  border: 1.5px solid var(--felt-border, var(--line)); background: var(--felt-bg, radial-gradient(ellipse at 50% 0%, rgb(0 242 254 / .12), transparent 60%), var(--panel-deep)); }
+.felt-swatch .card { width: 40px; height: 58px; }
 .shop-preview .avatar-image { width: 120px; height: 120px; object-fit: contain; }
 .shop-name { display: flex; justify-content: space-between; gap: 8px; margin: 0; }
 .shop-name span { color: var(--text-secondary); white-space: nowrap; }
@@ -832,6 +852,8 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
   .shop-preview { min-height: 100px; gap: 4px; }
   .shop-preview .card { width: 46px; height: 66px; }
   .shop-preview .dealer-image, .shop-preview .avatar-image { width: 90px; height: 90px; }
+  .felt-swatch { height: 86px; gap: 4px; }
+  .felt-swatch .card { width: 30px; height: 44px; }
   .shop-name { flex-direction: column; gap: 2px; font-size: .9rem; }
   .shop-grid button { width: 100%; padding-left: 6px; padding-right: 6px; font-size: .85rem; }
 }
@@ -1094,7 +1116,7 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 /* 드래곤 타이거 — 드래곤은 빨강, 타이거는 파랑(기록판 빅로드 색과 같다). 카드는 공통 뒷면·뒤집기(.card-flip)를 쓴다. */
 .game-dragontiger .game-en { color: var(--rose); }
 .dt-felt { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px 24px; margin-top: 20px; padding: 24px;
-  border-radius: 24px; border: 1.5px solid var(--line-strong); background: radial-gradient(ellipse at 50% 0%, rgb(245 197 66 / .12), transparent 65%), var(--well); }
+  border-radius: 24px; border: 1.5px solid var(--felt-border, var(--line-strong)); background: var(--felt-bg, radial-gradient(ellipse at 50% 0%, rgb(245 197 66 / .12), transparent 65%), var(--well)); }
 .dt-cards { flex: 1; display: flex; justify-content: center; align-items: center; gap: 24px; min-width: 0; }
 /* 칸 폭을 고정해 카드가 열려도(서열이 나타나도) 옆 칸을 밀지 않는다. */
 .dt-hand { position: relative; box-sizing: border-box; flex: 0 1 150px; min-width: 0; display: grid; justify-items: center; gap: 8px; padding: 14px 12px; border-radius: 18px; border: 1.5px solid; transition: box-shadow .3s; }
@@ -1162,7 +1184,8 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .video-poker { max-width: none; }
 .game-videopoker .game-en { color: var(--cyan); }
 .vp-layout { display: grid; gap: 16px 24px; margin-top: 16px; }
-.vp-machine { margin-top: 0; display: grid; gap: 14px; justify-items: center; }
+/* 비디오 포커는 기계 화면이라 테이블 바닥 상품을 쓰지 않는다. */
+.vp-machine { --felt-bg: initial; --felt-border: initial; margin-top: 0; display: grid; gap: 14px; justify-items: center; }
 .vp-paytable { width: 100%; max-width: 520px; border-collapse: collapse; font-size: .82rem; }
 .vp-paytable th { padding: 3px 10px; text-align: left; font-weight: 700; color: var(--text-soft); }
 .vp-paytable td { padding: 3px 10px; text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; }

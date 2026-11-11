@@ -19,11 +19,12 @@ export function placeholderCounts(storage: Storage = browserStorage): Record<Ite
   let saved: Record<string, unknown> = {};
   try { const parsed: unknown = JSON.parse(storage.get(COUNTS_KEY) ?? '{}'); if (parsed && typeof parsed === 'object') saved = parsed as Record<string, unknown>; } catch { /* 처음 값 사용 */ }
   const pick = (kind: ItemKind) => { const n = saved[kind]; return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 12 ? n : 3; };
-  return { CARD_BACK: pick('CARD_BACK'), DEALER: pick('DEALER'), AVATAR: pick('AVATAR'), NAME_FRAME: pick('NAME_FRAME') };
+  return { CARD_BACK: pick('CARD_BACK'), DEALER: pick('DEALER'), AVATAR: pick('AVATAR'), NAME_FRAME: pick('NAME_FRAME'), TABLE_FELT: pick('TABLE_FELT') };
 }
 const sections: { kind: ItemKind; title: string; short: string; note: string }[] = [
   { kind: 'CARD_BACK', title: '카드 뒷면 무늬', short: '카드 뒷면', note: '바카라·블랙잭·세븐 포커·비디오 포커·드래곤 타이거의 카드 뒷면에 보여요.' },
   { kind: 'DEALER', title: '딜러 캐릭터', short: '딜러', note: '바카라·블랙잭 테이블의 딜러로 나와요.' },
+  { kind: 'TABLE_FELT', title: '테이블 바닥', short: '테이블', note: '바카라·블랙잭·드래곤 타이거·얼티밋 홀덤·텍사스 홀덤 테이블 바닥과 세븐 포커·하이로우 팟 칸에 내 화면에서만 보여요.' },
   { kind: 'AVATAR', title: '내 캐릭터', short: '내 캐릭터', note: '세븐 포커·텍사스 홀덤·하이로우에서 내 자리에 나오고, 같은 테이블 사람들도 봐요.' },
   { kind: 'NAME_FRAME', title: '닉네임 테두리', short: '테두리', note: '상단 닉네임, 멀티 자리, 채팅, 크래시 참가자, 로비 랭킹에서 내 닉네임에 둘러지고 다른 사람들도 봐요.' },
 ];
@@ -44,6 +45,7 @@ const topbarHeight = () => document.querySelector('.topbar')?.getBoundingClientR
 
 /** 상품 미리보기. 착용 상태와 같은 data 속성을 써서 게임 화면과 똑같이 보인다. */
 function Preview({ item, nickname }: { item: ShopItem; nickname: string }) {
+  if (item.kind === 'TABLE_FELT') return <div className="shop-preview" data-table-felt={item.id}><div className="felt-swatch"><div className="card back" aria-hidden="true" /><div className="card back" aria-hidden="true" /></div></div>;
   if (item.kind === 'NAME_FRAME') return <div className="shop-preview"><NameTag name={nickname} frame={item.id} /></div>;
   if (item.kind === 'AVATAR') return <div className="shop-preview"><img className="avatar-image" src={avatarArt(item.id).src} alt="" width="512" height="512" /></div>;
   return item.kind === 'CARD_BACK'
@@ -152,12 +154,12 @@ export function ShopPage() {
   };
 
   const locked = pending || Boolean(uncertain);
-  const equipped = (item: ShopItem) => shop && { CARD_BACK: shop.cardBack, DEALER: shop.dealer, AVATAR: shop.avatar, NAME_FRAME: shop.nameFrame }[item.kind] === item.id;
+  const equipped = (item: ShopItem) => shop && { CARD_BACK: shop.cardBack, DEALER: shop.dealer, AVATAR: shop.avatar, NAME_FRAME: shop.nameFrame, TABLE_FELT: shop.tableFelt }[item.kind] === item.id;
   return <div className="shop-page">
     <a className="back-link" href={ROUTE_HREF.home}>← 로비</a>
     <div className="shop-heading"><div><p className="eyebrow">SHOP</p><h1>상점</h1></div>
       <p className="shop-balance">{shop ? `보유 ${chips(shop.balance)}칩` : ' '}</p></div>
-    <p className="admin-note">칩으로 사면 계속 가지고 있어요. 카드 뒷면·딜러는 내 화면에만, 내 캐릭터와 닉네임 테두리는 다른 사람들에게도 보여요. 게임이 진행 중이거나 포커 자리에 앉아 있으면 살 수 없어요.</p>
+    <p className="admin-note">칩으로 사면 계속 가지고 있어요. 카드 뒷면·딜러·테이블 바닥은 내 화면에만, 내 캐릭터와 닉네임 테두리는 다른 사람들에게도 보여요. 게임이 진행 중이거나 포커 자리에 앉아 있으면 살 수 없어요.</p>
     {message && <p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'notice' : 'message'}>{message.text}</p>}
     {uncertain && <button type="button" className="primary" disabled={pending} onClick={() => void buy(uncertain.itemId, uncertain.requestId)}>같은 요청 확인·재시도</button>}
     {/* 분류 제목·설명은 고정이라 먼저 그리고, 상품 칸만 불러오는 동안 같은 크기의 빈 칸으로 둔다. 못 불러오면 위 안내만 남는다. */}

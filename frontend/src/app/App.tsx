@@ -91,8 +91,8 @@ export function App() {
   // 화면마다 배경음 테마를 바꾼다(소리 설정에서 배경음을 켠 경우에만 들림).
   useEffect(() => { sound.setMusic(musicFor(route)); }, [route]);
 
-  // 상점에서 착용한 카드 뒷면·딜러는 이 속성에 맞춘 CSS 변수로 모든 게임 화면에 적용된다.
-  return <main data-card-back={me?.cardBack} data-dealer={me?.dealer}>
+  // 상점에서 착용한 카드 뒷면·딜러·테이블 바닥은 이 속성에 맞춘 CSS 변수로 모든 게임 화면에 적용된다.
+  return <main data-card-back={me?.cardBack} data-dealer={me?.dealer} data-table-felt={me?.tableFelt}>
     <header className="topbar">
       <a className="brand" href={ROUTE_HREF.home}>VOICEDEAL</a>
       <div className="topbar-side">
