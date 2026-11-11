@@ -4,7 +4,8 @@
 set -euo pipefail
 
 app=/opt/voicedeal
-web=/srv/voicedeal/web
+# Caddy가 /srv/voicedeal/web을 내보낸다. 새 화면은 그 옆 web.new에 풀고 web과 바꾼다(2026-11-11 "/srv/voicedeal/web"으로 잘못 바꿔 화면이 web/web에 들어가던 것을 되돌림).
+web=/srv/voicedeal
 backups=/var/backups/voicedeal
 predeploy=""
 
