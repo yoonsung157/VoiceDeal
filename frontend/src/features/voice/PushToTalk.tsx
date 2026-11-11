@@ -9,20 +9,20 @@ import { playSound, sound } from '../../shared/sound/engine';
  * 상시 듣기(onHeard가 있고 canListen일 때)는 들은 문장을 onHeard로 바로 넘긴다. 켜 있는 동안 누르고 말하기는 쉰다(마이크 하나).
  * 받을 수 없는 때(disabled) 들린 문장은 적용하지 않고 무시했다고만 알린다. 화면을 떠나거나 게임 화면을 나가면 꺼진다.
  */
-export function PushToTalk({ session, busy, recording, disabled, onBegin, label = '누르고 말하기', onHeard, canListen = false }: {
+export function PushToTalk({ session, busy, recording, disabled, onBegin, label = '누르고 말하기', onHeard, onSpeechStart, canListen = false }: {
   session: VoiceSession; busy: boolean; recording: boolean; disabled: boolean; onBegin: () => void; label?: string;
-  onHeard?: (transcript: string) => void; canListen?: boolean;
+  onHeard?: (transcript: string) => void; onSpeechStart?: () => void; canListen?: boolean;
 }) {
   const [listen, setListen] = useState<ListenState>({ on: false });
   const [ignored, setIgnored] = useState<string | null>(null);
-  // 리스너 콜백은 처음 렌더의 것이라 최신 disabled·onHeard를 ref로 본다.
-  const latest = useRef({ disabled, onHeard });
-  latest.current = { disabled, onHeard };
+  // 리스너 콜백은 처음 렌더의 것이라 최신 disabled·onHeard·onSpeechStart를 ref로 본다.
+  const latest = useRef({ disabled, onHeard, onSpeechStart });
+  latest.current = { disabled, onHeard, onSpeechStart };
   const [listener] = useState(() => new ContinuousListener((transcript) => {
     if (latest.current.disabled) { setIgnored(transcript); return; }
     setIgnored(null);
     latest.current.onHeard?.(transcript);
-  }, setListen));
+  }, setListen, undefined, undefined, () => latest.current.onSpeechStart?.()));
   useEffect(() => {
     const hide = () => { if (document.hidden) listener.stop('화면을 떠나 상시 듣기를 껐어요.'); };
     const leave = () => listener.stop();

@@ -74,7 +74,10 @@ export function GameVoice<T, F = never>({ id, title, talkLabel, mockLabel, help,
     ticket.current = { value: capture() };
     setFollow(null);
   };
-  const heard = (transcript: string) => { prepare(); handle.current(transcript, 'browser'); };
+  // 상시 듣기: 말하기 시작한 직후에 표식을 잡고(speechStart), 문장이 끝나면 그 표식으로 적용한다. 그래서 말하는 사이에
+  // 판이나 상대 베팅이 바뀌면 게임이 알아채 실행하지 않는다(2026-11-11 점검 ⑧). 시작 신호가 없었으면 끝난 순간에 잡는다.
+  const speechStart = () => prepare();
+  const heard = (transcript: string) => { if (!ticket.current) prepare(); handle.current(transcript, 'browser'); };
   const begin = () => {
     prepare();
     const phrase = mockPhrase?.();
@@ -91,7 +94,7 @@ export function GameVoice<T, F = never>({ id, title, talkLabel, mockLabel, help,
       </select>}
     </div>
     {mode === 'browser' && !supported && <p className="voice-help" role="status">{unsupportedVoiceText()}</p>}
-    <PushToTalk session={session} busy={busy} recording={state.phase === 'recording'} disabled={blocked} onBegin={begin} label={talkLabel} onHeard={heard} canListen={mode === 'browser' && supported} />
+    <PushToTalk session={session} busy={busy} recording={state.phase === 'recording'} disabled={blocked} onBegin={begin} label={talkLabel} onHeard={heard} onSpeechStart={speechStart} canListen={mode === 'browser' && supported} />
     <p className="voice-help">{help} · 음성은 브라우저의 인식 서비스(Chrome은 Google)로 보내져 글자로 바뀌어요</p>
     {busy && <p className="voice-help" role="status">{state.phase === 'recording' ? '듣고 있어요 · 놓으면 종료' : state.phase === 'processing' ? '음성 처리 중' : '마이크 시작을 기다리는 중'}</p>}
     {(state.phase === 'error' || state.phase === 'canceled') && <p className="voice-help" role="status">{state.message}</p>}

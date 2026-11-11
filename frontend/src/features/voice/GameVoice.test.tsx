@@ -107,6 +107,38 @@ it('아이폰 Safari는 인식 API를 그대로 쓴다', () => {
   }
 });
 
+it('상시 듣기는 말하기 시작한 때의 표식으로 적용해, 말하는 사이 바뀐 상황을 게임이 알 수 있다', () => {
+  // 2026-11-11 점검 ⑧: 예전에는 문장이 끝난 순간의 표식을 넘겨 "말하는 동안 바뀌었는지" 비교가 늘 통과했다.
+  type Result = { isFinal: boolean; length: number; 0: { transcript: string } };
+  let current: { interimResults: boolean; onresult: ((e: { resultIndex: number; results: Result[] }) => void) | null } | null = null;
+  const browser = window as unknown as { SpeechRecognition?: unknown };
+  browser.SpeechRecognition = class {
+    lang = ''; continuous = false; interimResults = false;
+    onstart = null; onresult = null; onerror = null; onend = null;
+    constructor() { current = this as never; }
+    start() {} stop() {} abort() {}
+  };
+  const result = (transcript: string, isFinal: boolean): Result => ({ isFinal, length: 1, 0: { transcript } });
+  try {
+    let version = 1;
+    const apply = vi.fn((): VoiceResult => ({ message: '콜을 보냈어요.', applied: true }));
+    render(<GameVoice {...base} ready capture={() => version} apply={apply} />);
+    fireEvent.click(screen.getByRole('button', { name: /상시 듣기/ }));
+    expect(current!.interimResults).toBe(true);
+
+    current!.onresult!({ resultIndex: 0, results: [result('콜', false)] });
+    version = 2; // 말하는 사이 상대가 레이즈
+    current!.onresult!({ resultIndex: 0, results: [result('콜', true)] });
+    expect(apply).toHaveBeenLastCalledWith('콜', 1);
+
+    // 다음 문장은 그 문장을 말하기 시작한 때의 표식을 쓴다. 중간 결과 없이 끝나면 끝난 때의 표식이다.
+    current!.onresult!({ resultIndex: 1, results: [result('콜', true), result('다이', true)] });
+    expect(apply).toHaveBeenLastCalledWith('다이', 2);
+  } finally {
+    delete browser.SpeechRecognition;
+  }
+});
+
 it('인식을 지원하면 누르고 말하기를 열고 안내 문구에 인식 서비스 안내를 붙인다', () => {
   const browser = window as unknown as { SpeechRecognition?: unknown };
   browser.SpeechRecognition = class {};

@@ -32,13 +32,33 @@ it('켜면 한국어 연속 인식을 돌리고 문장이 끝날 때마다 바�
   const { l, heard, state } = listener();
   l.start();
   expect(state).toHaveBeenLastCalledWith({ on: true });
-  expect(last()).toMatchObject({ lang: 'ko-KR', continuous: true, interimResults: false, started: true });
+  expect(last()).toMatchObject({ lang: 'ko-KR', continuous: true, interimResults: true, started: true });
   last().say(' 뱅커 오백 ');
   expect(heard).toHaveBeenLastCalledWith('뱅커 오백');
   // 다음 결과 묶음은 resultIndex부터 새 문장만 본다
   last().onresult?.({ resultIndex: 1, results: Object.assign([Object.assign([{ transcript: '뱅커 오백' }], { isFinal: true }), Object.assign([{ transcript: '히트' }], { isFinal: true })], { length: 2 }) } as never);
   expect(heard).toHaveBeenCalledTimes(2);
   expect(heard).toHaveBeenLastCalledWith('히트');
+});
+
+it('문장마다 말하기 시작(첫 중간 결과)을 한 번 알리고, 중간 결과는 적용하지 않는다', () => {
+  const heard = vi.fn(); const started = vi.fn();
+  const l = new ContinuousListener(heard, vi.fn(), FakeRecognition, 60_000, started);
+  l.start();
+  const interim = (t: string) => Object.assign([{ transcript: t }], { isFinal: false });
+  const final = (t: string) => Object.assign([{ transcript: t }], { isFinal: true });
+  last().onresult?.({ resultIndex: 0, results: Object.assign([interim('뱅')], { length: 1 }) } as never);
+  last().onresult?.({ resultIndex: 0, results: Object.assign([interim('뱅커')], { length: 1 }) } as never);
+  expect(started).toHaveBeenCalledTimes(1);
+  expect(heard).not.toHaveBeenCalled();
+  last().onresult?.({ resultIndex: 0, results: Object.assign([final('뱅커 오백')], { length: 1 }) } as never);
+  expect(started).toHaveBeenCalledTimes(1);
+  expect(heard).toHaveBeenLastCalledWith('뱅커 오백');
+  // 중간 결과 없이 끝난 다음 문장은 끝날 때 시작을 알린 뒤 넘긴다.
+  last().onresult?.({ resultIndex: 1, results: Object.assign([final('뱅커 오백'), final('취소')], { length: 2 }) } as never);
+  expect(started).toHaveBeenCalledTimes(2);
+  expect(heard).toHaveBeenLastCalledWith('취소');
+  expect(started.mock.invocationCallOrder[1]).toBeLessThan(heard.mock.invocationCallOrder[1]);
 });
 
 it('브라우저가 인식을 끝내면 꺼질 때까지 다시 시작한다', () => {

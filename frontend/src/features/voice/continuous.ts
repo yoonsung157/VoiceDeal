@@ -28,12 +28,20 @@ export class ContinuousListener {
   private restart?: ReturnType<typeof setTimeout>;
   private startedAt = 0;
   private quickEnds = 0;
+  /** 이번 인식에서 말하기 시작을 알린 문장 번호. 같은 문장의 중간 결과마다 다시 알리지 않는다. */
+  private begun = new Set<number>();
 
+  /**
+   * onSpeechStart는 한 문장을 말하기 시작한 직후(그 문장의 첫 중간 결과)에 불린다. 게임은 이때 판·금액 표식을 잡아,
+   * 말하는 동안 상대가 레이즈하는 등 상황이 바뀌었는지 문장이 끝난 뒤 비교한다. 예전에는 문장이 끝난 순간에 표식을 잡아
+   * 비교가 늘 통과했다(2026-11-11 점검 ⑧). 중간 결과 없이 끝난 문장은 끝난 순간에 알린다.
+   */
   constructor(
     private readonly onHeard: (transcript: string) => void,
     private readonly onState: (state: ListenState) => void,
     private readonly Constructor: ReturnType<typeof recognitionConstructor> | null = recognitionConstructor(),
     private readonly idleMs = IDLE_MS,
+    private readonly onSpeechStart: () => void = () => {},
   ) {}
 
   get listening() { return this.on; }
@@ -61,13 +69,20 @@ export class ContinuousListener {
     this.recognition = recognition;
     recognition.lang = 'ko-KR';
     recognition.continuous = true;
-    recognition.interimResults = false;
+    // 중간 결과는 적용하지 않고 "말하기 시작" 시점을 알아내는 데만 쓴다.
+    recognition.interimResults = true;
+    this.begun = new Set();
     recognition.onstart = () => { this.startedAt = Date.now(); };
     recognition.onresult = (event) => {
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i];
-        const transcript = result.isFinal && result.length ? result[0].transcript.trim() : '';
+        if (!result.isFinal) {
+          if (!this.begun.has(i)) { this.begun.add(i); this.onSpeechStart(); }
+          continue;
+        }
+        const transcript = result.length ? result[0].transcript.trim() : '';
         if (!transcript) continue;
+        if (!this.begun.has(i)) { this.begun.add(i); this.onSpeechStart(); }
         this.quickEnds = 0;
         this.resetIdle();
         this.onHeard(transcript);
