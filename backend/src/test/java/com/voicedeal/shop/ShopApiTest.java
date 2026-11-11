@@ -76,6 +76,24 @@ class ShopApiTest extends PostgresIntegrationTest {
             .andExpect(jsonPath("$.seats[0].avatar").value("AVATAR_HOODIE"));
     }
 
+    @Test void tableFeltIsBoughtAndEquippedForMyScreenOnly() throws Exception {
+        var user = actor();
+        user.client.get("/api/shop").andExpect(jsonPath("$.tableFelt").value("FELT_NEON"))
+            .andExpect(jsonPath("$.items[?(@.id=='FELT_NEON')].owned").value(true))
+            .andExpect(jsonPath("$.items[?(@.id=='FELT_GREEN')].price").value(20000))
+            .andExpect(jsonPath("$.items[?(@.id=='FELT_PURPLE')].price").value(20000))
+            .andExpect(jsonPath("$.items[?(@.id=='FELT_VELVET')].price").value(30000))
+            .andExpect(jsonPath("$.items[?(@.id=='FELT_MIDNIGHT')].price").value(30000))
+            .andExpect(jsonPath("$.items[?(@.id=='FELT_MARBLE')].price").value(50000));
+        jdbc.sql("UPDATE users SET chip_balance=60000 WHERE id=:id").param("id",user.id).update();
+        user.client.post("/api/shop/FELT_MARBLE/buy", buy(UUID.randomUUID())).andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(10000));
+        user.client.post("/api/shop/equip", equip("FELT_GREEN")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_OWNED"));
+        user.client.post("/api/shop/equip", equip("FELT_MARBLE")).andExpect(status().isOk()).andExpect(jsonPath("$.tableFelt").value("FELT_MARBLE"))
+            .andExpect(jsonPath("$.cardBack").value("BACK_RACCOON")).andExpect(jsonPath("$.nameFrame").value("FRAME_NONE"));
+        user.client.get("/api/me").andExpect(jsonPath("$.tableFelt").value("FELT_MARBLE"));
+        user.client.post("/api/shop/equip", equip("FELT_NEON")).andExpect(status().isOk()).andExpect(jsonPath("$.tableFelt").value("FELT_NEON"));
+    }
+
     @Test void nameFrameIsBoughtEquippedAndShownToOthers() throws Exception {
         var user = actor();
         user.client.get("/api/shop").andExpect(jsonPath("$.nameFrame").value("FRAME_NONE"))
