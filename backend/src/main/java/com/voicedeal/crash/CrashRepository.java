@@ -26,7 +26,7 @@ public class CrashRepository {
 	}
 
 	/** 크래시 한 판의 베팅. cashout은 멈춘 배수(아직이거나 졌으면 null)다. */
-	public record Bet(long id, long userId, String nickname, String nameFrame, long stake, String status, String outcome, Long payout,
+	public record Bet(long id, long userId, String nickname, String nameFrame, String nameColor, long stake, String status, String outcome, Long payout,
 			BigDecimal cashout) {
 	}
 
@@ -124,7 +124,7 @@ public class CrashRepository {
 	/** 취소하지 않은 그 판 베팅(큰 금액부터). userId가 있으면 그 사람 것만. */
 	public List<Bet> bets(long roundId, Long userId) {
 		return jdbc.sql("""
-				SELECT b.id, sp.user_id, u.nickname, u.name_frame, b.stake_amount, b.status, b.outcome, b.payout_amount,
+				SELECT b.id, sp.user_id, u.nickname, u.name_frame, u.name_color, b.stake_amount, b.status, b.outcome, b.payout_amount,
 				       c.cashout
 				FROM bets b JOIN session_players sp ON sp.id = b.session_player_id JOIN users u ON u.id = sp.user_id
 				JOIN crash_bets c ON c.bet_id = b.id
@@ -134,7 +134,7 @@ public class CrashRepository {
 				""")
 				.param("roundId", roundId)
 				.param("userId", userId)
-				.query((rs, n) -> new Bet(rs.getLong("id"), rs.getLong("user_id"), rs.getString("nickname"), rs.getString("name_frame"),
+				.query((rs, n) -> new Bet(rs.getLong("id"), rs.getLong("user_id"), rs.getString("nickname"), rs.getString("name_frame"), rs.getString("name_color"),
 						rs.getLong("stake_amount"), rs.getString("status"), rs.getString("outcome"),
 						rs.getObject("payout_amount", Long.class), rs.getBigDecimal("cashout")))
 				.list();

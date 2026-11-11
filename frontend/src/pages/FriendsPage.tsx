@@ -78,7 +78,7 @@ export function FriendsPage() {
       </form>
       {found && (found.length === 0 ? <p className="muted">찾는 닉네임이 없어요.</p>
         : <ul className="friends-list">{found.map((person) => <li key={person.userId}>
-          <NameTag name={person.nickname} frame={person.nameFrame} />
+          <NameTag name={person.nickname} frame={person.nameFrame} color={person.nameColor} />
           {person.relation === 'NONE' ? <button type="button" className="primary" disabled={busy}
             onClick={() => void run(() => requestFriend(person.userId), `${person.nickname}님에게 친구 요청을 보냈어요.`)}>친구 요청</button>
             : person.relation === 'INCOMING' ? <button type="button" className="primary" disabled={busy}
@@ -90,7 +90,7 @@ export function FriendsPage() {
     {overview && overview.incoming.length > 0 && <section className="friends-panel" aria-labelledby="friends-incoming-title">
       <h2 id="friends-incoming-title">받은 친구 요청 {overview.incoming.length}</h2>
       <ul className="friends-list">{overview.incoming.map((person) => <li key={person.userId}>
-        <NameTag name={person.nickname} frame={person.nameFrame} />
+        <NameTag name={person.nickname} frame={person.nameFrame} color={person.nameColor} />
         <span className="friends-actions">
           <button type="button" className="primary" disabled={busy} onClick={() => void run(() => acceptFriend(person.userId), `${person.nickname}님과 친구가 됐어요.`)}>수락</button>
           <button type="button" className="ghost" disabled={busy} onClick={() => void run(() => declineFriend(person.userId), '요청을 거절했어요.')}>거절</button>
@@ -110,7 +110,7 @@ export function FriendsPage() {
           return <li key={friend.userId} className="friend-row">
             <div className="friend-who">
               <span className={`dot${friend.online ? ' ok' : ''}`} aria-hidden="true" />
-              <NameTag name={friend.nickname} frame={friend.nameFrame} />
+              <NameTag name={friend.nickname} frame={friend.nameFrame} color={friend.nameColor} />
               <span className="muted">{friend.online ? '접속 중' : '오프라인'}</span>
               {friend.room && <a className="friend-room" href={roomHref(friend.room.game, friend.room.roomId)}>
                 {GAME_LABELS[friend.room.game]} · {friend.room.name} 방에 있어요 →</a>}
@@ -133,7 +133,7 @@ export function FriendsPage() {
     {overview && overview.outgoing.length > 0 && <section className="friends-panel" aria-labelledby="friends-outgoing-title">
       <h2 id="friends-outgoing-title">보낸 친구 요청</h2>
       <ul className="friends-list">{overview.outgoing.map((person) => <li key={person.userId}>
-        <NameTag name={person.nickname} frame={person.nameFrame} />
+        <NameTag name={person.nickname} frame={person.nameFrame} color={person.nameColor} />
         <button type="button" className="ghost" disabled={busy} onClick={() => void run(() => removeFriend(person.userId), '요청을 취소했어요.')}>요청 취소</button>
       </li>)}</ul>
     </section>}

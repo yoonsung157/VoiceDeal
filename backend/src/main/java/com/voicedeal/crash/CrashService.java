@@ -63,7 +63,7 @@ public class CrashService {
 	}
 
 	/** 이번 판 건 사람. */
-	public record PlayerBet(String nickname, String nameFrame, long stake, BigDecimal cashout, String outcome, boolean me) {
+	public record PlayerBet(String nickname, String nameFrame, String nameColor, long stake, BigDecimal cashout, String outcome, boolean me) {
 	}
 
 	/**
@@ -114,7 +114,7 @@ public class CrashService {
 		MyBet mine = all.stream().filter(b -> b.userId() == userId).findFirst()
 				.map(b -> new MyBet(b.stake(), b.cashout(), b.outcome(), b.payout())).orElse(null);
 		List<PlayerBet> players = all.stream().limit(PLAYER_LIMIT)
-				.map(b -> new PlayerBet(b.nickname(), b.nameFrame(), b.stake(), b.cashout(), b.outcome(), b.userId() == userId)).toList();
+				.map(b -> new PlayerBet(b.nickname(), b.nameFrame(), b.nameColor(), b.stake(), b.cashout(), b.outcome(), b.userId() == userId)).toList();
 		return new TableView(table.phase(), roundId, crash.roundNo(roundId).orElse(null), table.phaseEndsAt(),
 				table.startedAt(), now, BETTING_SECONDS, CrashRules.GROWTH, CrashRules.MAX,
 				shown ? table.crashPoint() : null, watchers, balance, mine, players, all.size(), history);

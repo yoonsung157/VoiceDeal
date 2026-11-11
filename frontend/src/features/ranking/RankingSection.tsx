@@ -32,7 +32,7 @@ export function RankingSection() {
         : items.length
           ? <ol className="ranking">{items.map((entry) => <li key={entry.rank} className={`rank-${entry.rank}`}>
             <b className="rank-no" aria-label={`${entry.rank}위`}>{entry.rank}</b>
-            <span className="rank-name"><NameTag name={entry.nickname} frame={entry.nameFrame} /></span>
+            <span className="rank-name"><NameTag name={entry.nickname} frame={entry.nameFrame} color={entry.nameColor} /></span>
             <span className="rank-chips">{entry.balance.toLocaleString('ko-KR')}칩</span>
           </li>)}</ol>
           : <p className="account-meta">아직 랭킹에 오른 회원이 없어요.</p>}

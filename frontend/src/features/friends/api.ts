@@ -6,7 +6,7 @@ export const GAME_LABELS: Record<InviteGame, string> = { SEVEN_POKER: '세븐 �
 const GAME_PATHS: Record<InviteGame, string> = { SEVEN_POKER: 'seven-poker', HILO: 'hilo', HOLDEM: 'holdem' };
 export const roomHref = (game: InviteGame, roomId: number) => `#/${GAME_PATHS[game]}/${roomId}`;
 
-export interface Person { userId: number; nickname: string; nameFrame: string }
+export interface Person { userId: number; nickname: string; nameFrame: string; nameColor?: string }
 export interface Friend extends Person { online: boolean; room: { game: InviteGame; roomId: number; name: string } | null }
 export interface Invite { id: number; from: Person; to: Person; game: InviteGame; createdAt: string; expiresAt: string }
 export interface Overview { friends: Friend[]; incoming: Person[]; outgoing: Person[]; invitesIn: Invite[]; invitesOut: Invite[] }
@@ -16,7 +16,7 @@ export type Relation = 'NONE' | 'FRIEND' | 'INCOMING' | 'OUTGOING';
 export interface Found extends Person { relation: Relation }
 
 const isGame = (v: unknown): v is InviteGame => v === 'SEVEN_POKER' || v === 'HILO' || v === 'HOLDEM';
-const isPerson = (v: unknown): v is Person => isObject(v) && isNumber(v.userId) && typeof v.nickname === 'string' && typeof v.nameFrame === 'string';
+const isPerson = (v: unknown): v is Person => isObject(v) && isNumber(v.userId) && typeof v.nickname === 'string' && typeof v.nameFrame === 'string' && (v.nameColor === undefined || typeof v.nameColor === 'string');
 const isRoom = (v: unknown) => isObject(v) && isGame(v.game) && isNumber(v.roomId) && typeof v.name === 'string';
 const isFriend = (v: unknown): v is Friend => isPerson(v) && isObject(v) && typeof v.online === 'boolean' && (v.room === null || isRoom(v.room));
 const isInvite = (v: unknown): v is Invite => isObject(v) && isNumber(v.id) && isPerson(v.from) && isPerson(v.to) && isGame(v.game)

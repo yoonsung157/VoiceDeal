@@ -94,6 +94,29 @@ class ShopApiTest extends PostgresIntegrationTest {
         user.client.post("/api/shop/equip", equip("FELT_NEON")).andExpect(status().isOk()).andExpect(jsonPath("$.tableFelt").value("FELT_NEON"));
     }
 
+    @Test void nameColorIsBoughtEquippedAndShownToOthers() throws Exception {
+        var user = actor();
+        user.client.get("/api/shop").andExpect(jsonPath("$.nameColor").value("COLOR_NONE"))
+            .andExpect(jsonPath("$.items[?(@.id=='COLOR_NONE')].owned").value(true))
+            .andExpect(jsonPath("$.items[?(@.id=='COLOR_CYAN')].price").value(20000))
+            .andExpect(jsonPath("$.items[?(@.id=='COLOR_LIME')].price").value(20000))
+            .andExpect(jsonPath("$.items[?(@.id=='COLOR_PINK')].price").value(30000))
+            .andExpect(jsonPath("$.items[?(@.id=='COLOR_GOLD')].price").value(50000))
+            .andExpect(jsonPath("$.items[?(@.id=='COLOR_RAINBOW')].price").value(100000));
+        jdbc.sql("UPDATE users SET chip_balance=60000 WHERE id=:id").param("id",user.id).update();
+        user.client.post("/api/shop/COLOR_GOLD/buy", buy(UUID.randomUUID())).andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(10000));
+        user.client.post("/api/shop/equip", equip("COLOR_PINK")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_OWNED"));
+        user.client.post("/api/shop/equip", equip("COLOR_GOLD")).andExpect(status().isOk()).andExpect(jsonPath("$.nameColor").value("COLOR_GOLD"))
+            .andExpect(jsonPath("$.nameFrame").value("FRAME_NONE"));
+
+        user.client.get("/api/me").andExpect(jsonPath("$.nameColor").value("COLOR_GOLD"));
+        user.client.post("/api/chat", "{\"channel\":\"baccarat\",\"body\":\"색깔\"}").andExpect(status().isOk())
+            .andExpect(jsonPath("$.nameColor").value("COLOR_GOLD"));
+        actor().client.get("/api/chat?channel=baccarat").andExpect(jsonPath("$.messages[-1].nameColor").value("COLOR_GOLD"));
+        user.client.post("/api/seven-poker/rooms", "{\"requestId\":\""+UUID.randomUUID()+"\",\"name\":\"색깔 시험방\"}").andExpect(status().isOk())
+            .andExpect(jsonPath("$.seats[0].nameColor").value("COLOR_GOLD"));
+    }
+
     @Test void nameFrameIsBoughtEquippedAndShownToOthers() throws Exception {
         var user = actor();
         user.client.get("/api/shop").andExpect(jsonPath("$.nameFrame").value("FRAME_NONE"))

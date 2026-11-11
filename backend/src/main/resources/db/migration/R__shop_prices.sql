@@ -7,6 +7,7 @@
 -- 같은 날 딜러 원숭이(V33): "가격은 8만원" → 80,000. V35에서 딜러 캐릭터 '원숭이'(DEALER_MONKEY)로 옮겼다.
 -- 같은 날 닉네임 테두리(V39): 은빛 30,000, 금빛 50,000, 네온 80,000, 무지개 150,000(사용자 결정 "은빛부터 순서대로 3만 5만 8만 15만").
 -- 2026-11-11 테이블 바닥(V43): 기본 네온 무료, 카지노 그린·네온 퍼플 20,000, 레드 벨벳·미드나잇 블루 30,000, 블랙 마블 50,000(사용자가 가격을 정하지 않아 카드 뒷면 가격대에 맞춤).
+-- 같은 날 닉네임 색깔(V44): 기본 무료, 시안·라임 20,000, 핑크 30,000, 골드 50,000, 무지개 100,000(사용자가 가격을 정하지 않아 테두리보다 조금 낮게 맞춤).
 -- 상점 표(V16) 전 버전까지만 올리는 시험(target)에서도 반복 마이그레이션은 돌므로, 표가 없으면 건너뛴다.
 DO $$
 BEGIN
@@ -40,6 +41,12 @@ BEGIN
             WHEN 'FELT_VELVET'   THEN 30000
             WHEN 'FELT_MIDNIGHT' THEN 30000
             WHEN 'FELT_MARBLE'   THEN 50000
+            WHEN 'COLOR_NONE'    THEN 0
+            WHEN 'COLOR_CYAN'    THEN 20000
+            WHEN 'COLOR_LIME'    THEN 20000
+            WHEN 'COLOR_PINK'    THEN 30000
+            WHEN 'COLOR_GOLD'    THEN 50000
+            WHEN 'COLOR_RAINBOW' THEN 100000
             ELSE price END;
     END IF;
 END $$;

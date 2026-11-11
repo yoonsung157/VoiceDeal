@@ -19,7 +19,7 @@ export function placeholderCounts(storage: Storage = browserStorage): Record<Ite
   let saved: Record<string, unknown> = {};
   try { const parsed: unknown = JSON.parse(storage.get(COUNTS_KEY) ?? '{}'); if (parsed && typeof parsed === 'object') saved = parsed as Record<string, unknown>; } catch { /* 처음 값 사용 */ }
   const pick = (kind: ItemKind) => { const n = saved[kind]; return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 12 ? n : 3; };
-  return { CARD_BACK: pick('CARD_BACK'), DEALER: pick('DEALER'), AVATAR: pick('AVATAR'), NAME_FRAME: pick('NAME_FRAME'), TABLE_FELT: pick('TABLE_FELT') };
+  return { CARD_BACK: pick('CARD_BACK'), DEALER: pick('DEALER'), AVATAR: pick('AVATAR'), NAME_FRAME: pick('NAME_FRAME'), TABLE_FELT: pick('TABLE_FELT'), NAME_COLOR: pick('NAME_COLOR') };
 }
 const sections: { kind: ItemKind; title: string; short: string; note: string }[] = [
   { kind: 'CARD_BACK', title: '카드 뒷면 무늬', short: '카드 뒷면', note: '바카라·블랙잭·세븐 포커·비디오 포커·드래곤 타이거의 카드 뒷면에 보여요.' },
@@ -27,6 +27,7 @@ const sections: { kind: ItemKind; title: string; short: string; note: string }[]
   { kind: 'TABLE_FELT', title: '테이블 바닥', short: '테이블', note: '바카라·블랙잭·드래곤 타이거·얼티밋 홀덤·텍사스 홀덤 테이블 바닥과 세븐 포커·하이로우 팟 칸에 내 화면에서만 보여요.' },
   { kind: 'AVATAR', title: '내 캐릭터', short: '내 캐릭터', note: '세븐 포커·텍사스 홀덤·하이로우에서 내 자리에 나오고, 같은 테이블 사람들도 봐요.' },
   { kind: 'NAME_FRAME', title: '닉네임 테두리', short: '테두리', note: '상단 닉네임, 멀티 자리, 채팅, 크래시 참가자, 로비 랭킹에서 내 닉네임에 둘러지고 다른 사람들도 봐요.' },
+  { kind: 'NAME_COLOR', title: '닉네임 색깔', short: '닉네임 색', note: '테두리와 같은 곳에서 내 닉네임 글자색이 바뀌고 다른 사람들도 봐요. 착용한 테두리와 함께 보여요.' },
 ];
 
 /**
@@ -44,9 +45,11 @@ export function activeSectionIndex(tops: number[], line: number, atBottom: boole
 const topbarHeight = () => document.querySelector('.topbar')?.getBoundingClientRect().height ?? 0;
 
 /** 상품 미리보기. 착용 상태와 같은 data 속성을 써서 게임 화면과 똑같이 보인다. */
-function Preview({ item, nickname }: { item: ShopItem; nickname: string }) {
+/** 테두리·글자색 미리보기는 지금 착용한 다른 쪽(글자색·테두리)과 함께 보여 준다. */
+function Preview({ item, nickname, frame, color }: { item: ShopItem; nickname: string; frame: string; color: string }) {
   if (item.kind === 'TABLE_FELT') return <div className="shop-preview" data-table-felt={item.id}><div className="felt-swatch"><div className="card back" aria-hidden="true" /><div className="card back" aria-hidden="true" /></div></div>;
-  if (item.kind === 'NAME_FRAME') return <div className="shop-preview"><NameTag name={nickname} frame={item.id} /></div>;
+  if (item.kind === 'NAME_FRAME') return <div className="shop-preview"><NameTag name={nickname} frame={item.id} color={color} /></div>;
+  if (item.kind === 'NAME_COLOR') return <div className="shop-preview"><NameTag name={nickname} frame={frame} color={item.id} /></div>;
   if (item.kind === 'AVATAR') return <div className="shop-preview"><img className="avatar-image" src={avatarArt(item.id).src} alt="" width="512" height="512" /></div>;
   return item.kind === 'CARD_BACK'
     ? <div className="shop-preview" data-card-back={item.id}><div className="card back" aria-hidden="true" /><div className="card back" aria-hidden="true" /></div>
@@ -154,7 +157,7 @@ export function ShopPage() {
   };
 
   const locked = pending || Boolean(uncertain);
-  const equipped = (item: ShopItem) => shop && { CARD_BACK: shop.cardBack, DEALER: shop.dealer, AVATAR: shop.avatar, NAME_FRAME: shop.nameFrame, TABLE_FELT: shop.tableFelt }[item.kind] === item.id;
+  const equipped = (item: ShopItem) => shop && { CARD_BACK: shop.cardBack, DEALER: shop.dealer, AVATAR: shop.avatar, NAME_FRAME: shop.nameFrame, TABLE_FELT: shop.tableFelt, NAME_COLOR: shop.nameColor }[item.kind] === item.id;
   return <div className="shop-page">
     <a className="back-link" href={ROUTE_HREF.home}>← 로비</a>
     <div className="shop-heading"><div><p className="eyebrow">SHOP</p><h1>상점</h1></div>
@@ -176,7 +179,7 @@ export function ShopPage() {
         <div className="shop-preview" /><p className="shop-name"><strong>&nbsp;</strong><span>&nbsp;</span></p><button type="button" className="primary" tabIndex={-1} disabled>&nbsp;</button>
       </li>)}</ul>
       : <ul className="shop-grid">{shop.items.filter((item) => item.kind === section.kind).map((item) => <li key={item.id} className={equipped(item) ? 'equipped' : undefined}>
-        <Preview item={item} nickname={me.nickname} />
+        <Preview item={item} nickname={me.nickname} frame={shop.nameFrame} color={shop.nameColor} />
         <p className="shop-name"><strong>{item.name}</strong><span>{item.price ? `${chips(item.price)}칩` : '기본'}</span></p>
         {equipped(item) ? <p className="badge">착용 중</p>
           : item.owned ? <button type="button" className="cancel" disabled={locked} onClick={() => void equip(item.id)}>착용</button>

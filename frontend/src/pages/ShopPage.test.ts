@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { activeSectionIndex, placeholderCounts } from './ShopPage';
 
 const memory = (value: string | null) => ({ get: () => value, set: () => {}, remove: () => {} });
-const DEFAULT = { CARD_BACK: 3, DEALER: 3, AVATAR: 3, NAME_FRAME: 3, TABLE_FELT: 3 };
+const DEFAULT = { CARD_BACK: 3, DEALER: 3, AVATAR: 3, NAME_FRAME: 3, TABLE_FELT: 3, NAME_COLOR: 3 };
 
 it('상점 빈 칸 수는 분류마다 지난번 상품 수(1~12)를 쓰고, 처음이거나 이상한 값이면 3칸이다', () => {
   expect(placeholderCounts(memory(null))).toEqual(DEFAULT);

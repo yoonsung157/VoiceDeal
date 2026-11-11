@@ -107,7 +107,7 @@ export function App() {
         {me?.role === 'ADMIN' && <a className="topbar-link" href={ROUTE_HREF.admin}>관리자</a>}
         {me && <a className="topbar-link" href={ROUTE_HREF.shop}>상점</a>}
         {me && <FriendPulse userId={me.id} />}
-        {me && <a className="topbar-link who" href={ROUTE_HREF.my} title="마이페이지"><NameTag name={me.nickname} frame={me.nameFrame} /></a>}
+        {me && <a className="topbar-link who" href={ROUTE_HREF.my} title="마이페이지"><NameTag name={me.nickname} frame={me.nameFrame} color={me.nameColor} /></a>}
         <SettingsButton onTutorial={me ? () => setTutorialOpen(true) : undefined} />
         {me && <InboxButton userId={me.id} />}
         {me && <WalletBadge userId={me.id} />}

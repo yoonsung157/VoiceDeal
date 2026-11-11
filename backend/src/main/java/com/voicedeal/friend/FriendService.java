@@ -30,13 +30,13 @@ public class FriendService {
 	static final String INVITE_TTL = "3 minutes";
 	static final Set<String> GAMES = Set.of("SEVEN_POKER", "HILO", "HOLDEM");
 
-	public record Person(long userId, String nickname, String nameFrame) {
+	public record Person(long userId, String nickname, String nameFrame, String nameColor) {
 	}
 
 	public record Room(String game, long roomId, String name) {
 	}
 
-	public record Friend(long userId, String nickname, String nameFrame, boolean online, Room room) {
+	public record Friend(long userId, String nickname, String nameFrame, String nameColor, boolean online, Room room) {
 	}
 
 	public record Invite(long id, Person from, Person to, String game, String createdAt, String expiresAt) {
@@ -54,7 +54,7 @@ public class FriendService {
 	}
 
 	/** relation: NONE·FRIEND·INCOMING(그 사람이 나에게 요청)·OUTGOING(내가 요청). */
-	public record Found(long userId, String nickname, String nameFrame, String relation) {
+	public record Found(long userId, String nickname, String nameFrame, String nameColor, String relation) {
 	}
 
 	private final JdbcClient jdbc;
@@ -95,7 +95,7 @@ public class FriendService {
 	public Overview overview(long userId) {
 		touch(userId);
 		List<Friend> friends = jdbc.sql("""
-				SELECT u.id, u.nickname, u.name_frame, u.last_seen_at > now() - CAST(:window AS interval) AS online,
+				SELECT u.id, u.nickname, u.name_frame, u.name_color, u.last_seen_at > now() - CAST(:window AS interval) AS online,
 				       seat.game_type, seat.room_id, seat.room_name
 				FROM friendships f
 				JOIN users u ON u.id = CASE WHEN f.user_low = :me THEN f.user_high ELSE f.user_low END
@@ -114,7 +114,7 @@ public class FriendService {
 				.query((rs, n) -> {
 					String game = rs.getString("game_type");
 					Room room = game == null ? null : new Room(game, rs.getLong("room_id"), rs.getString("room_name"));
-					return new Friend(rs.getLong("id"), rs.getString("nickname"), rs.getString("name_frame"), rs.getBoolean("online"), room);
+					return new Friend(rs.getLong("id"), rs.getString("nickname"), rs.getString("name_frame"), rs.getString("name_color"), rs.getBoolean("online"), room);
 				}).list();
 		return new Overview(friends, pending(userId, false), pending(userId, true), invites(userId, true), invites(userId, false));
 	}
@@ -122,7 +122,7 @@ public class FriendService {
 	/** mine이면 내가 보낸 요청, 아니면 받은 요청. */
 	private List<Person> pending(long userId, boolean mine) {
 		return jdbc.sql("""
-				SELECT u.id, u.nickname, u.name_frame FROM friendships f
+				SELECT u.id, u.nickname, u.name_frame, u.name_color FROM friendships f
 				JOIN users u ON u.id = CASE WHEN f.user_low = :me THEN f.user_high ELSE f.user_low END
 				WHERE f.status = 'PENDING' AND :me IN (f.user_low, f.user_high) AND (f.requester_id = :me) = :mine
 				  AND u.status = 'ACTIVE'
@@ -134,15 +134,15 @@ public class FriendService {
 	private List<Invite> invites(long userId, boolean incoming) {
 		return jdbc.sql("""
 				SELECT i.id, i.game_type, i.created_at, i.expires_at,
-				       f.id AS f_id, f.nickname AS f_nick, f.name_frame AS f_frame, t.id AS t_id, t.nickname AS t_nick, t.name_frame AS t_frame
+				       f.id AS f_id, f.nickname AS f_nick, f.name_frame AS f_frame, f.name_color AS f_color, t.id AS t_id, t.nickname AS t_nick, t.name_frame AS t_frame, t.name_color AS t_color
 				FROM game_invites i JOIN users f ON f.id = i.from_user_id JOIN users t ON t.id = i.to_user_id
 				WHERE i.status = 'PENDING' AND i.expires_at > now() AND f.status = 'ACTIVE' AND t.status = 'ACTIVE'
 				  AND (CASE WHEN :incoming THEN i.to_user_id ELSE i.from_user_id END) = :me
 				ORDER BY i.created_at DESC
 				""").param("me", userId).param("incoming", incoming)
 				.query((rs, n) -> new Invite(rs.getLong("id"),
-						new Person(rs.getLong("f_id"), rs.getString("f_nick"), rs.getString("f_frame")),
-						new Person(rs.getLong("t_id"), rs.getString("t_nick"), rs.getString("t_frame")),
+						new Person(rs.getLong("f_id"), rs.getString("f_nick"), rs.getString("f_frame"), rs.getString("f_color")),
+						new Person(rs.getLong("t_id"), rs.getString("t_nick"), rs.getString("t_frame"), rs.getString("t_color")),
 						rs.getString("game_type"), rs.getObject("created_at", java.time.OffsetDateTime.class).toInstant().toString(),
 						rs.getObject("expires_at", java.time.OffsetDateTime.class).toInstant().toString()))
 				.list();
@@ -154,7 +154,7 @@ public class FriendService {
 		if (q.isEmpty() || q.length() > 30) throw ApiException.badRequest("INVALID_QUERY", "찾을 닉네임을 1~30자로 입력해 주세요.");
 		String like = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
 		return jdbc.sql("""
-				SELECT u.id, u.nickname, u.name_frame,
+				SELECT u.id, u.nickname, u.name_frame, u.name_color,
 				       CASE WHEN f.status = 'ACCEPTED' THEN 'FRIEND' WHEN f.status = 'PENDING' AND f.requester_id = :me THEN 'OUTGOING'
 				            WHEN f.status = 'PENDING' THEN 'INCOMING' ELSE 'NONE' END AS relation
 				FROM users u
@@ -162,7 +162,7 @@ public class FriendService {
 				WHERE u.id <> :me AND u.status = 'ACTIVE' AND u.nickname ILIKE :like
 				ORDER BY lower(u.nickname) = lower(:q) DESC, u.nickname LIMIT :limit
 				""").param("me", userId).param("like", like).param("q", q).param("limit", SEARCH_LIMIT)
-				.query((rs, n) -> new Found(rs.getLong("id"), rs.getString("nickname"), rs.getString("name_frame"), rs.getString("relation")))
+				.query((rs, n) -> new Found(rs.getLong("id"), rs.getString("nickname"), rs.getString("name_frame"), rs.getString("name_color"), rs.getString("relation")))
 				.list();
 	}
 
@@ -333,6 +333,6 @@ public class FriendService {
 	}
 
 	private static Person person(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
-		return new Person(rs.getLong("id"), rs.getString("nickname"), rs.getString("name_frame"));
+		return new Person(rs.getLong("id"), rs.getString("nickname"), rs.getString("name_frame"), rs.getString("name_color"));
 	}
 }

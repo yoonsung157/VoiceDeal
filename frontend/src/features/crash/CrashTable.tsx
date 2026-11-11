@@ -89,7 +89,7 @@ function Players({ view }: { view: CrashView | null }) {
     <p className="label">이번 판 · {view.playerCount}명 · 접속 {view.watchers}명</p>
     <ul>
       {view.players.map((p, i) => <li key={i} className={`${p.me ? 'me ' : ''}${p.cashout !== null ? 'cashed' : p.outcome === 'LOSE' ? 'lost' : ''}`}>
-        <span className="crash-player-name"><NameTag name={p.nickname} frame={p.nameFrame} />{p.me ? ' (나)' : ''}</span>
+        <span className="crash-player-name"><NameTag name={p.nickname} frame={p.nameFrame} color={p.nameColor} />{p.me ? ' (나)' : ''}</span>
         <span>{formatChips(p.stake)}칩</span>
         <span className="crash-player-result">{p.cashout !== null ? `${formatMultiplier(p.cashout)} · ${formatChips(payoutAt(p.stake, p.cashout))}칩` : p.outcome === 'LOSE' ? '터짐' : '—'}</span>
       </li>)}

@@ -5,7 +5,7 @@ import { isMe } from '../auth/api';
 import { parseRoute } from '../../app/routes';
 afterEach(() => vi.unstubAllGlobals());
 
-const shop: Shop = { items: [{ id: 'BACK_NEON', kind: 'CARD_BACK', name: '네온 그리드', price: 3000, owned: true }], cardBack: 'BACK_NEON', dealer: 'DEALER_CLASSIC', avatar: 'AVATAR_BEGGAR', nameFrame: 'FRAME_NEON', tableFelt: 'FELT_GREEN', balance: 7000 };
+const shop: Shop = { items: [{ id: 'BACK_NEON', kind: 'CARD_BACK', name: '네온 그리드', price: 3000, owned: true }], cardBack: 'BACK_NEON', dealer: 'DEALER_CLASSIC', avatar: 'AVATAR_BEGGAR', nameFrame: 'FRAME_NEON', nameColor: 'COLOR_GOLD', tableFelt: 'FELT_GREEN', balance: 7000 };
 it('상점 응답과 착용 상품이 든 로그인 정보를 받아들인다', () => {
   expect(isShop(shop)).toBe(true);
   expect(isShop({ ...shop, items: [{ id: 'X', kind: 'HAT', name: '?', price: 1, owned: false }] })).toBe(false);
@@ -15,6 +15,10 @@ it('상점 응답과 착용 상품이 든 로그인 정보를 받아들인다', 
   expect(isShop({ ...shop, nameFrame: undefined })).toBe(false);
   expect(isShop({ ...shop, items: [{ id: 'FELT_MARBLE', kind: 'TABLE_FELT', name: '블랙 마블', price: 50000, owned: false }] })).toBe(true);
   expect(isShop({ ...shop, tableFelt: undefined })).toBe(false);
+  expect(isShop({ ...shop, items: [{ id: 'COLOR_PINK', kind: 'NAME_COLOR', name: '핑크', price: 30000, owned: false }] })).toBe(true);
+  expect(isShop({ ...shop, nameColor: undefined })).toBe(false);
+  expect(isMe({ id: 1, loginId: 'a', nickname: 'b', balance: 1, nameColor: 'COLOR_GOLD' })).toBe(true);
+  expect(isMe({ id: 1, loginId: 'a', nickname: 'b', balance: 1, nameColor: 5 })).toBe(false);
   expect(isMe({ id: 1, loginId: 'a', nickname: 'b', balance: 1, tableFelt: 'FELT_GREEN' })).toBe(true);
   expect(isMe({ id: 1, loginId: 'a', nickname: 'b', balance: 1, tableFelt: 2 })).toBe(false);
   expect(isMe({ id: 1, loginId: 'a', nickname: 'b', balance: 1, nameFrame: 'FRAME_GOLD' })).toBe(true);
@@ -26,7 +30,7 @@ it('상점 응답과 착용 상품이 든 로그인 정보를 받아들인다', 
 });
 it('착용·잔액을 로그인 정보에 옮긴다', () => {
   expect(withEquipped({ id: 1, nickname: 'b', balance: 10000, cardBack: 'BACK_RACCOON' }, shop))
-    .toEqual({ id: 1, nickname: 'b', balance: 7000, cardBack: 'BACK_NEON', dealer: 'DEALER_CLASSIC', nameFrame: 'FRAME_NEON', tableFelt: 'FELT_GREEN' });
+    .toEqual({ id: 1, nickname: 'b', balance: 7000, cardBack: 'BACK_NEON', dealer: 'DEALER_CLASSIC', nameFrame: 'FRAME_NEON', nameColor: 'COLOR_GOLD', tableFelt: 'FELT_GREEN' });
 });
 it('같은 구매 확인은 요청 ID를 바꾸지 않고 재전송한다', async () => {
   const fetcher = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ requestId: 'r', itemId: 'BACK_NEON', price: 3000, balanceAfter: 7000 })));

@@ -16,7 +16,7 @@ public class UserRepository {
 		this.jdbc = jdbc;
 	}
 
-	private static final String ACCOUNT_COLUMNS = "id, login_id, nickname, password_hash, chip_balance, status, role, card_back, dealer, name_frame, table_felt";
+	private static final String ACCOUNT_COLUMNS = "id, login_id, nickname, password_hash, chip_balance, status, role, card_back, dealer, name_frame, name_color, table_felt";
 
 	public long create(String loginId, String nickname, String passwordHash) {
 		return jdbc.sql("""

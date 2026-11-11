@@ -159,7 +159,7 @@ export function SevenPokerRoom({ roomId }: { roomId: number }) {
       {hand ? rotateToMe(hand.players, room.mySeatNo).map((player) => <PlayerSeat key={player.seatNo} room={room} player={player} hand={hand} />)
         : rotateToMe(room.seats, room.mySeatNo).map((seat) => <div key={seat.seatNo} className={`poker-seat${seat.seatNo === room.mySeatNo ? ' mine' : ''}`}>
           <SeatAvatar avatar={seat.avatar} />
-          <p className="hand-title"><NameTag name={seat.nickname} frame={seat.nameFrame} />{seat.seatNo === room.mySeatNo && ' (나)'}{seat.host && <span className="seat-tag">방장</span>}</p>
+          <p className="hand-title"><NameTag name={seat.nickname} frame={seat.nameFrame} color={seat.nameColor} />{seat.seatNo === room.mySeatNo && ' (나)'}{seat.host && <span className="seat-tag">방장</span>}</p>
           <p className="muted">첫 판을 기다리는 중</p>
         </div>)}
     </div>

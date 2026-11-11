@@ -74,7 +74,7 @@ public class SevenPokerService {
 	}
 
 	/** avatar는 그 회원이 착용한 상점 캐릭터 ID(같은 테이블 모두에게 보임). */
-	public record SeatView(int seatNo, long userId, String nickname, boolean host, boolean away, boolean leaving, String avatar, String nameFrame) {
+	public record SeatView(int seatNo, long userId, String nickname, boolean host, boolean away, boolean leaving, String avatar, String nameFrame, String nameColor) {
 	}
 
 	/**
@@ -680,7 +680,7 @@ public class SevenPokerService {
 		List<SeatRow> seats = poker.seats(room.id());
 		List<SeatView> seatViews = seats.stream()
 				.map(seat -> new SeatView(seat.seatNo(), seat.userId(), seat.nickname(),
-						seat.userId() == current.hostUserId(), seat.away(), seat.leaveAfterHand(), seat.avatar(), seat.nameFrame()))
+						seat.userId() == current.hostUserId(), seat.away(), seat.leaveAfterHand(), seat.avatar(), seat.nameFrame(), seat.nameColor()))
 				.toList();
 		Integer mySeatNo = seats.stream()
 				.filter(seat -> seat.userId() == viewerId)

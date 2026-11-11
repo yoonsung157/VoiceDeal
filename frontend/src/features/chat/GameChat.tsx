@@ -101,7 +101,7 @@ export function GameChat({ channel, title }: { channel: string; title: string })
       <ol className="chat-list" ref={list} aria-live="polite">
         {messages.length === 0 && <li className="chat-empty">아직 채팅이 없어요. 먼저 인사해 보세요!</li>}
         {messages.map((m) => <li key={m.id} className={`chat-message${m.mine ? ' mine' : ''}`}>
-          <span className="chat-meta"><b className={m.admin ? 'chat-admin' : undefined}><NameTag name={m.nickname} frame={m.nameFrame} />{m.admin ? ' (관리자)' : ''}</b> <time dateTime={m.createdAt}>{chatTime(m.createdAt)}</time>
+          <span className="chat-meta"><b className={m.admin ? 'chat-admin' : undefined}><NameTag name={m.nickname} frame={m.nameFrame} color={m.nameColor} />{m.admin ? ' (관리자)' : ''}</b> <time dateTime={m.createdAt}>{chatTime(m.createdAt)}</time>
             {canModerate && <button type="button" className="chat-delete" onClick={() => void remove(m.id)} aria-label={`${m.nickname}의 메시지 지우기`}>지우기</button>}</span>
           <span className="chat-body">{m.body}</span>
         </li>)}

@@ -1625,15 +1625,26 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 /* 닉네임 테두리(상점 NAME_FRAME). 테두리 없음은 글자만 보인다. */
 .name-tag { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; line-height: 1.3; }
 .name-tag[data-name-frame] { padding: 0 .45em; border: 2px solid transparent; border-radius: 999px; }
-.name-tag[data-name-frame="FRAME_SILVER"] { border-color: #c9d1dc; background: rgb(201 209 220 / .1); color: #eef2f7; }
-.name-tag[data-name-frame="FRAME_GOLD"] { border-color: #e9b949; background: rgb(233 185 73 / .12); color: #ffe39a; box-shadow: 0 0 6px rgb(233 185 73 / .45); }
-.name-tag[data-name-frame="FRAME_NEON"] { border-color: #3ff0ff; color: #c9fbff; box-shadow: 0 0 6px #3ff0ff, inset 0 0 4px rgb(63 240 255 / .5); text-shadow: 0 0 6px rgb(63 240 255 / .8); }
-.name-tag[data-name-frame="FRAME_RAINBOW"] { color: #fff;
+/* 테두리는 테두리만 바꾸고 글자는 모두 흰색(2026-11-11 사용자 지시). 글자색은 아래 "닉네임 색깔"(.name-text[data-name-color])이 정한다. */
+.name-tag[data-name-frame] { color: #fff; }
+.name-tag[data-name-frame="FRAME_SILVER"] { border-color: #c9d1dc; background: rgb(201 209 220 / .1); }
+.name-tag[data-name-frame="FRAME_GOLD"] { border-color: #e9b949; background: rgb(233 185 73 / .12); box-shadow: 0 0 6px rgb(233 185 73 / .45); }
+.name-tag[data-name-frame="FRAME_NEON"] { border-color: #3ff0ff; box-shadow: 0 0 6px #3ff0ff, inset 0 0 4px rgb(63 240 255 / .5); }
+.name-tag[data-name-frame="FRAME_RAINBOW"] {
   background: linear-gradient(rgb(18 20 28), rgb(18 20 28)) padding-box,
     linear-gradient(90deg, #ff5f6d, #ffc371, #f9f871, #5ff59b, #4fc3ff, #b57bff, #ff5f6d) border-box;
   background-size: 100% 100%, 300% 100%; animation: name-rainbow 4s linear infinite; }
 @keyframes name-rainbow { to { background-position: 0 0, 300% 0; } }
-@media (prefers-reduced-motion: reduce) { .name-tag[data-name-frame="FRAME_RAINBOW"] { animation: none; } }
+/* 닉네임 색깔(상점 상품). 테두리 안쪽 글자에만 입혀 테두리와 따로 고를 수 있다. */
+.name-text[data-name-color="COLOR_CYAN"] { color: #5ff3ff; }
+.name-text[data-name-color="COLOR_LIME"] { color: #a3f75b; }
+.name-text[data-name-color="COLOR_PINK"] { color: #ff8fc7; }
+.name-text[data-name-color="COLOR_GOLD"] { color: #ffd45e; }
+.name-text[data-name-color="COLOR_RAINBOW"] { color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(90deg, #ff5f6d, #ffc371, #f9f871, #5ff59b, #4fc3ff, #b57bff, #ff5f6d); background-size: 300% 100%;
+  animation: name-text-rainbow 4s linear infinite; }
+@keyframes name-text-rainbow { to { background-position: 300% 0; } }
+@media (prefers-reduced-motion: reduce) { .name-tag[data-name-frame="FRAME_RAINBOW"], .name-text[data-name-color="COLOR_RAINBOW"] { animation: none; } }
 .shop-preview .name-tag { font-size: 1.15rem; font-weight: 700; }
 
 /* 바카라(스퀴즈)·드래곤타이거(스퀴즈): 내가 직접 조이는 카드(2026-11-04). 뒷면은 착용한 카드 뒷면 무늬를 쓰고, 앞면은 보이는 영역만 겹친다.
