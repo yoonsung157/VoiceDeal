@@ -15,12 +15,13 @@ function harness(roomId: number | null) {
   const timers: { run: () => void; ms: number }[] = [];
   const onChange = vi.fn();
   const statuses: string[] = [];
+  const onTrouble = vi.fn();
   const stop = watchChanges({
-    roomId, url: 'ws://x', onChange, onStatus: (s) => statuses.push(s),
+    roomId, url: 'ws://x', onChange, onStatus: (s) => statuses.push(s), onTrouble,
     create: () => { const s = new FakeSocket(); sockets.push(s); return s; },
     schedule: (run, ms) => { timers.push({ run, ms }); return () => {}; },
   });
-  return { sockets, timers, onChange, statuses, stop };
+  return { sockets, timers, onChange, statuses, onTrouble, stop };
 }
 
 it('주소는 페이지 프로토콜을 따른다', () => {
@@ -67,4 +68,17 @@ it('멈추면 연결을 닫고 다시 붙지 않는다', () => {
   expect(h.sockets[0].closed).toBe(true);
   h.sockets[0].onclose?.();
   expect(h.timers).toHaveLength(0);
+});
+
+it('저절로 끊기면 끊길 때마다 서버 확인에 알리고, 일부러 닫으면 알리지 않는다', () => {
+  const h = harness(3);
+  h.sockets[0].onclose?.();
+  expect(h.onTrouble).toHaveBeenCalledTimes(1);
+  h.timers[0].run();
+  h.sockets[1].onclose?.();
+  expect(h.onTrouble).toHaveBeenCalledTimes(2);
+  h.timers[1].run();
+  h.stop();
+  h.sockets[2].onclose?.();
+  expect(h.onTrouble).toHaveBeenCalledTimes(2);
 });

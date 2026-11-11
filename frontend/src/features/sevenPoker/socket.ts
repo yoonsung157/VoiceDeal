@@ -1,5 +1,7 @@
 // 세븐 포커 "바뀜" 알림. 알림에는 카드·칩이 없고, 받으면 HTTP로 최신 상태를 다시 조회한다.
 // 연결이 끊기면 다시 붙고, 다시 붙은 직후에도 조회해 놓친 알림과 무관하게 화면을 맞춘다.
+// 끊길 때마다 서버 확인(serverBack)에도 알려, 요청을 보내지 않고 보기만 하는 동안 서버가 멈춰도 상단 서버 표시가 바뀌게 한다.
+import { noteServerTrouble } from '../../shared/api/serverBack';
 
 export interface SocketLike {
   onopen: (() => void) | null;
@@ -40,6 +42,8 @@ interface Options {
   onStatus?: (status: LinkStatus) => void;
   create?: SocketFactory;
   schedule?: (run: () => void, ms: number) => () => void;
+  /** 연결이 저절로 끊겼을 때 부른다. 기본은 서버 확인 시작(이미 확인 중이면 아무것도 안 함). */
+  onTrouble?: () => void;
 }
 
 // 브라우저 WebSocket은 이벤트 인자를 받는 핸들러 타입이라 인자를 쓰지 않는 SocketLike로 좁혀 쓴다.
@@ -47,7 +51,7 @@ const browserSocket: SocketFactory = (url) => new WebSocket(url) as unknown as S
 const defaultSchedule = (run: () => void, ms: number) => { const id = setTimeout(run, ms); return () => clearTimeout(id); };
 
 /** 알림 연결을 열고 닫는 함수를 돌려준다. 연결될 때마다(처음 포함) onChange를 불러 상태를 다시 맞춘다. */
-export function watchChanges({ roomId, url, relevant, onChange, onStatus, create = browserSocket, schedule = defaultSchedule }: Options): () => void {
+export function watchChanges({ roomId, url, relevant, onChange, onStatus, create = browserSocket, schedule = defaultSchedule, onTrouble = noteServerTrouble }: Options): () => void {
   let stopped = false;
   let attempt = 0;
   let socket: SocketLike | null = null;
@@ -63,6 +67,7 @@ export function watchChanges({ roomId, url, relevant, onChange, onStatus, create
       socket = null;
       if (stopped) return;
       onStatus?.('down');
+      onTrouble();
       const delay = RECONNECT_DELAYS_MS[Math.min(attempt, RECONNECT_DELAYS_MS.length - 1)];
       attempt++;
       cancelTimer = schedule(open, delay);
