@@ -104,6 +104,8 @@ button:not(:disabled) { cursor: pointer; }
 .card.back { border: 1px solid var(--card-back-border); background: var(--card-back-bg); box-shadow: var(--card-back-shadow); }
 /* 테이블 바닥(상점 상품). 착용한 바닥은 main(또는 상점 미리보기)의 data-table-felt에 맞춘 --felt-bg·--felt-border로 정한다.
    기본 네온(FELT_NEON)은 변수를 두지 않아 테이블마다 원래 바닥(.felt 시안 빛, .dt-felt 금빛)을 그대로 쓴다. 글자가 잘 읽히게 모두 어두운 바탕이다. */
+/* 기본 네온은 변수를 비워 원래 바닥으로 되돌린다. 비워 두지 않으면 상점 미리보기가 main에 착용한 바닥을 물려받아 기본 네온이 착용한 바닥처럼 보였다. */
+[data-table-felt="FELT_NEON"] { --felt-bg: initial; --felt-border: initial; }
 [data-table-felt="FELT_GREEN"] { --felt-border: rgb(52 211 153 / .4);
   --felt-bg: radial-gradient(ellipse at 50% 0%, rgb(52 211 153 / .22), transparent 65%), radial-gradient(ellipse at 50% 120%, rgb(0 0 0 / .45), transparent 60%), #0a3324; }
 [data-table-felt="FELT_PURPLE"] { --felt-border: rgb(192 132 252 / .45);
