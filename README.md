@@ -131,7 +131,7 @@ cd backend
 | `GET /api/squeeze/{baccarat|dragon-tiger}/state` | 바카라(스퀴즈)·드래곤타이거(스퀴즈) 잔액과 마지막 판 번호 |
 | `POST /api/squeeze/baccarat/rounds` `{requestId, target, stake, expectedRoundNo}` | 혼자 하는 스퀴즈 바카라 한 판: 차감·배분(판마다 새 8덱)·정산을 한 번에 하고 카드와 조일 카드(`squeeze: {side, index}`)를 준다 |
 | `POST /api/squeeze/dragon-tiger/rounds` `{requestId, bets:[{spot, stake}], expectedRoundNo}` | 혼자 하는 스퀴즈 드래곤타이거 한 판(자리 여러 개). `squeeze`는 DRAGON 또는 TIGER |
-| `GET /api/chat?channel=…` | 게임 화면 채팅의 하루 안 최근 50개(오래된 것부터: 닉네임·내용·시각·내 것·관리자 여부)와 관리자 삭제 권한. 채널은 게임 주소 이름(`baccarat`, `crash` 등), 방이 있는 게임은 방마다(`seven-poker/12`, `holdem/7`, `hilo/5`). 오류 `INVALID_CHANNEL` |
+| `GET /api/chat?channel=…` | 게임 화면 채팅의 하루 안 최근 50개(오래된 것부터: 닉네임·내용·시각·내 것·관리자 여부)와 관리자 삭제 권한. 채널은 게임 주소 이름(`baccarat`, `crash` 등), 방이 있는 게임은 방마다(`seven-poker/12`, `holdem/7`, `hilo/5`). 방 채팅은 그 방에 지금 앉아 있는 사람만 읽고 쓴다(관리자 예외, 아니면 403 `CHAT_ROOM_ONLY`). 오류 `INVALID_CHANNEL` |
 | `POST /api/chat` `{channel, body}` · `DELETE /api/chat/{id}` | 채팅 보내기(제어 문자·연속 공백 정리 후 1~200자, 한 사람 1초에 한 번: `EMPTY_MESSAGE`·`MESSAGE_TOO_LONG`·`CHAT_TOO_FAST`), 관리자만 지우기(화면에서 바로 빠짐). 채팅은 하루만 남기고, 한 시간마다 하루 지난 메시지를 지운다(`ChatCleanup`). 알림은 `/api/chat/ws?channel=…`의 `chat-changed` |
 | `GET /api/blackjack/state` | 잔액, 마지막 판 번호, 가장 최근 판의 공개 상태(진행 중이면 이어서 진행) |
 | `POST /api/blackjack/rounds` `{requestId, stake, expectedRoundNo}` | 블랙잭 시작. 본 베팅 차감 후 카드를 나누고, 블랙잭이면 바로 정산 |
