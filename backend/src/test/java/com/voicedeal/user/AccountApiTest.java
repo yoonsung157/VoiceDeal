@@ -131,6 +131,20 @@ class AccountApiTest extends PostgresIntegrationTest {
 	}
 
 	@Test
+	void malformedOrHugeLoginIdsFailWithoutBeingCountedOrLocking() throws Exception {
+		// 형식이 틀린 아이디는 같은 LOGIN_FAILED로 거절하고 실패 기록(메모리)에 남기지 않는다(2026-11-11 점검: 큰 아이디로 메모리 채우기).
+		ApiClient client = newClient().primeCsrf();
+		String huge = "a".repeat(100_000);
+		for (String bad : new String[] { huge, "ab", "has space", "한글아이디", "x".repeat(21) }) {
+			for (int i = 0; i <= LoginAttemptLimiter.MAX_FAILURES; i++) {
+				client.post("/api/auth/login", login(bad, PASSWORD))
+					.andExpect(status().isUnauthorized())
+					.andExpect(jsonPath("$.code").value("LOGIN_FAILED"));
+			}
+		}
+	}
+
+	@Test
 	void repeatedFailuresLockLoginEvenWithTheRightPassword() throws Exception {
 		String loginId = uniqueLoginId();
 		newClient().primeCsrf().post("/api/auth/signup", signup(loginId, PASSWORD, "닉")).andExpect(status().isCreated());

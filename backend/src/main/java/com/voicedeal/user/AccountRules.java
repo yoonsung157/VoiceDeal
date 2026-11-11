@@ -18,6 +18,11 @@ final class AccountRules {
 	private AccountRules() {
 	}
 
+	/** 가입 규칙에 맞는 아이디인지(이미 정리된 값). 로그인에서 형식이 틀린 값을 메모리 기록 전에 걸러 낸다. */
+	static boolean isLoginId(String normalized) {
+		return normalized != null && normalized.length() <= 20 && LOGIN_ID.matcher(normalized).matches();
+	}
+
 	/** 앞뒤 공백을 지우고 소문자로 맞춘다. 대소문자만 다른 아이디는 같은 아이디다. */
 	static String loginId(String raw) {
 		String loginId = raw == null ? "" : raw.strip().toLowerCase(Locale.ROOT);

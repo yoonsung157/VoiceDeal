@@ -64,6 +64,46 @@ class LoginAttemptLimiterTest {
 		assertThatCode(() -> limiter.checkAllowed("alice")).doesNotThrowAnyException();
 	}
 
+	@Test
+	void recordsAreClearedWhenLockedIdsPassTheHardLimit() {
+		// 잠긴 아이디만 한도를 넘게 쌓이면(정리해도 줄지 않으면) 기록을 비워 메모리가 끝없이 늘지 않게 한다.
+		for (int i = 0; i <= LoginAttemptLimiter.HARD_LIMIT; i++) {
+			for (int f = 0; f < LoginAttemptLimiter.MAX_FAILURES; f++) {
+				limiter.recordFailure("user" + i);
+			}
+		}
+		assertThatCode(() -> limiter.checkAllowed("user0")).doesNotThrowAnyException();
+	}
+
+	@Test
+	void aNewIdStillLocksWhenManyOtherIdsAreAlreadyLocked() {
+		// 예전 정리 방식은 잠긴 아이디가 1만 개를 넘으면 새 실패를 곧바로 지워 아무도 잠기지 않았다.
+		for (int i = 0; i <= LoginAttemptLimiter.PRUNE_THRESHOLD; i++) {
+			for (int f = 0; f < LoginAttemptLimiter.MAX_FAILURES; f++) {
+				limiter.recordFailure("user" + i);
+			}
+		}
+		failTimes(LoginAttemptLimiter.MAX_FAILURES);
+		assertThatThrownBy(() -> limiter.checkAllowed("alice")).isInstanceOf(ApiException.class);
+		assertThatThrownBy(() -> limiter.checkAllowed("user1")).isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void staleUnlockedFailuresArePrunedButRecentOnesStay() {
+		limiter.recordFailure("old");
+		now = now.plus(LoginAttemptLimiter.LOCK_DURATION).plusSeconds(1);
+		for (int i = 0; i <= LoginAttemptLimiter.PRUNE_THRESHOLD; i++) {
+			limiter.recordFailure("user" + i);
+		}
+		// "old"의 실패 1회는 지워졌으니 4번 더 틀려도 잠기지 않고, 최근 실패가 있는 user0은 4번 더 틀리면 잠긴다.
+		for (int f = 0; f < LoginAttemptLimiter.MAX_FAILURES - 1; f++) {
+			limiter.recordFailure("old");
+			limiter.recordFailure("user0");
+		}
+		assertThatCode(() -> limiter.checkAllowed("old")).doesNotThrowAnyException();
+		assertThatThrownBy(() -> limiter.checkAllowed("user0")).isInstanceOf(ApiException.class);
+	}
+
 	private void failTimes(int times) {
 		for (int i = 0; i < times; i++) {
 			limiter.recordFailure("alice");

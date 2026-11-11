@@ -19,13 +19,20 @@ class LoginAttemptLimiter {
 
 	static final int MAX_FAILURES = 5;
 	static final Duration LOCK_DURATION = Duration.ofMinutes(5);
-	private static final int PRUNE_THRESHOLD = 10_000;
+	static final int PRUNE_THRESHOLD = 10_000;
+	/**
+	 * 정리한 뒤에도 이보다 많으면(잠긴 아이디만 수만 개) 기록을 비운다. 잠금이 풀리는 손해보다 메모리가 끝없이 느는 쪽을 막는다.
+	 * 로그인은 4~20자 아이디만 여기까지 오므로 이 한도까지 차도 수 MB다(2026-11-11 점검).
+	 */
+	static final int HARD_LIMIT = 50_000;
 
-	private record Attempts(int failures, Instant lockedUntil) {
+	private record Attempts(int failures, Instant lockedUntil, Instant lastFailure) {
 	}
 
 	private final Clock clock;
 	private final Map<String, Attempts> attempts = new ConcurrentHashMap<>();
+	/** 다음에 정리할 크기. 정리할 때마다 늘려(최대 HARD_LIMIT) 실패마다 전체를 훑지 않게 한다. */
+	private volatile int nextPrune = PRUNE_THRESHOLD;
 
 	@Autowired
 	LoginAttemptLimiter() {
@@ -48,11 +55,27 @@ class LoginAttemptLimiter {
 		attempts.compute(loginId, (key, current) -> {
 			// 잠금이 풀린 뒤의 실패는 처음부터 다시 센다.
 			int failures = current == null || isExpiredLock(current, now) ? 1 : current.failures() + 1;
-			return new Attempts(failures, failures >= MAX_FAILURES ? now.plus(LOCK_DURATION) : null);
+			return new Attempts(failures, failures >= MAX_FAILURES ? now.plus(LOCK_DURATION) : null, now);
 		});
-		if (attempts.size() > PRUNE_THRESHOLD) {
-			attempts.values().removeIf(value -> value.lockedUntil() == null || isExpiredLock(value, now));
+		if (attempts.size() > nextPrune) {
+			prune(now);
 		}
+	}
+
+	/**
+	 * 풀린 잠금과 잠금 시간 넘게 새 실패가 없던 기록만 지운다. 예전에는 잠기지 않은 기록을 모두 지워서, 잠긴 아이디가 1만 개를
+	 * 넘으면 새 실패가 곧바로 지워져 어떤 아이디도 잠기지 않았다(무제한 비밀번호 대입, 2026-11-11 점검에서 찾음).
+	 */
+	private synchronized void prune(Instant now) {
+		if (attempts.size() <= nextPrune) {
+			return;
+		}
+		Instant stale = now.minus(LOCK_DURATION);
+		attempts.values().removeIf(value -> isExpiredLock(value, now) || (value.lockedUntil() == null && value.lastFailure().isBefore(stale)));
+		if (attempts.size() > HARD_LIMIT) {
+			attempts.clear();
+		}
+		nextPrune = Math.min(HARD_LIMIT, Math.max(PRUNE_THRESHOLD, attempts.size() * 2));
 	}
 
 	void recordSuccess(String loginId) {

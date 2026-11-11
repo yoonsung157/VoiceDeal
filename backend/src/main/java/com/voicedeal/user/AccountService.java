@@ -64,7 +64,12 @@ public class AccountService {
 
 	public AuthenticatedUser authenticate(String rawLoginId, String rawPassword) {
 		// 형식이 틀린 아이디도 거절 사유를 드러내지 않고 같은 실패로 처리한다.
-		String loginId = rawLoginId == null ? "" : rawLoginId.strip().toLowerCase(Locale.ROOT);
+		// 형식이 틀리면 그런 계정은 있을 수 없으니 실패 기록(메모리)에 남기지 않고 바로 거절한다. 남기면 몇 MB짜리 아이디로
+		// 로그인을 반복해 서버 메모리를 채울 수 있었다(2026-11-11 점검). 아이디 형식은 공개 규칙이라 바로 거절해도 드러나는 것이 없다.
+		String loginId = rawLoginId == null || rawLoginId.length() > 64 ? "" : rawLoginId.strip().toLowerCase(Locale.ROOT);
+		if (!AccountRules.isLoginId(loginId)) {
+			throw loginFailed();
+		}
 		limiter.checkAllowed(loginId);
 		UserAccount account = users.findByLoginId(loginId).orElse(null);
 		String password = rawPassword == null ? "" : rawPassword;
@@ -76,7 +81,7 @@ public class AccountService {
 		}
 		if (account == null || !matches || !account.isActive()) {
 			limiter.recordFailure(loginId);
-			throw new ApiException(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED", "아이디 또는 비밀번호가 올바르지 않습니다.");
+			throw loginFailed();
 		}
 		limiter.recordSuccess(loginId);
 		return new AuthenticatedUser(account.id(), account.loginId());
@@ -126,6 +131,10 @@ public class AccountService {
 		} catch (IllegalArgumentException e) {
 			return false;
 		}
+	}
+
+	private static ApiException loginFailed() {
+		return new ApiException(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED", "아이디 또는 비밀번호가 올바르지 않습니다.");
 	}
 
 	private static ApiException loginIdTaken() {
