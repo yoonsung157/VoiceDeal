@@ -30,9 +30,8 @@
 
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 회원가입 직후 첫 로그인 튜토리얼 · `C:/Users/yoons/vd-worktrees/tutorial` · `codex/tutorial` · `frontend/src/features/onboarding/`(새)·`app/App.tsx`·`features/auth/AuthPanel.tsx`·`pages/MyPage.tsx`
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 검은 배경에 흐릿한 큰 카드 무늬 넣기 · `C:/Users/yoons/vd-worktrees/card-backdrop` · `codex/card-backdrop` · `frontend/src/app/styles.css`(배경)
-- 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · **배포 중** — 서버 돌아오면 다시 불러오기 운영 배포(프론트만, 마이그레이션 없음, EC2 서울) · 멈춤: 이 PC 공인 IP가 106.101.8.116→222.117.126.33으로 바뀌어 보안 그룹 22번에 막힘(서버는 안 바뀜). 사용자가 규칙을 고치면 다시 배포 · 폴더 기본 클론 `main` · 브랜치 `main`
+- 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · **배포 중** — 서버 돌아오면 다시 불러오기 운영 배포(프론트만, 마이그레이션 없음, EC2 서울) · 멈춤: 이 PC 공인 IP가 106.101.8.116→222.117.126.33으로 바뀌어 보안 그룹 22번에 막힘(서버는 안 바뀜). 사용자가 규칙을 고치면 다시 배포 · 폴더 기본 클론 `main` · 브랜치 `main` · **주의(2026-11-11 점검 세션 추가): 지금 `main`에는 백엔드 수정(룰렛·로그인)과 DB 마이그레이션 V42(포커 방 활동 시각)가 들어 있다. 다시 배포하면 이것도 함께 올라가므로 배포 전에 서버 백업(`sudo /usr/local/bin/voicedeal-backup`)을 먼저 한다.**
 - 2026-11-11 · OneDrive 클론 PC · 사용자 지시: 상점 옆쪽 카테고리 바로가기 · `C:/Users/yoons/vd-worktrees/shop-category-nav` · `codex/shop-category-nav` · `frontend/src/pages/`(상점 화면)·상점 CSS
-- 2026-11-11 10:51 · OneDrive 클론 PC · 점검 ③ 첫 판 없이 버려진 포커 방 정리(세븐 포커·홀덤·하이로우) · `C:/Users/yoons/vd-worktrees/idle-poker-rooms` · `codex/idle-poker-rooms` · `backend/.../sevenpoker/`·`holdem/`·`hilo/`
 
 
 ## 사용자 지시 작업 — 최우선
@@ -46,9 +45,8 @@
 
 ### 대기·진행 중
 
-- 2026-11-11 지시: "전체코드 한번 세세하게 확인하고 고칠부분 찾아봐" → 5개 영역(혼자 하는 게임 서버·멀티/공유 테이블 서버·로그인/관리자/보안·프론트·배포/백업)을 읽기 전용으로 점검. 이어서 "뱅커에만 천은 고칠필요 없어 나머지는 정리만해두고 중요한거부터 고치자". 상태: 진행 중 — 높음 ①(룰렛 칩 만들기)·②(로그인 메모리)는 2026-11-11 고쳐 `main`에 합침(운영 미배포, 진행 기록). 아래 목록을 위에서부터 고치고, 끝난 줄은 지운다(파일:줄은 2026-11-11 기준).
+- 2026-11-11 지시: "전체코드 한번 세세하게 확인하고 고칠부분 찾아봐" → 5개 영역(혼자 하는 게임 서버·멀티/공유 테이블 서버·로그인/관리자/보안·프론트·배포/백업)을 읽기 전용으로 점검. 이어서 "뱅커에만 천은 고칠필요 없어 나머지는 정리만해두고 중요한거부터 고치자". 상태: 진행 중 — 높음 ①(룰렛 칩 만들기)·②(로그인 메모리)와 중간 ③(버려진 포커 방, V42)은 2026-11-11 고쳐 `main`에 합침(운영 미배포, 진행 기록). 아래 목록을 위에서부터 고치고, 끝난 줄은 지운다(파일:줄은 2026-11-11 기준).
   - 중간
-    - ③ 첫 판을 시작하지 않은 포커 방(친구 초대 방 포함)은 서버가 처리하지 않아 영원히 남고 앉은 사람은 다른 게임·상점·칩 받기가 막힘(`sevenpoker/SevenPokerRepository.java` `dueRooms`는 `next_hand_at`이 있는 방만, 홀덤·하이로우도 같음). 비활동 자리 정리 필요.
     - ④ 실시간 알림에서 막힌 연결 하나(`SessionLimitExceededException`)가 나머지 알림을 끊고 그 연결이 "접속 중"에 계속 남음(`SevenPokerNotifier`·`LiveTableNotifier`·`ChatNotifier`의 `deliver` catch).
     - ⑤ 로그인 보호: IP별 시도 제한 없음(비밀번호 대입·bcrypt CPU), 남의 아이디로 5번 틀려 계정(관리자 포함)을 계속 잠글 수 있음, 가입 "아이디 중복" 응답으로 아이디 존재를 무제한 확인, 비밀번호 변경·탈퇴의 비밀번호 확인에 실패 제한 없음, 비밀번호 변경 뒤 세션 ID를 바꾸지 않음.
     - ⑥ 친구 초대 수락 때 초대한 사람이 정지·탈퇴 계정인지 확인하지 않고, 정지·탈퇴 때 보낸 초대를 취소하지 않음(`friend/FriendService.java` `acceptInvite`·`invites`).
