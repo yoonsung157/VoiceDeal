@@ -79,12 +79,26 @@ public class ChatNotifier extends TextWebSocketHandler {
 		}
 	}
 
+	/**
+	 * 보내지 못한 연결은 빼고 닫는다. 느린 연결이 버퍼(64KB)나 보내기 시간(5초)을 넘으면 decorator가
+	 * SessionLimitExceededException(RuntimeException)을 던지는데, 예전에는 이것을 잡지 않아 나머지 연결에 알림이 가지 않았고
+	 * 막힌 연결은 열린 채 목록에 남았다(2026-11-11 점검 ④). Spring은 이때 호출한 쪽이 닫기를 기대한다.
+	 */
 	private void deliver(WebSocketSession session, String payload) {
 		try {
 			session.sendMessage(new TextMessage(payload));
-		} catch (IOException | IllegalStateException e) {
+		} catch (IOException | RuntimeException e) {
 			log.debug("chat notify failed for {}", session.getId(), e);
-			sessions.remove(session.getId());
+			drop(session);
+		}
+	}
+
+	private void drop(WebSocketSession session) {
+		sessions.remove(session.getId());
+		try {
+			session.close(CloseStatus.SESSION_NOT_RELIABLE);
+		} catch (IOException | RuntimeException e) {
+			log.debug("chat close failed for {}", session.getId(), e);
 		}
 	}
 
