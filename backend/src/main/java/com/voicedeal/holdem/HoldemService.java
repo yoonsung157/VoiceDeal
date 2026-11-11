@@ -28,6 +28,7 @@ import com.voicedeal.holdem.HoldemRepository.Room;
 import com.voicedeal.holdem.HoldemRepository.SeatRow;
 import com.voicedeal.poker.StandardHand;
 import com.voicedeal.sevenpoker.SevenPokerNotifier;
+import com.voicedeal.sevenpoker.SevenPokerRules;
 import com.voicedeal.user.UserRepository;
 
 import tools.jackson.databind.ObjectMapper;
@@ -167,12 +168,17 @@ public class HoldemService {
 	@Transactional
 	public RoomView room(long userId, long roomId) {
 		Room room = holdem.findRoom(roomId).orElseThrow(HoldemService::roomNotFound);
-		holdem.seats(roomId).stream()
+		List<SeatRow> seats = holdem.seats(roomId);
+		seats.stream()
 				.filter(seat -> seat.userId() == userId && seat.away())
 				.forEach(seat -> {
 					holdem.setAway(seat.sessionPlayerId(), false);
 					notifier.roomChanged(roomId);
 				});
+		// 앉은 사람이 방 화면을 열면 활동으로 센다(오래 활동 없는 방 정리 기준).
+		if (seats.stream().anyMatch(seat -> seat.userId() == userId)) {
+			holdem.touch(roomId);
+		}
 		return view(null, room, userId);
 	}
 
@@ -383,6 +389,23 @@ public class HoldemService {
 		if (sessions.inProgressRoundId(roomId).isEmpty()) {
 			startHand(room);
 		}
+		notifier.roomChanged(roomId);
+	}
+
+	/**
+	 * 진행 중인 판도 예약된 판도 없이 SevenPokerRules.IDLE_ROOM_MINUTES분 넘게 활동이 없는 방의 자리를 모두 비우고 닫는다(2026-11-11 점검 ③).
+	 * 칩은 판 밖에서는 잔액에 그대로 있으므로 자리만 비우면 된다.
+	 */
+	@Transactional
+	public void closeIdleRoom(long roomId) {
+		Room room = holdem.lockRoom(roomId).orElse(null);
+		if (room == null || !holdem.isIdle(roomId, SevenPokerRules.IDLE_ROOM_MINUTES)) {
+			return;
+		}
+		for (SeatRow seat : holdem.seats(roomId)) {
+			removeSeat(room, seat);
+		}
+		holdem.closeRoom(roomId);
 		notifier.roomChanged(roomId);
 	}
 

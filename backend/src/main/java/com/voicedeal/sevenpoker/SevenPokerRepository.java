@@ -103,12 +103,13 @@ public class SevenPokerRepository {
 		scheduleNextHand(roomId, null);
 	}
 
-	/** seconds가 null이면 예약을 지운다. */
+	/** seconds가 null이면 예약을 지운다. 판 시작·끝·자리 변화 때 불리므로 마지막 활동 시각도 함께 새로 한다. */
 	public void scheduleNextHand(long roomId, Integer seconds) {
 		jdbc.sql("""
 				UPDATE seven_poker_rooms
 				SET next_hand_at = CASE WHEN CAST(:secs AS integer) IS NULL THEN NULL
-					ELSE now() + make_interval(secs => CAST(:secs AS integer)) END
+					ELSE now() + make_interval(secs => CAST(:secs AS integer)) END,
+					last_activity_at = now()
 				WHERE session_id = :id
 				""")
 				.param("secs", seconds, java.sql.Types.INTEGER)
@@ -131,6 +132,35 @@ public class SevenPokerRepository {
 				""")
 				.query(Long.class)
 				.list();
+	}
+
+	/** 앉은 사람이 방을 보거나 들어오면 활동으로 센다. */
+	public void touch(long roomId) {
+		jdbc.sql("UPDATE seven_poker_rooms SET last_activity_at = now() WHERE session_id = :id").param("id", roomId).update();
+	}
+
+	private static final String IDLE = """
+			s.status = 'OPEN' AND r.next_hand_at IS NULL
+			AND r.last_activity_at < now() - make_interval(mins => :mins)
+			AND NOT EXISTS (SELECT 1 FROM game_rounds g WHERE g.session_id = s.id AND g.status = 'IN_PROGRESS')
+			""";
+
+	/** 진행 중인 판도 예약된 판도 없이 minutes분 넘게 활동이 없는 방. */
+	public List<Long> idleRooms(int minutes) {
+		return jdbc.sql("SELECT s.id FROM seven_poker_rooms r JOIN game_sessions s ON s.id = r.session_id WHERE " + IDLE)
+				.param("mins", minutes)
+				.query(Long.class)
+				.list();
+	}
+
+	/** 방 잠금을 잡은 뒤 다시 확인한다(그 사이 누가 들어왔거나 판이 시작됐을 수 있다). */
+	public boolean isIdle(long roomId, int minutes) {
+		return jdbc.sql("SELECT EXISTS (SELECT 1 FROM seven_poker_rooms r JOIN game_sessions s ON s.id = r.session_id WHERE s.id = :id AND "
+				+ IDLE + ")")
+				.param("id", roomId)
+				.param("mins", minutes)
+				.query(Boolean.class)
+				.single();
 	}
 
 	// --- 좌석 ---
@@ -172,6 +202,7 @@ public class SevenPokerRepository {
 				.query(Long.class)
 				.single();
 		jdbc.sql("INSERT INTO seven_poker_seats (session_player_id) VALUES (:id)").param("id", playerId).update();
+		touch(roomId);
 		return playerId;
 	}
 

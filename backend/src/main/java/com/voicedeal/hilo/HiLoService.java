@@ -185,12 +185,17 @@ public class HiLoService {
 	@Transactional
 	public RoomView room(long userId, long roomId) {
 		Room room = poker.findRoom(roomId).orElseThrow(HiLoService::roomNotFound);
-		poker.seats(roomId).stream()
+		List<SeatRow> seats = poker.seats(roomId);
+		seats.stream()
 				.filter(seat -> seat.userId() == userId && seat.away())
 				.forEach(seat -> {
 					poker.setAway(seat.sessionPlayerId(), false);
 					notifier.roomChanged(roomId);
 				});
+		// 앉은 사람이 방 화면을 열면 활동으로 센다(오래 활동 없는 방 정리 기준).
+		if (seats.stream().anyMatch(seat -> seat.userId() == userId)) {
+			poker.touch(roomId);
+		}
 		return view(null, room, userId);
 	}
 
@@ -490,6 +495,23 @@ public class HiLoService {
 		if (sessions.inProgressRoundId(roomId).isEmpty()) {
 			startHand(room);
 		}
+		notifier.roomChanged(roomId);
+	}
+
+	/**
+	 * 진행 중인 판도 예약된 판도 없이 SevenPokerRules.IDLE_ROOM_MINUTES분 넘게 활동이 없는 방의 자리를 모두 비우고 닫는다(2026-11-11 점검 ③).
+	 * 칩은 판 밖에서는 잔액에 그대로 있으므로 자리만 비우면 된다.
+	 */
+	@Transactional
+	public void closeIdleRoom(long roomId) {
+		Room room = poker.lockRoom(roomId).orElse(null);
+		if (room == null || !poker.isIdle(roomId, SevenPokerRules.IDLE_ROOM_MINUTES)) {
+			return;
+		}
+		for (SeatRow seat : poker.seats(roomId)) {
+			removeSeat(room, seat);
+		}
+		poker.closeRoom(roomId);
 		notifier.roomChanged(roomId);
 	}
 

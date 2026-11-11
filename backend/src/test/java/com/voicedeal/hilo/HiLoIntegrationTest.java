@@ -261,6 +261,22 @@ class HiLoIntegrationTest {
 		return hilo.declare(userId, hand.roundId(), new DeclareRequest(UUID.randomUUID(), declaration));
 	}
 
+	@Test
+	void roomIdleWithoutAnyHandIsClosedAndFreesEveryone() {
+		long host = newUser();
+		long guest = newUser();
+		long roomId = create(host);
+		join(guest, roomId);
+		hilo.closeIdleRoom(roomId);
+		assertThat(hilo.rooms(host).myRoomId()).isEqualTo(roomId);
+
+		jdbc.sql("UPDATE hilo_rooms SET last_activity_at = now() - make_interval(mins => :m) WHERE session_id = :id")
+				.param("m", com.voicedeal.sevenpoker.SevenPokerRules.IDLE_ROOM_MINUTES + 1).param("id", roomId).update();
+		hilo.closeIdleRoom(roomId);
+		assertThat(hilo.rooms(host).myRoomId()).isNull();
+		assertThat(hilo.rooms(guest).myRoomId()).isNull();
+	}
+
 	private long newUser() {
 		return users.create("하이로우").userId();
 	}

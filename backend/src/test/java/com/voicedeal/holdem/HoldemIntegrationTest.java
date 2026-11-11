@@ -362,6 +362,22 @@ class HoldemIntegrationTest {
 				.andExpect(status().isUnauthorized());
 	}
 
+	@Test
+	void roomIdleWithoutAnyHandIsClosedAndFreesEveryone() {
+		long host = newUser();
+		long guest = newUser();
+		long roomId = create(host);
+		join(guest, roomId);
+		holdem.closeIdleRoom(roomId);
+		assertThat(holdem.rooms(host).myRoomId()).isEqualTo(roomId);
+
+		jdbc.sql("UPDATE holdem_rooms SET last_activity_at = now() - make_interval(mins => :m) WHERE session_id = :id")
+				.param("m", com.voicedeal.sevenpoker.SevenPokerRules.IDLE_ROOM_MINUTES + 1).param("id", roomId).update();
+		holdem.closeIdleRoom(roomId);
+		assertThat(holdem.rooms(host).myRoomId()).isNull();
+		assertThat(holdem.rooms(guest).myRoomId()).isNull();
+	}
+
 	// --- 도우미 ---
 
 	private long newUser() {
