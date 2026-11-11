@@ -29,6 +29,7 @@
 ### 목록
 
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · **배포 중** — 서버 돌아오면 다시 불러오기 운영 배포(프론트만, 마이그레이션 없음, EC2 서울) · 멈춤: 이 PC 공인 IP가 106.101.8.116→222.117.126.33으로 바뀌어 보안 그룹 22번에 막힘(서버는 안 바뀜). 사용자가 규칙을 고치면 다시 배포 · 폴더 기본 클론 `main` · 브랜치 `main`
+- 2026-11-11 10:51 · OneDrive 클론 PC · 점검 ③ 첫 판 없이 버려진 포커 방 정리(세븐 포커·홀덤·하이로우) · `C:/Users/yoons/vd-worktrees/idle-poker-rooms` · `codex/idle-poker-rooms` · `backend/.../sevenpoker/`·`holdem/`·`hilo/`
 
 
 ## 사용자 지시 작업 — 최우선
