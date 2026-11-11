@@ -27,25 +27,25 @@ class ShopApiTest extends PostgresIntegrationTest {
             .andExpect(jsonPath("$.dealer").value("DEALER_CLASSIC")).andExpect(jsonPath("$.balance").value(10000))
             .andExpect(jsonPath("$.items[?(@.id=='BACK_RACCOON')].owned").value(true))
             .andExpect(jsonPath("$.items[?(@.id=='BACK_NEON')].owned").value(false))
-            .andExpect(jsonPath("$.items[?(@.id=='DEALER_PENGUIN')].price").value(50000))
-            .andExpect(jsonPath("$.items[?(@.id=='DEALER_MONKEY')].price").value(80000))
+            .andExpect(jsonPath("$.items[?(@.id=='DEALER_PENGUIN')].price").value(65000))
+            .andExpect(jsonPath("$.items[?(@.id=='DEALER_MONKEY')].price").value(100000))
             .andExpect(jsonPath("$.items[?(@.id=='DEALER_MONKEY')].kind").value("DEALER"))
             .andExpect(jsonPath("$.items[?(@.id=='AVATAR_MONKEY_DEALER')]").isEmpty())
-            .andExpect(jsonPath("$.items[?(@.id=='BACK_GOLD')].price").value(30000));
+            .andExpect(jsonPath("$.items[?(@.id=='BACK_GOLD')].price").value(40000));
         user.client.get("/api/me").andExpect(jsonPath("$.cardBack").value("BACK_RACCOON")).andExpect(jsonPath("$.dealer").value("DEALER_CLASSIC"));
         user.client.post("/api/shop/BACK_RACCOON/buy", buy(UUID.randomUUID())).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_OWNED"));
     }
 
     @Test void buyingIsIdempotentChargesOnceAndThenEquips() throws Exception {
         var user = actor(); UUID key = UUID.randomUUID();
-        jdbc.sql("UPDATE users SET chip_balance=27000 WHERE id=:id").param("id",user.id).update();
+        jdbc.sql("UPDATE users SET chip_balance=37000 WHERE id=:id").param("id",user.id).update();
         user.client.post("/api/shop/equip", equip("BACK_NEON")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_OWNED"));
         user.client.post("/api/shop/BACK_NEON/buy", buy(key)).andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(7000));
         user.client.post("/api/shop/BACK_NEON/buy", buy(key)).andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(7000));
         user.client.post("/api/shop/BACK_NEON/buy", buy(UUID.randomUUID())).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ALREADY_OWNED"));
         assertThat(balance(user.id)).isEqualTo(7000);
         var ledger = jdbc.sql("SELECT type, amount, balance_after FROM chip_transactions WHERE user_id=:id ORDER BY id DESC LIMIT 1").param("id",user.id).query().singleRow();
-        assertThat(ledger).containsEntry("type","SHOP_PURCHASE").containsEntry("amount",-20000L).containsEntry("balance_after",7000L);
+        assertThat(ledger).containsEntry("type","SHOP_PURCHASE").containsEntry("amount",-30000L).containsEntry("balance_after",7000L);
 
         user.client.post("/api/shop/equip", equip("BACK_NEON")).andExpect(status().isOk()).andExpect(jsonPath("$.cardBack").value("BACK_NEON"));
         user.client.post("/api/shop/equip", equip("BACK_NEON")).andExpect(status().isOk());
@@ -59,14 +59,14 @@ class ShopApiTest extends PostgresIntegrationTest {
         var user = actor();
         user.client.get("/api/shop").andExpect(jsonPath("$.avatar").value("AVATAR_BEGGAR"))
             .andExpect(jsonPath("$.items[?(@.id=='AVATAR_BEGGAR')].owned").value(true))
-            .andExpect(jsonPath("$.items[?(@.id=='AVATAR_HOODIE')].price").value(80000))
-            .andExpect(jsonPath("$.items[?(@.id=='AVATAR_KING')].price").value(200000))
-            .andExpect(jsonPath("$.items[?(@.id=='AVATAR_MONKEY_BEGGAR')].price").value(50000))
-            .andExpect(jsonPath("$.items[?(@.id=='AVATAR_MONKEY_HOODIE')].price").value(80000))
-            .andExpect(jsonPath("$.items[?(@.id=='AVATAR_MONKEY_KING')].price").value(200000))
+            .andExpect(jsonPath("$.items[?(@.id=='AVATAR_HOODIE')].price").value(100000))
+            .andExpect(jsonPath("$.items[?(@.id=='AVATAR_KING')].price").value(250000))
+            .andExpect(jsonPath("$.items[?(@.id=='AVATAR_MONKEY_BEGGAR')].price").value(65000))
+            .andExpect(jsonPath("$.items[?(@.id=='AVATAR_MONKEY_HOODIE')].price").value(100000))
+            .andExpect(jsonPath("$.items[?(@.id=='AVATAR_MONKEY_KING')].price").value(250000))
             .andExpect(jsonPath("$.items[?(@.id=='AVATAR_MONKEY_BEGGAR')].owned").value(false));
         user.client.post("/api/shop/AVATAR_HOODIE/buy", buy(UUID.randomUUID())).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INSUFFICIENT_BALANCE"));
-        jdbc.sql("UPDATE users SET chip_balance=90000 WHERE id=:id").param("id",user.id).update();
+        jdbc.sql("UPDATE users SET chip_balance=110000 WHERE id=:id").param("id",user.id).update();
         user.client.post("/api/shop/AVATAR_HOODIE/buy", buy(UUID.randomUUID())).andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(10000));
         user.client.post("/api/shop/equip", equip("AVATAR_KING")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_OWNED"));
         user.client.post("/api/shop/equip", equip("AVATAR_HOODIE")).andExpect(status().isOk()).andExpect(jsonPath("$.avatar").value("AVATAR_HOODIE"))
@@ -80,12 +80,12 @@ class ShopApiTest extends PostgresIntegrationTest {
         var user = actor();
         user.client.get("/api/shop").andExpect(jsonPath("$.tableFelt").value("FELT_NEON"))
             .andExpect(jsonPath("$.items[?(@.id=='FELT_NEON')].owned").value(true))
-            .andExpect(jsonPath("$.items[?(@.id=='FELT_GREEN')].price").value(20000))
-            .andExpect(jsonPath("$.items[?(@.id=='FELT_PURPLE')].price").value(20000))
-            .andExpect(jsonPath("$.items[?(@.id=='FELT_VELVET')].price").value(30000))
-            .andExpect(jsonPath("$.items[?(@.id=='FELT_MIDNIGHT')].price").value(30000))
-            .andExpect(jsonPath("$.items[?(@.id=='FELT_MARBLE')].price").value(50000));
-        jdbc.sql("UPDATE users SET chip_balance=60000 WHERE id=:id").param("id",user.id).update();
+            .andExpect(jsonPath("$.items[?(@.id=='FELT_GREEN')].price").value(30000))
+            .andExpect(jsonPath("$.items[?(@.id=='FELT_PURPLE')].price").value(30000))
+            .andExpect(jsonPath("$.items[?(@.id=='FELT_VELVET')].price").value(40000))
+            .andExpect(jsonPath("$.items[?(@.id=='FELT_MIDNIGHT')].price").value(40000))
+            .andExpect(jsonPath("$.items[?(@.id=='FELT_MARBLE')].price").value(65000));
+        jdbc.sql("UPDATE users SET chip_balance=75000 WHERE id=:id").param("id",user.id).update();
         user.client.post("/api/shop/FELT_MARBLE/buy", buy(UUID.randomUUID())).andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(10000));
         user.client.post("/api/shop/equip", equip("FELT_GREEN")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_OWNED"));
         user.client.post("/api/shop/equip", equip("FELT_MARBLE")).andExpect(status().isOk()).andExpect(jsonPath("$.tableFelt").value("FELT_MARBLE"))
@@ -98,12 +98,12 @@ class ShopApiTest extends PostgresIntegrationTest {
         var user = actor();
         user.client.get("/api/shop").andExpect(jsonPath("$.nameColor").value("COLOR_NONE"))
             .andExpect(jsonPath("$.items[?(@.id=='COLOR_NONE')].owned").value(true))
-            .andExpect(jsonPath("$.items[?(@.id=='COLOR_CYAN')].price").value(20000))
-            .andExpect(jsonPath("$.items[?(@.id=='COLOR_LIME')].price").value(20000))
-            .andExpect(jsonPath("$.items[?(@.id=='COLOR_PINK')].price").value(30000))
-            .andExpect(jsonPath("$.items[?(@.id=='COLOR_GOLD')].price").value(50000))
-            .andExpect(jsonPath("$.items[?(@.id=='COLOR_RAINBOW')].price").value(100000));
-        jdbc.sql("UPDATE users SET chip_balance=60000 WHERE id=:id").param("id",user.id).update();
+            .andExpect(jsonPath("$.items[?(@.id=='COLOR_CYAN')].price").value(30000))
+            .andExpect(jsonPath("$.items[?(@.id=='COLOR_LIME')].price").value(30000))
+            .andExpect(jsonPath("$.items[?(@.id=='COLOR_PINK')].price").value(40000))
+            .andExpect(jsonPath("$.items[?(@.id=='COLOR_GOLD')].price").value(65000))
+            .andExpect(jsonPath("$.items[?(@.id=='COLOR_RAINBOW')].price").value(125000));
+        jdbc.sql("UPDATE users SET chip_balance=75000 WHERE id=:id").param("id",user.id).update();
         user.client.post("/api/shop/COLOR_GOLD/buy", buy(UUID.randomUUID())).andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(10000));
         user.client.post("/api/shop/equip", equip("COLOR_PINK")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_OWNED"));
         user.client.post("/api/shop/equip", equip("COLOR_GOLD")).andExpect(status().isOk()).andExpect(jsonPath("$.nameColor").value("COLOR_GOLD"))
@@ -121,11 +121,11 @@ class ShopApiTest extends PostgresIntegrationTest {
         var user = actor();
         user.client.get("/api/shop").andExpect(jsonPath("$.nameFrame").value("FRAME_NONE"))
             .andExpect(jsonPath("$.items[?(@.id=='FRAME_NONE')].owned").value(true))
-            .andExpect(jsonPath("$.items[?(@.id=='FRAME_SILVER')].price").value(30000))
-            .andExpect(jsonPath("$.items[?(@.id=='FRAME_GOLD')].price").value(50000))
-            .andExpect(jsonPath("$.items[?(@.id=='FRAME_NEON')].price").value(80000))
-            .andExpect(jsonPath("$.items[?(@.id=='FRAME_RAINBOW')].price").value(150000));
-        jdbc.sql("UPDATE users SET chip_balance=90000 WHERE id=:id").param("id",user.id).update();
+            .andExpect(jsonPath("$.items[?(@.id=='FRAME_SILVER')].price").value(40000))
+            .andExpect(jsonPath("$.items[?(@.id=='FRAME_GOLD')].price").value(65000))
+            .andExpect(jsonPath("$.items[?(@.id=='FRAME_NEON')].price").value(100000))
+            .andExpect(jsonPath("$.items[?(@.id=='FRAME_RAINBOW')].price").value(190000));
+        jdbc.sql("UPDATE users SET chip_balance=110000 WHERE id=:id").param("id",user.id).update();
         user.client.post("/api/shop/FRAME_NEON/buy", buy(UUID.randomUUID())).andExpect(status().isOk()).andExpect(jsonPath("$.balanceAfter").value(10000));
         user.client.post("/api/shop/equip", equip("FRAME_GOLD")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOT_OWNED"));
         user.client.post("/api/shop/equip", equip("FRAME_NEON")).andExpect(status().isOk()).andExpect(jsonPath("$.nameFrame").value("FRAME_NEON"))

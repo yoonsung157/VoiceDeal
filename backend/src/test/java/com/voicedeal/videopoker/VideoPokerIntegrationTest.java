@@ -263,13 +263,13 @@ class VideoPokerIntegrationTest {
 	@Test
 	void idleRoundDoesNotBlockShop() {
 		long userId = newUser();
-		setBalance(userId, 30_000);
+		setBalance(userId, 50_000);
 		decks.next.add(VideoPokerRulesTest.cards("2S 7H 9D JC KS"));
 		RoundView dealt = videoPoker.deal(userId, deal(0, 200));
 		// 방치된 판은 상점 구매 앞에서 5장을 그대로 남긴 채 정산된다(노 페어라 받는 칩 없음).
 		jdbc.sql("UPDATE video_poker_rounds SET last_action_at = now() - interval '4 hours' WHERE round_id = ?")
 				.param(dealt.roundId()).update();
-		assertThat(shop.buy(userId, "BACK_NEON", UUID.randomUUID()).balanceAfter()).isEqualTo(30_000 - 200 - neonPrice());
+		assertThat(shop.buy(userId, "BACK_NEON", UUID.randomUUID()).balanceAfter()).isEqualTo(50_000 - 200 - neonPrice());
 		assertThat(videoPoker.state(userId).round().phase()).isEqualTo(Phase.SETTLED);
 	}
 
