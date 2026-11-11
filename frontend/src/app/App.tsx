@@ -14,7 +14,7 @@ import { GAMES } from '../features/lobby/games';
 import { ROUTE_HREF, useHash, useRoute } from './routes';
 import { FriendPulse } from '../features/friends/FriendPulse';
 import { NameTag } from '../shared/ui/NameTag';
-import { SoundButton } from '../shared/sound/SoundButton';
+import { SettingsButton } from '../shared/ui/SettingsButton';
 import { sound } from '../shared/sound/engine';
 import { musicFor } from '../shared/sound/music';
 import { Tutorial, clearTutorialPending, isTutorialPending } from '../features/onboarding/Tutorial';
@@ -101,7 +101,7 @@ export function App() {
         {me && <a className="topbar-link" href={ROUTE_HREF.shop}>상점</a>}
         {me && <FriendPulse userId={me.id} />}
         {me && <a className="topbar-link who" href={ROUTE_HREF.my} title="마이페이지"><NameTag name={me.nickname} frame={me.nameFrame} /></a>}
-        <SoundButton />
+        <SettingsButton onTutorial={me ? () => setTutorialOpen(true) : undefined} />
         {me && <InboxButton userId={me.id} />}
         {me && <WalletBadge userId={me.id} />}
       </div>
