@@ -30,6 +30,7 @@
 
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 검은 배경에 흐릿한 큰 카드 무늬 넣기 · `C:/Users/yoons/vd-worktrees/card-backdrop` · `codex/card-backdrop` · `frontend/src/app/styles.css`(배경)
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · **배포 중** — 서버 돌아오면 다시 불러오기 운영 배포(프론트만, 마이그레이션 없음, EC2 서울) · 멈춤: 이 PC 공인 IP가 106.101.8.116→222.117.126.33으로 바뀌어 보안 그룹 22번에 막힘(서버는 안 바뀜). 사용자가 규칙을 고치면 다시 배포 · 폴더 기본 클론 `main` · 브랜치 `main`
+- 2026-11-11 · OneDrive 클론 PC · 사용자 지시: 상점 옆쪽 카테고리 바로가기 · `C:/Users/yoons/vd-worktrees/shop-category-nav` · `codex/shop-category-nav` · `frontend/src/pages/`(상점 화면)·상점 CSS
 - 2026-11-11 10:51 · OneDrive 클론 PC · 점검 ③ 첫 판 없이 버려진 포커 방 정리(세븐 포커·홀덤·하이로우) · `C:/Users/yoons/vd-worktrees/idle-poker-rooms` · `codex/idle-poker-rooms` · `backend/.../sevenpoker/`·`holdem/`·`hilo/`
 
 
@@ -67,6 +68,7 @@
     - ⑳ `.gitignore`에 `*.dump`·`*.dump.enc` 없음, 배포가 `npm ci` 없이 지금 `node_modules`로 빌드, 백업 암호화에 변조 검사 없음, 배포 뒤 공개 상태 확인 실패 시 되돌리지 않음.
     - ㉑ 그 밖: 포커 알림에 ping 없음·모든 포커 변화가 모든 로비에 알림, 성공한 GET마다 잔액을 다시 읽음, 포커 방 보기(GET)가 잠금 없이 "자리 비움"을 풂, 하이로우 선언 단계에서 나가면 바로 반영 안 됨, 친구 요청과 포커 정산이 드물게 교착될 수 있음, 포커 정산 잔액 불일치 시 판이 영원히 멈출 수 있음(지금은 그런 경로 없음), WebSocket 전송이 예약 작업 스레드에서 돌아 느린 연결이 크래시·경주 진행을 늦출 수 있음.
   - 고치지 않음(사용자 결정 2026-11-11): 음성 "뱅커에만 천"이 "만천"(11,000)으로 읽히는 문제.
+- 2026-11-11 지시: "상점에 옆쪽부분에 카테고리를 만들어서 그걸 터치하면 해당 카테고리의 위치로 바로 이동하도록 하자". 상태: 진행 중(`codex/shop-category-nav`).
 
 ## 다음에 할 일 — 항상 3개 유지
 
