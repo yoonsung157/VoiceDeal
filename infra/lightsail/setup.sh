@@ -73,12 +73,25 @@ systemctl reload-or-restart caddy
 install -o root -g root -m 644 "$here/voicedeal.service" /etc/systemd/system/voicedeal.service
 install -o root -g root -m 755 "$here/install-release.sh" /usr/local/bin/voicedeal-install-release
 install -o root -g root -m 755 "$here/backup.sh" /usr/local/bin/voicedeal-backup
+install -o root -g root -m 755 "$here/restore-test.sh" /usr/local/bin/voicedeal-restore-test
 # Drive에 올리는 백업의 암호화 비밀문구. 한 번 만들면 바꾸지 않는다(바꾸면 예전 백업을 풀 수 없음).
 # 서버를 잃어도 복원할 수 있게 사본을 서버 밖(비밀번호 관리자 등)에 따로 보관한다(README "서버 밖 백업").
 [[ -s /etc/voicedeal/backup.pass ]] || (umask 077 && openssl rand -base64 48 | tr -d '
 ' > /etc/voicedeal/backup.pass)
 # 매일 03:00 KST(18:00 UTC) DB 덤프.
 echo '0 18 * * * root /usr/local/bin/voicedeal-backup >> /var/log/voicedeal-backup.log 2>&1' > /etc/cron.d/voicedeal-backup
+# 매달 1일 04:00 KST(19:00 UTC) 서버 밖 사본으로 복원 시험(2026-11-11 점검 ⑩). 결과는 같은 로그에 남는다.
+echo '0 19 1 * * root /usr/local/bin/voicedeal-restore-test --drive >> /var/log/voicedeal-backup.log 2>&1' > /etc/cron.d/voicedeal-restore-test
+# 백업 로그가 끝없이 커지지 않게 주마다 돌려 8주치만 남긴다.
+cat > /etc/logrotate.d/voicedeal-backup <<'ROTATE'
+/var/log/voicedeal-backup.log {
+	weekly
+	rotate 8
+	compress
+	missingok
+	notifempty
+}
+ROTATE
 systemctl daemon-reload
 systemctl enable voicedeal
 

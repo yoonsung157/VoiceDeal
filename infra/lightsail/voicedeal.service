@@ -10,10 +10,13 @@ Group=voicedeal
 EnvironmentFile=/etc/voicedeal/voicedeal.env
 WorkingDirectory=/opt/voicedeal
 # 2GB 서버에서 PostgreSQL·Caddy와 메모리를 나눠 쓰도록 힙 상한을 둔다.
-ExecStart=/usr/bin/java -Xms256m -Xmx512m -XX:+UseSerialGC -jar /opt/voicedeal/voicedeal.jar
+# 힙이 모자라면 망가진 채 살아 있지 않고 끝나서 systemd가 다시 띄운다(2026-11-11 점검 ⑩).
+ExecStart=/usr/bin/java -Xms256m -Xmx512m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -jar /opt/voicedeal/voicedeal.jar
 SuccessExitStatus=143
-Restart=on-failure
+Restart=always
 RestartSec=5
+# 서버 전체 메모리가 모자라면 운영체제가 PostgreSQL보다 이 앱을 먼저 끄게 한다(앱은 다시 뜨고 DB는 지킨다).
+OOMScoreAdjust=300
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true

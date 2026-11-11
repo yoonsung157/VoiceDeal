@@ -22,7 +22,12 @@ dir=/var/backups/voicedeal
 name="voicedeal-$(date -u +%Y%m%dT%H%M%SZ).dump"
 file="$dir/$name"
 umask 077
+# 덤프 단계에서 멈추면(디스크 부족·DB 꺼짐 등) 예전에는 결과 파일을 남기지 않아 대시보드는 하루 뒤에야 알았다.
+# 이제 어디서 멈춰도 바로 FAILED를 남긴다(2026-11-11 점검 ⑩).
+trap 'write_status FAILED "$name"; rm -f "$file.tmp"' ERR
 runuser -u postgres -- pg_dump -Fc voicedeal > "$file.tmp"
+# 덤프가 비었거나 깨졌으면 목록을 읽지 못해 실패로 끝난다(빈 파일을 백업으로 믿지 않게).
+pg_restore --list "$file.tmp" > /dev/null
 mv "$file.tmp" "$file"
 find "$dir" -name 'voicedeal-*.dump' -mtime +7 -delete
 echo "백업 완료: $file"
@@ -40,6 +45,8 @@ fi
 encrypted=$(mktemp)
 trap 'rm -f "$encrypted"' EXIT
 openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass "file:$pass_file" -in "$file" -out "$encrypted"
+# 여기부터는 올리기 실패를 아래에서 직접 기록한다.
+trap - ERR
 if rclone --config "$rclone_conf" copyto "$encrypted" "$remote/$name.enc" \
 	&& rclone --config "$rclone_conf" delete --min-age 30d --include 'voicedeal-*.dump.enc' "$remote"; then
 	echo "Drive 보관 완료: $remote/$name.enc"
