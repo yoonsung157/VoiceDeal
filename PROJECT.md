@@ -30,6 +30,7 @@
 
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 튜토리얼 창 크기를 장마다 같게 · `C:/Users/yoons/vd-worktrees/tutorial-size` · `codex/tutorial-size` · `frontend/src/features/onboarding/Tutorial.tsx`·styles.css(`.tutorial-*`)
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 검은 배경에 흐릿한 큰 카드 무늬 넣기 · `C:/Users/yoons/vd-worktrees/card-backdrop` · `codex/card-backdrop` · `frontend/src/app/styles.css`(배경)
+- 2026-11-11 · OneDrive 클론 PC · **배포 중** — 사용자 "배포와 setup 진행": 서버 `setup` 다시 실행(점검 ⑩ 배포·백업 안전장치 설치) 뒤 지금 `main` 운영 배포(점검 ⑦~⑨, 마이그레이션 없음) · 기본 클론 `main`
 
 
 ## 사용자 지시 작업 — 최우선
