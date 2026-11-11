@@ -90,10 +90,10 @@ cd backend
 
 | 메서드·경로 | 설명 |
 | --- | --- |
-| `POST /api/auth/signup` `{loginId, password, nickname}` | 가입과 10,000칩 지급, 바로 로그인. 아이디는 영문 소문자·숫자·_ 4~20자(대문자는 소문자로), 비밀번호는 8자 이상·UTF-8 72바이트 이하. 같은 접속 주소(IPv6는 /64)에서는 24시간에 한 계정만(탈퇴한 계정도 셈, 넘으면 429 `SIGNUP_IP_LIMIT`). 주소는 Caddy가 넘긴 X-Forwarded-For를 Tomcat이 푼 값이고 `users.signup_ip`(V36)에 남는다. 루프백(로컬 개발·테스트)은 제한하지 않는다 |
-| `POST /api/auth/login` `{loginId, password}` · `POST /api/auth/logout` | 로그인(세션 ID 교체)·로그아웃. 같은 아이디로 5번 연속 실패하면 5분간 429 |
+| `POST /api/auth/signup` `{loginId, password, nickname}` | 가입과 10,000칩 지급, 바로 로그인. 아이디는 영문 소문자·숫자·_ 4~20자(대문자는 소문자로), 비밀번호는 8자 이상·UTF-8 72바이트 이하. 같은 접속 주소(IPv6는 /64)에서는 24시간에 한 계정만(탈퇴한 계정도 셈, 넘으면 429 `SIGNUP_IP_LIMIT`). 주소는 Caddy가 넘긴 X-Forwarded-For를 Tomcat이 푼 값이고 `users.signup_ip`(V36)에 남는다. 루프백(로컬 개발·테스트)은 제한하지 않는다. 같은 주소의 가입 시도(성공·"이미 쓰는 아이디" 포함)가 1시간에 10번이면 1시간 429 `SIGNUP_TOO_MANY` |
+| `POST /api/auth/login` `{loginId, password}` · `POST /api/auth/logout` | 로그인(세션 ID 교체)·로그아웃. 같은 아이디를 같은 접속 주소에서 5번 연속 틀리면 그 주소에서만 5분간 429 `LOGIN_LOCKED`(다른 곳의 주인은 그대로 로그인). 한 주소의 로그인 실패가 어느 아이디든 합쳐 20번이면 그 주소는 15분간 429. 형식이 틀린 아이디는 바로 `LOGIN_FAILED` |
 | `GET /api/me` · `PATCH /api/me/nickname` `{nickname}` | 내 정보(`id, loginId, nickname, balance`)·닉네임 변경 |
-| `POST /api/me/password` `{currentPassword, newPassword}` | 비밀번호 변경. 다른 기기 세션은 끝난다 |
+| `POST /api/me/password` `{currentPassword, newPassword}` | 비밀번호 변경. 다른 기기 세션은 끝나고 지금 세션은 ID와 CSRF 토큰이 새로 바뀐다. 비밀번호 변경·탈퇴의 현재 비밀번호를 5번 틀리면 5분간 429 `PASSWORD_LOCKED` |
 | `DELETE /api/me` `{password}` | 탈퇴(비활성화). 거래 기록은 남고 아이디는 다시 쓸 수 없다 |
 | `GET /api/messages?page=` | 내 메시지함(최근 20개씩, `items[].{id,title,body,chips,createdAt,read,claimed}`, `unread`, `unclaimed`) |
 | `POST /api/messages/{id}/read` | 읽음 처리(204). 다른 회원의 메시지는 404 |
