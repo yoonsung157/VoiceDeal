@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { onServerBack } from '../../shared/api/serverBack';
 import { browserStorage } from '../../shared/storage';
 import type { Storage } from '../../shared/storage';
 import { recentGames } from './api';
@@ -26,13 +27,16 @@ type State = { kind: 'loading' } | { kind: 'ready'; items: RecentGame[] } | { ki
 export function RecentGames() {
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [slots] = useState(() => placeholderCount());
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     recentGames(controller.signal).then((items) => setState({ kind: 'ready', items })).catch(() => {
       if (!controller.signal.aborted) setState({ kind: 'failed' });
     });
     return () => controller.abort();
-  }, []);
+  }, [attempt]);
+  // 배포·재시작 중이라 못 불러왔으면 서버가 돌아올 때 다시 부른다(새로고침하지 않아도 채워지게).
+  useEffect(() => state.kind === 'failed' ? onServerBack(() => setAttempt((n) => n + 1)) : undefined, [state.kind]);
   const known = state.kind === 'ready'
     ? state.items.flatMap((item) => { const game = gameByType(item.game); return game ? [{ game, at: item.lastPlayedAt }] : []; })
     : [];

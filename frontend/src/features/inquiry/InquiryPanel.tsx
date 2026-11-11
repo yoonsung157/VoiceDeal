@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../shared/api/client';
+import { onServerBack } from '../../shared/api/serverBack';
 import { MAX_OPEN, ask, askError, myInquiries } from './api';
 import type { AskCommand, MyInquiries } from './api';
 
@@ -30,6 +31,8 @@ export function InquiryPanel() {
       .catch((error: unknown) => { if (active) setLoadError(error instanceof Error ? error.message : '문의를 불러오지 못했어요.'); });
     return () => { active = false; controller.abort(); };
   }, [page, version]);
+  // 배포·재시작 중이라 못 불러왔으면 서버가 돌아올 때 다시 부른다.
+  useEffect(() => loadError ? onServerBack(() => setVersion((n) => n + 1)) : undefined, [loadError]);
 
   // 결과가 불명확하면 같은 요청 ID로만 다시 보내 문의가 두 번 생기지 않게 한다.
   const run = async (command: AskCommand) => {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { onServerBack } from '../../shared/api/serverBack';
 import { ranking } from './api';
 import type { RankingEntry } from './api';
 import { NameTag } from '../../shared/ui/NameTag';
@@ -10,11 +11,15 @@ import { NameTag } from '../../shared/ui/NameTag';
  */
 export function RankingSection() {
   const [items, setItems] = useState<RankingEntry[] | 'failed'>();
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     ranking(controller.signal).then((result) => setItems(result.items)).catch(() => { if (!controller.signal.aborted) setItems('failed'); });
     return () => controller.abort();
-  }, []);
+  }, [attempt]);
+  // 배포·재시작 중이라 못 불러왔으면 서버가 돌아올 때 다시 부른다.
+  const failed = items === 'failed';
+  useEffect(() => failed ? onServerBack(() => setAttempt((n) => n + 1)) : undefined, [failed]);
   return <section className="lobby-section ranking-panel" aria-labelledby="ranking-title" aria-busy={!items}>
     <p className="eyebrow">RANKING</p>
     <h2 id="ranking-title">칩 랭킹 <span className="ranking-sub">지금 가진 칩 순 · 상위 3명</span></h2>

@@ -4,6 +4,7 @@ import { useSession } from '../features/auth/session';
 import { buyItem, equipItem, getShop, withEquipped } from '../features/shop/api';
 import type { ItemKind, Shop, ShopItem } from '../features/shop/api';
 import { ApiError } from '../shared/api/client';
+import { onServerBack } from '../shared/api/serverBack';
 import { avatarArt } from '../shared/ui/avatarArt';
 import { dealerArt } from '../shared/ui/dealerArt';
 import { NameTag } from '../shared/ui/NameTag';
@@ -54,16 +55,27 @@ export function ShopPage() {
     browserStorage.set(COUNTS_KEY, JSON.stringify(counts));
   }, [shop]);
 
+  const [attempt, setAttempt] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
   useEffect(() => {
     const controller = new AbortController(); let active = true;
-    getShop(controller.signal).then((result) => { if (active) setShop(result); })
+    getShop(controller.signal).then((result) => {
+      if (!active) return;
+      setShop(result);
+      setLoadFailed(false);
+      // 다시 불러와 성공했으면 앞서 띄운 "불러오지 못했어요"를 지운다.
+      if (attempt > 0) setMessage(undefined);
+    })
       .catch((error: unknown) => {
         if (!active) return;
         if (error instanceof ApiError && error.status === 401) { signedOut(); return; }
+        setLoadFailed(true);
         setMessage({ text: error instanceof Error ? error.message : '상점을 불러오지 못했어요.', ok: false });
       });
     return () => { active = false; controller.abort(); };
-  }, [signedOut]);
+  }, [signedOut, attempt]);
+  // 배포·재시작 중이라 못 불러왔으면 서버가 돌아올 때 다시 부른다.
+  useEffect(() => loadFailed ? onServerBack(() => setAttempt((n) => n + 1)) : undefined, [loadFailed]);
 
   const fail = (error: unknown) => {
     if (error instanceof ApiError && error.status === 401) { signedOut(); return; }

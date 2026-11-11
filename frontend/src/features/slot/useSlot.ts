@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { playSound } from '../../shared/sound/engine';
 import { useGrowSound, useKeySound } from '../../shared/sound/useSound';
 import { ApiError, holdChips, onToppedUp } from '../../shared/api/client';
+import { onServerBack } from '../../shared/api/serverBack';
 import { browserStorage } from '../../shared/storage';
 import { useSession } from '../auth/session';
 import { getState, lookupSpin, spin } from './api';
@@ -103,6 +104,8 @@ export function useSlot() {
     void load(userId);
     return () => { generation.current++; };
   }, [load, userId]);
+  // 처음 불러오다 서버에 연결하지 못했으면(배포·재시작 중) 서버가 돌아올 때 다시 불러온다.
+  useEffect(() => phase === 'offline' ? onServerBack(() => { void load(userId); }) : undefined, [phase, load, userId]);
 
   const run = async (request: PendingSpin) => {
     releaseHold();

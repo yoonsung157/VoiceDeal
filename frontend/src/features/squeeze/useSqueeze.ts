@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, holdChips, onToppedUp, UncertainError } from '../../shared/api/client';
+import { onServerBack } from '../../shared/api/serverBack';
 import { sendSame } from '../../shared/api/retry';
 import { browserStorage } from '../../shared/storage';
 import { useSession } from '../auth/session';
@@ -126,6 +127,8 @@ export function useSqueeze<Q extends Base, R extends Played>(config: SqueezeConf
     void load();
     return () => { generation.current++; };
   }, [load]);
+  // 처음 불러오다 서버에 연결하지 못했으면(배포·재시작 중) 서버가 돌아올 때 다시 불러온다.
+  useEffect(() => phase === 'offline' ? onServerBack(() => { void load(); }) : undefined, [phase, load]);
 
   useEffect(() => onToppedUp((balance) => setTable((t) => t && { ...t, balance })), []);
 

@@ -1,6 +1,7 @@
 // 게임들이 함께 쓰는 백엔드 API 호출. 사용자는 로그인 세션 쿠키로 식별한다(Spring Security, README "로그인·회원").
 import { recordClientError } from '../errorLog';
 import { playSound } from '../sound/engine';
+import { noteServerTrouble } from './serverBack';
 
 export interface Card { suit: string; rank: string }
 
@@ -41,10 +42,10 @@ export async function call<T>(path: string, init: RequestInit, check: (body: unk
       response = await send(path, init);
     }
   } catch (error) {
-    if (!(error instanceof DOMException && error.name === 'AbortError')) recordClientError(`API 연결 실패 ${path}`);
+    if (!(error instanceof DOMException && error.name === 'AbortError')) { recordClientError(`API 연결 실패 ${path}`); noteServerTrouble(); }
     throw new UncertainError(error instanceof Error ? error.message : '네트워크 오류');
   }
-  if (response.status >= 500) { recordClientError(`API ${response.status} ${path}`); throw new UncertainError(`서버 오류 ${response.status}`); }
+  if (response.status >= 500) { recordClientError(`API ${response.status} ${path}`); noteServerTrouble(); throw new UncertainError(`서버 오류 ${response.status}`); }
   const body: unknown = await response.json().catch(() => undefined);
   if (!response.ok) {
     const code = isObject(body) && typeof body.code === 'string' ? body.code : 'HTTP_' + response.status;

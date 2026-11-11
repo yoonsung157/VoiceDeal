@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { onServerBack } from '../../shared/api/serverBack';
 import { ApiError, CHIPS_CHANGED, announceToppedUp, chargedText, chipsHeld, getBalance, topUp } from '../../shared/api/client';
 import { formatChips } from '../../shared/cards';
 import { playSound } from '../../shared/sound/engine';
@@ -51,8 +52,10 @@ export function WalletBadge({ userId }: { userId: number }) {
     window.addEventListener(CHIPS_CHANGED, schedule);
     window.addEventListener('hashchange', schedule);
     window.addEventListener('focus', schedule);
+    // 배포·재시작으로 못 읽었으면 서버가 돌아올 때 다시 읽는다(화면을 옮기거나 창을 다시 누르지 않아도).
+    const stopServerBack = onServerBack(schedule);
     return () => {
-      clearTimeout(timer); controller.abort();
+      clearTimeout(timer); controller.abort(); stopServerBack();
       window.removeEventListener(CHIPS_CHANGED, schedule);
       window.removeEventListener('hashchange', schedule);
       window.removeEventListener('focus', schedule);
