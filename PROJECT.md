@@ -28,7 +28,7 @@
 
 ### 목록
 
-- 2026-11-11 13:05 · OneDrive 클론 PC · **배포 중** — 사용자 "배포해": 닉네임 색깔(V44)·테두리 글자 흰색·가격 올림·기본 네온 미리보기를 포함한 지금 `main` 운영 배포(V44라 서버 백업 먼저) · 폴더 `C:/Users/yoons/vd-worktrees/deploy-namecolor`(origin/main) · 브랜치 없음(분리 HEAD)
+- 2026-11-11 13:05 · OneDrive 클론 PC · **배포 멈춤(서버 화면 경로 문제)** — 사용자 "배포해"로 `main` 19af928(닉네임 색깔 V44·가격 올림) 배포: 서버 백업(`voicedeal-20261111T040444Z.dump`, Drive 포함) 뒤 백엔드·V44·가격은 적용됨(health UP). 그런데 `ce7d5a4`(점검 ⑩)가 `install-release.sh`의 `web=`을 `/srv/voicedeal/web`으로 바꿔 새 화면이 `/srv/voicedeal/web/web`에 풀리고 사이트는 03:17 화면을 계속 보임(그 뒤 배포 0dd492b도 같음). 저장소는 `01e18f9`로 고침. 남은 일: 사용자 허락 후 `deploy-lightsail.ps1 setup`(고친 스크립트 설치) → 서버의 `/srv/voicedeal/web/web`·`web/web.prev` 지우기 → 지금 `main` 다시 `deploy`. 폴더 `C:/Users/yoons/vd-worktrees/fix-release-web`(`codex/fix-release-web`, main과 같음)
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 검은 배경에 흐릿한 큰 카드 무늬 넣기 · `C:/Users/yoons/vd-worktrees/card-backdrop` · `codex/card-backdrop` · `frontend/src/app/styles.css`(배경)
 
 
