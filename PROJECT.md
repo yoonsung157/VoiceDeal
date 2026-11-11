@@ -29,7 +29,6 @@
 ### 목록
 
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 검은 배경에 흐릿한 큰 카드 무늬 넣기 · `C:/Users/yoons/vd-worktrees/card-backdrop` · `codex/card-backdrop` · `frontend/src/app/styles.css`(배경)
-- 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · **배포 중** — 사용자 "⑥도 배포"로 지금 `main` 운영 배포(점검 ⑥ 친구 초대 상태 확인, 백엔드만, 마이그레이션 없음) · 폴더 `C:/Users/yoons/vd-worktrees/deploy-invite`(origin/main) · 브랜치 없음(분리 HEAD)
 - 2026-11-11 12:16 · OneDrive 클론 PC · 점검 ⑧ 음성 상시 듣기에서 말하기 시작한 때의 상황으로 비교 · `C:/Users/yoons/vd-worktrees/voice-snapshot` · `codex/voice-snapshot` · `frontend/src/features/voice/`(`GameVoice.tsx`·`continuous.ts`)
 
 
@@ -763,6 +762,7 @@ VoiceDeal/
 
 ### 2026-11-11
 
+- 운영 배포(사용자 "⑥도 배포", `main` 8fe3d47, EC2 서울): 앞 배포(7b2c82b) 뒤에 합쳐진 점검 ⑥ 친구 초대 상태 확인(백엔드만, 마이그레이션 없음)을 올렸다. 배포용 작업 폴더(`deploy-invite`, origin/main 분리 HEAD)에서 배포 스크립트 테스트·빌드 통과, 공개 health UP.
 - 점검 ⑦(사용자 "⑦ 진행"): 세븐 포커·홀덤·하이로우 방 채팅을 그 방에 지금 앉아 있는 사람만 읽고 쓰게 했다(관리자는 지우기 위해 예외). 예전에는 채널 이름 형식만 보아 방 번호를 바꿔 가며 남의 방 채팅(친구 초대 방 포함)을 읽고 쓸 수 있었다. 새 테스트 1개 포함 백엔드 verify 503개 통과. 운영 미배포.
 - 운영 배포(사용자 "배포해", `main` 7b2c82b, EC2 서울): ⚙ 설정 메뉴, 로그인 보호 강화, 상단 서버 표시·알림 연결 끊김 표시, 상점 테이블 바닥(V43). 앞의 두 번은 배포 스크립트의 로컬 백엔드 테스트가 다른 세션의 테스트와 겹쳐 로컬 PostgreSQL 연결 수가 모자라 멈췄다(`remaining connection slots are reserved`, 502개 중 1개 오류, 운영에는 올라가지 않음). 다른 세션 테스트가 끝난 뒤 다시 돌려 통과. 그 사이 V43이 들어와 배포 전 서버 백업(`voicedeal-20261111T025912Z.dump`, Drive 보관 포함). 백엔드 health UP, 운영 로그에 V43 적용, 운영 화면 JS에 설정 메뉴 포함 확인. 주의: 여러 세션이 동시에 백엔드 테스트를 돌리면 로컬 DB 연결이 모자랄 수 있다.
 - 점검 ⑥(사용자 "⑥ 진행"): 친구 게임 초대를 수락할 때 초대한 사람이 정지·탈퇴했거나 더 이상 친구가 아니면 방을 만들지 않고 `INVITE_CLOSED`로 거절한다. 정지·탈퇴한 사람의 초대는 받은 초대 목록에서 빼고, 관리자 정지·탈퇴와 본인 탈퇴 때 그 사람이 보냈거나 받은 기다리는 초대를 취소한다. 새 테스트 1개 포함 백엔드 verify 501개 통과, 상점 테이블 바닥(V43)을 합친 뒤 다시 503개 통과(합친 뒤 실행에서는 다른 세션들과 로컬 DB 연결 수가 차 비디오 포커 테스트 8개가 DB에 붙지 못해, 그 묶음만 따로 다시 돌려 통과). 운영 미배포.
