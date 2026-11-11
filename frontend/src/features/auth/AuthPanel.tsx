@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { ApiError } from '../../shared/api/client';
 import { logIn, signUp } from './api';
 import type { Me } from './api';
+import { markTutorialPending } from '../onboarding/Tutorial';
 import { loginIdError, nicknameError, passwordError } from './validation';
 
 type Mode = 'login' | 'signup';
@@ -25,7 +26,14 @@ export function AuthPanel({ onAuthenticated }: { onAuthenticated: (me: Me) => vo
     if (problem) { setError(problem); return; }
     setPending(true); setError('');
     try {
-      onAuthenticated(mode === 'signup' ? await signUp(loginId, password, nickname) : await logIn(loginId, password));
+      if (mode === 'signup') {
+        const me = await signUp(loginId, password, nickname);
+        // 가입 직후 첫 화면에서 튜토리얼을 한 번 띄운다(App이 읽음).
+        markTutorialPending(me.id);
+        onAuthenticated(me);
+      } else {
+        onAuthenticated(await logIn(loginId, password));
+      }
     } catch (failure) {
       setError(failure instanceof ApiError ? failure.message : '서버에 연결할 수 없어요.');
     } finally {
