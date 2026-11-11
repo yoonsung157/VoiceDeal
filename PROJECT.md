@@ -32,6 +32,7 @@
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 검은 배경에 흐릿한 큰 카드 무늬 넣기 · `C:/Users/yoons/vd-worktrees/card-backdrop` · `codex/card-backdrop` · `frontend/src/app/styles.css`(배경)
 - 2026-11-11 · OneDrive 클론 PC · 사용자 지시: 상점 테이블 바닥(펠트) 색 상품 · `C:/Users/yoons/vd-worktrees/shop-table-felt` · `codex/shop-table-felt` · `backend/.../shop/`·새 마이그레이션·`frontend/src/pages/ShopPage.tsx`·`features/shop/`·`styles.css`(테이블 바닥)
 - 2026-11-11 11:45 · OneDrive 클론 PC · 점검 ⑥ 친구 초대 수락 때 초대한 사람 상태 확인·정지/탈퇴 때 초대 취소 · `C:/Users/yoons/vd-worktrees/invite-status` · `codex/invite-status` · `backend/.../friend/`·`admin/`(회원 정지)·`user/`(탈퇴)
+- 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 다음에 할 일 3번: 상단 "서버 연결됨" 표시가 실제 서버 상태 따라가게 · `C:/Users/yoons/vd-worktrees/server-status` · `codex/server-status` · `frontend/src/app/App.tsx`(상단 서버 표시)·`shared/api/serverBack.ts`·`shared/api/health.ts`
 
 
 ## 사용자 지시 작업 — 최우선
