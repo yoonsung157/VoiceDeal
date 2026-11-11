@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 🔊 자리에 ⚙ 설정(소리 설정 + 튜토리얼 다시 보기) · `C:/Users/yoons/vd-worktrees/settings-menu` · `codex/settings-menu` · `frontend/src/shared/sound/SoundButton.tsx`·`features/onboarding/Tutorial.tsx`·`pages/MyPage.tsx`·`app/App.tsx`·styles.css(`.sound*`)
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 검은 배경에 흐릿한 큰 카드 무늬 넣기 · `C:/Users/yoons/vd-worktrees/card-backdrop` · `codex/card-backdrop` · `frontend/src/app/styles.css`(배경)
 - 2026-11-11 · OneDrive 클론 PC · 사용자 지시: 상점 테이블 바닥(펠트) 색 상품 · `C:/Users/yoons/vd-worktrees/shop-table-felt` · `codex/shop-table-felt` · `backend/.../shop/`·새 마이그레이션·`frontend/src/pages/ShopPage.tsx`·`features/shop/`·`styles.css`(테이블 바닥)
 - 2026-11-11 11:26 · OneDrive 클론 PC · 점검 ⑤ 로그인 보호(IP별 제한·남의 계정 잠그기·아이디 확인·비밀번호 확인 제한·세션 ID 교체) · `C:/Users/yoons/vd-worktrees/login-protection` · `codex/login-protection` · `backend/.../user/`
