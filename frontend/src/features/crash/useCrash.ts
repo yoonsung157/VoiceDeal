@@ -38,22 +38,28 @@ export function useCrash() {
   const lastRefresh = useRef(0);
   const shownRound = useRef<number | null | undefined>(undefined);
   const generation = useRef(0);
+  // 다시 읽기 순번. 알림·시계·베팅 뒤 읽기가 겹치면 늦게 도착한 옛 응답이 새 상태를 덮지 않게 이미 반영한 것보다 먼저 보낸 요청의 응답은 버린다(2026-11-11 점검 ⑨).
+  // 예전에는 멈추기 뒤 옛 응답이 늦게 와 "멈추기" 버튼이 다시 켜지고 배수가 계속 오르는 것처럼 보일 수 있었다.
+  const seq = useRef(0);
+  const applied = useRef(0);
   // 판 번호와 금액이 바뀔 때마다 오른다. 말하는 동안 바뀐 상태에 늦게 온 음성 결과를 적용하지 않는다.
   const version = useRef(0);
 
   const refresh = useCallback(async () => {
     const gen = generation.current;
+    const mine = ++seq.current;
     lastRefresh.current = Date.now();
     try {
       const next = await getCrash();
-      if (gen !== generation.current) return;
+      if (gen !== generation.current || mine < applied.current) return;
+      applied.current = mine;
       offset.current = Date.parse(next.serverNow) - Date.now();
       if (shownRound.current !== undefined && shownRound.current !== next.roundId) setMessage('');
       shownRound.current = next.roundId;
       setView(next);
       setOffline(false);
     } catch (error) {
-      if (gen !== generation.current) return;
+      if (gen !== generation.current || mine < applied.current) return;
       if (error instanceof ApiError && error.status === 401) { signedOut(); return; }
       setOffline(true);
       setMessage(errorText(error));

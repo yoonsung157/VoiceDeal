@@ -29,15 +29,20 @@ export function useLiveTable<R>(game: LiveGame, isResult: (r: unknown) => r is R
   const lastRefresh = useRef(0);
   const shownRound = useRef<number | null | undefined>(undefined);
   const generation = useRef(0);
+  // 다시 읽기 순번. 알림·시계·베팅 뒤 읽기가 겹치면 늦게 도착한 옛 응답이 새 상태를 덮지 않게 이미 반영한 것보다 먼저 보낸 요청의 응답은 버린다(2026-11-11 점검 ⑨).
+  const seq = useRef(0);
+  const applied = useRef(0);
   const check = useRef(isResult);
   check.current = isResult;
 
   const refresh = useCallback(async () => {
     const gen = generation.current;
+    const mine = ++seq.current;
     lastRefresh.current = Date.now();
     try {
       const next = await getTable(game, (r: unknown): r is R => check.current(r));
-      if (gen !== generation.current) return;
+      if (gen !== generation.current || mine < applied.current) return;
+      applied.current = mine;
       offset.current = Date.parse(next.serverNow) - Date.now();
       // 새 판이 열리면 지난 판의 안내("~칩을 걸었어요" 등)를 지운다.
       if (shownRound.current !== undefined && shownRound.current !== next.roundId) setMessage('');
@@ -45,7 +50,7 @@ export function useLiveTable<R>(game: LiveGame, isResult: (r: unknown) => r is R
       setView(next);
       setOffline(false);
     } catch (error) {
-      if (gen !== generation.current) return;
+      if (gen !== generation.current || mine < applied.current) return;
       if (error instanceof ApiError && error.status === 401) { signedOut(); return; }
       setOffline(true);
       setMessage(errorText(error));

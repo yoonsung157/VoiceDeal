@@ -37,22 +37,27 @@ export function useRaccoonRace() {
   const lastRefresh = useRef(0);
   const shownRound = useRef<number | null | undefined>(undefined);
   const generation = useRef(0);
+  // 다시 읽기 순번. 알림·시계·베팅 뒤 읽기가 겹치면 늦게 도착한 옛 응답이 새 상태를 덮지 않게 이미 반영한 것보다 먼저 보낸 요청의 응답은 버린다(2026-11-11 점검 ⑨).
+  const seq = useRef(0);
+  const applied = useRef(0);
   // 판 번호·너구리·금액이 바뀔 때마다 오른다. 말하는 동안 바뀐 상태에 늦게 온 음성 결과를 적용하지 않는다.
   const version = useRef(0);
 
   const refresh = useCallback(async () => {
     const gen = generation.current;
+    const mine = ++seq.current;
     lastRefresh.current = Date.now();
     try {
       const next = await getRace();
-      if (gen !== generation.current) return;
+      if (gen !== generation.current || mine < applied.current) return;
+      applied.current = mine;
       offset.current = Date.parse(next.serverNow) - Date.now();
       if (shownRound.current !== undefined && shownRound.current !== next.roundId) setMessage('');
       shownRound.current = next.roundId;
       setView(next);
       setOffline(false);
     } catch (error) {
-      if (gen !== generation.current) return;
+      if (gen !== generation.current || mine < applied.current) return;
       if (error instanceof ApiError && error.status === 401) { signedOut(); return; }
       setOffline(true);
       setMessage(errorText(error));
