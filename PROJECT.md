@@ -29,6 +29,7 @@
 ### 목록
 
 - 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 백엔드 점검 보고서(`백엔드점검보고서.md`) A~F 묶음 순서대로 고치기 · `C:/Users/yoons/vd-worktrees/backend-perf` · `codex/backend-perf` · `backend/` 전체(포커 세 게임·공유 테이블·1인 게임 서비스·저장소, DB V45). 프론트는 건드리지 않음
+- 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 백엔드 점검 묶음 B(포커 왕복 줄이기)·D(포커 중복 합치기) · `C:/Users/yoons/vd-worktrees/poker-perf` · `codex/poker-perf` · `backend/.../sevenpoker/`·`holdem/`·`hilo/`와 그 테스트만
 ## 사용자 지시 작업 — 최우선
 
 사용자가 직접 하자고 지시한 작업을 여기에 적는다. 이 목록의 대기·진행 중 작업이 "다음에 할 일"보다 항상 먼저다(2026-11-01 사용자 결정). 대기 중인 작업이 없을 때만 "다음에 할 일"을 진행한다.
