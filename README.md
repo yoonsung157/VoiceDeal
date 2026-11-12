@@ -306,8 +306,9 @@ VOICEDEAL_DOMAIN=
 ./scripts/deploy-lightsail.ps1 deploy
 ```
 
-- `setup`: 스왑 1GB, rclone, Java 21, PostgreSQL 18(PGDG), Caddy 설치, DB 계정·DB 생성, Caddy·systemd·백업 cron 설치. DB 비밀번호는 서버에서 무작위로 만들어 `/etc/voicedeal/voicedeal.env`(root 전용)에만 저장합니다. 다시 실행해도 기존 DB와 비밀번호를 덮어쓰지 않습니다.
-- `deploy`: 프론트 빌드·테스트, 백엔드 `package`(테스트 포함. 로컬 테스트 DB를 켜고 `TEST_DB_URL`을 직접 설정하므로 DB 통합 테스트도 항상 돈다) → jar와 `web/` 업로드 → 서버 안에 배포 직전 DB 덤프(`/var/backups/voicedeal/predeploy-<시각>.dump`, 최근 3개, 덤프가 실패하면 배포하지 않음) → 이전 버전 보관 후 교체·재시작 → 서버 내부 health UP 확인 → `https://도메인/api/health` 확인. 서버에서 health UP이 되지 않거나 파일을 바꾸는 중에 실패하면 자동으로 이전 버전으로 되돌립니다. 되돌리기는 앱 파일만이고 DB는 그대로라, 새 버전에 DB 마이그레이션이 있었다면 옛 앱과 맞지 않을 수 있습니다. 그때 쓸 배포 직전 덤프 경로를 함께 알려 줍니다(아래 "복원"의 `pg_restore`로 되돌리면 그 뒤 기록은 사라짐).
+- `setup`: 스왑 1GB, rclone, Java 21, PostgreSQL 18(PGDG), Caddy 설치, DB 계정·DB 생성, Caddy·systemd·백업 cron 설치, 서버 방화벽(ufw: SSH·80·443만 허용, SSH를 먼저 열고 켬). DB 비밀번호는 서버에서 무작위로 만들어 `/etc/voicedeal/voicedeal.env`(root 전용)에만 저장합니다. 다시 실행해도 기존 DB와 비밀번호를 덮어쓰지 않습니다.
+- `deploy`: 설치된 프론트 패키지가 `package-lock.json`과 다르면 `npm ci`(같으면 다른 작업 폴더가 함께 쓰는 `node_modules`를 건드리지 않음), 프론트 빌드·테스트, 백엔드 `package`(테스트 포함. 로컬 테스트 DB를 켜고 `TEST_DB_URL`을 직접 설정하므로 DB 통합 테스트도 항상 돈다) → jar와 `web/` 업로드 → 서버 안에 배포 직전 DB 덤프(`/var/backups/voicedeal/predeploy-<시각>.dump`, 최근 3개, 덤프가 실패하면 배포하지 않음) → 이전 버전 보관 후 교체·재시작 → 서버 내부 health UP 확인 → `https://도메인/api/health` 확인. 서버에서 health UP이 되지 않거나 파일을 바꾸는 중에 실패하면 자동으로 이전 버전으로 되돌립니다. 되돌리기는 앱 파일만이고 DB는 그대로라, 새 버전에 DB 마이그레이션이 있었다면 옛 앱과 맞지 않을 수 있습니다. 그때 쓸 배포 직전 덤프 경로를 함께 알려 줍니다(아래 "복원"의 `pg_restore`로 되돌리면 그 뒤 기록은 사라짐). 공개 주소 확인은 10초 간격으로 네 번까지 하고, 그래도 실패하면 새 버전은 서버에서 UP인 채 두고 `status`·`rollback` 안내와 함께 멈춥니다.
+- 응답 헤더: Caddy가 HSTS·`nosniff`·Referrer·Permissions 정책과 함께 `X-Frame-Options: DENY`·`Content-Security-Policy: frame-ancestors 'none'`을 붙여 다른 사이트가 화면을 iframe으로 넣지 못하게 합니다.
 - 앱은 힙이 모자라면 끝나서 systemd가 다시 띄우고(`-XX:+ExitOnOutOfMemoryError`, `Restart=always`), 서버 메모리가 모자라면 운영체제가 PostgreSQL보다 앱을 먼저 끕니다(`OOMScoreAdjust=300`).
 - Caddy 설정(`infra/lightsail/Caddyfile`), systemd 서비스(`voicedeal.service`), 서버 스크립트(`install-release.sh`·`backup.sh`·`restore-test.sh`), cron·logrotate는 `deploy`가 아니라 `setup`이 설치한다. 바꿨으면 `setup`을 다시 실행해야 서버에 반영된다(기존 DB·비밀번호는 덮어쓰지 않음).
 - `/api` 요청 본문은 Caddy가 10MB로 막는다(넘으면 413). Spring은 JSON 본문 크기를 제한하지 않아, 막지 않으면 큰 요청 하나로 512MB 힙이 찰 수 있다. 가장 큰 정상 요청은 오류 신고 사진 3장(약 6MB)이다.
@@ -325,7 +326,7 @@ DB 덤프는 매일 03:00(KST) `/var/backups/voicedeal`에 7일치 보관하고,
 - 암호화 비밀문구는 서버 `/etc/voicedeal/backup.pass`(root 전용, `setup`이 처음 한 번 만듦)입니다. **서버를 잃으면 이 문구 없이는 Drive 사본을 풀 수 없으므로** 사본을 비밀번호 관리자 등 서버 밖에 보관합니다. 비밀문구를 바꾸면 예전 백업을 풀 수 없습니다.
 - 연결이나 비밀문구가 없으면 서버 보관만 하고, Drive 올리기가 실패해도 서버 보관은 남습니다. 덤프 자체가 실패하거나 덤프가 비었거나 깨졌으면(`pg_restore --list`로 검사) 그 자리에서 FAILED를 남깁니다. 결과는 `/var/log/voicedeal-backup.log`(주마다 돌려 8주치)에 남고, 마지막 결과(시도·성공 시각, OK·FAILED·SKIPPED)는 `/var/lib/voicedeal/backup-status`에 남아 관리자 대시보드 맨 위에 보입니다. 마지막 성공이 26시간을 넘으면 결과와 관계없이 "하루 넘게 없음" 경고가 뜹니다(파일 위치는 `app.backup-status-file`로 바꿀 수 있음).
 - 복원: Drive에서 `voicedeal-<시각>.dump.enc`를 내려받아 `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:<비밀문구 파일> -in <파일>.dump.enc -out restore.dump`(Windows는 Git에 든 openssl)로 풀고, 빈 DB에 `pg_restore --no-owner --no-privileges -d <DB> restore.dump`로 넣습니다. 풀어 둔 덤프(`*.dump`)는 회원 정보가 든 파일이므로 저장소 폴더가 아닌 임시 폴더에서 다룹니다.
-- 복원 시험: 서버에서 `sudo voicedeal-restore-test`는 가장 최근 서버 덤프를, `sudo voicedeal-restore-test --drive`는 Drive의 가장 최근 암호화 사본을 내려받아 비밀문구로 푼 것을 임시 DB(`voicedeal_restore_test`)에 넣고 회원·거래 수를 센 뒤 지웁니다(운영 DB는 건드리지 않음). 매달 1일 04:00(KST)에 `--drive`로 자동 실행되어 백업 로그에 "복원 시험 성공" 줄이 남습니다.
+- 복원 시험: 서버에서 `sudo voicedeal-restore-test`는 가장 최근 서버 덤프를, `sudo voicedeal-restore-test --drive`는 Drive의 가장 최근 암호화 사본을 내려받아 비밀문구로 푼 것을 임시 DB(`voicedeal_restore_test`)에 넣고 회원·거래 수를 센 뒤 지웁니다(운영 DB는 건드리지 않음). 백업은 원본 덤프의 SHA-256(`voicedeal-<시각>.dump.sha256`)도 함께 Drive에 올리고, `--drive` 시험은 풀어 낸 덤프와 해시가 다르면 실패로 끝납니다(암호화 방식이 변조를 스스로 알아채지 못해서. 해시가 없는 예전 백업은 건너뜀). 매달 1일 04:00(KST)에 `--drive`로 자동 실행되어 백업 로그에 "복원 시험 성공" 줄이 남습니다.
 
 #### 서버 상태(관리자 대시보드)
 
