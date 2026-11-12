@@ -36,14 +36,16 @@ public class ChipService {
 	private final ChipTransactionRepository transactions;
 	private final GameSessionRepository sessions;
 	private final IdleRounds idleRounds;
+	private final ChipLedger ledger;
 
 	public ChipService(UserRepository users, IdempotentRequests requests, ChipTransactionRepository transactions,
-			GameSessionRepository sessions, IdleRounds idleRounds) {
+			GameSessionRepository sessions, IdleRounds idleRounds, ChipLedger ledger) {
 		this.users = users;
 		this.requests = requests;
 		this.transactions = transactions;
 		this.sessions = sessions;
 		this.idleRounds = idleRounds;
+		this.ledger = ledger;
 	}
 
 	public long balance(long userId) {
@@ -72,9 +74,7 @@ public class ChipService {
 		}
 
 		long actionRequestId = requests.begin(userId, requestId, ACTION_TOP_UP, hash);
-		long after = balance + TOP_UP_AMOUNT;
-		users.updateBalance(userId, after);
-		transactions.insert(userId, actionRequestId, null, ChipTransactionType.TOP_UP, TOP_UP_AMOUNT, after);
+		long after = ledger.credit(userId, balance, TOP_UP_AMOUNT, actionRequestId, null, ChipTransactionType.TOP_UP);
 		TopUpResponse response = new TopUpResponse(requestId, TOP_UP_AMOUNT, after, limit - used - 1);
 		requests.complete(actionRequestId, response);
 		return response;

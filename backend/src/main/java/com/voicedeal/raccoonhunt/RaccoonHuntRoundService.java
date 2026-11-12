@@ -1,6 +1,7 @@
 package com.voicedeal.raccoonhunt;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -9,18 +10,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.voicedeal.chip.ChipService;
-import com.voicedeal.chip.ChipTransactionRepository;
-import com.voicedeal.chip.ChipTransactionType;
 import com.voicedeal.common.ApiException;
-import com.voicedeal.common.IdempotentRequests;
 import com.voicedeal.common.RequestHash;
 import com.voicedeal.game.GameSessionRepository;
+import com.voicedeal.game.InstantRounds;
 import com.voicedeal.user.UserRepository;
 
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * 너구리 찾기 한 판: 차감·동굴 결과·정산을 한 짧은 트랜잭션으로 처리한다(드래곤 타이거와 같은 흐름).
+ * 너구리 찾기 한 판: 차감·동굴 결과·정산을 한 짧은 트랜잭션으로 처리한다(공통 순서는 InstantRounds, 드래곤 타이거와 같은 흐름).
  * 잠금 순서는 사용자 → 세션 → 라운드(새로 생성)로 통일한다.
  */
 @Service
@@ -52,23 +51,24 @@ public class RaccoonHuntRoundService {
 	}
 
 	private final UserRepository users;
-	private final IdempotentRequests requests;
 	private final GameSessionRepository sessions;
+	private final InstantRounds rounds;
 	private final RaccoonHuntRepository raccoonHunt;
-	private final ChipTransactionRepository transactions;
 	private final RaccoonHuntBurrow burrow;
 	private final ObjectMapper mapper;
+	/** game_rounds.rules_snapshot. 바뀌지 않으므로 서비스가 뜰 때 한 번 만든다. */
+	private final String rulesSnapshot;
 
-	public RaccoonHuntRoundService(UserRepository users, IdempotentRequests requests, GameSessionRepository sessions,
-			RaccoonHuntRepository raccoonHunt, ChipTransactionRepository transactions, RaccoonHuntBurrow burrow,
+	public RaccoonHuntRoundService(UserRepository users, GameSessionRepository sessions, InstantRounds rounds,
+			RaccoonHuntRepository raccoonHunt, RaccoonHuntBurrow burrow,
 			ObjectMapper mapper) {
 		this.users = users;
-		this.requests = requests;
 		this.sessions = sessions;
+		this.rounds = rounds;
 		this.raccoonHunt = raccoonHunt;
-		this.transactions = transactions;
 		this.burrow = burrow;
 		this.mapper = mapper;
+		this.rulesSnapshot = rulesSnapshot(mapper);
 	}
 
 	@Transactional(readOnly = true)
@@ -87,52 +87,19 @@ public class RaccoonHuntRoundService {
 		String hash = RequestHash.of(ACTION_HUNT, "game=" + GAME_TYPE, "cave=" + cave, "stake=" + stake,
 				"expectedRoundNo=" + request.expectedRoundNo());
 
-		// 1. 사용자 잠금 후 동일 요청 확인. 성공한 요청의 재전송은 버전과 무관하게 저장된 결과를 돌려준다.
-		long balance = users.lockBalance(userId).orElseThrow(ChipService::userNotFound);
-		var replayed = requests.replay(userId, request.requestId(), ACTION_HUNT, hash, HuntResponse.class);
-		if (replayed.isPresent()) {
-			return replayed.get();
-		}
-		sessions.requireNotSeatedInSevenPoker(userId);
-
-		// 2. 새 요청: 세션 잠금 후 상태 버전·잔액 검증. 실패하면 아무것도 바꾸지 않는다.
-		GameSessionRepository.Seat seat = sessions.findOpenSeat(userId, GAME_TYPE)
-				.orElseGet(() -> sessions.createSession(userId, GAME_TYPE));
-		sessions.lockSession(seat.sessionId());
-		int lastRoundNo = sessions.lastRoundNo(seat.sessionId());
-		if (lastRoundNo != request.expectedRoundNo()) {
-			throw ApiException.conflict("STALE_STATE", "게임 상태가 바뀌었습니다. 최신 상태를 다시 불러오세요.");
-		}
-		if (balance < stake) {
-			throw ApiException.conflict("INSUFFICIENT_BALANCE", "잔액이 부족합니다.");
-		}
-
-		// 3. 접수·차감 → 동굴 결과 → 맞히면 지급 → 정산 완료 → 요청 결과 저장.
-		long actionRequestId = requests.begin(userId, request.requestId(), ACTION_HUNT, hash);
-		int roundNo = lastRoundNo + 1;
-		long roundId = sessions.createRound(seat.sessionId(), roundNo, rulesSnapshot());
-		long betId = raccoonHunt.insertBet(roundId, seat.sessionPlayerId(), cave, stake);
-		balance -= stake;
-		users.updateBalance(userId, balance);
-		transactions.insert(userId, actionRequestId, betId, ChipTransactionType.BET_DEBIT, -stake, balance);
-
-		int[] caves = burrow.run();
-		RaccoonHuntGame.Round round = RaccoonHuntGame.play(cave, stake, caves[0], caves[1]);
-		raccoonHunt.insertResult(roundId, round);
-
-		// 지면 지급 0으로 정산만 하고 거래를 만들지 않는다.
-		raccoonHunt.settleBet(betId, round.outcome(), round.payout());
-		if (round.payout() > 0) {
-			balance += round.payout();
-			users.updateBalance(userId, balance);
-			transactions.insert(userId, actionRequestId, betId, ChipTransactionType.SETTLEMENT, round.payout(), balance);
-		}
-		sessions.settleRound(roundId);
-
-		HuntResponse response = new HuntResponse(request.requestId(), roundId, roundNo, cave, stake, round.entryCave(),
-				round.exitCave(), round.outcome(), round.payout(), balance);
-		requests.complete(actionRequestId, response);
-		return response;
+		var round = new InstantRounds.Request(request.requestId(), ACTION_HUNT, GAME_TYPE, hash,
+				request.expectedRoundNo(), stake, rulesSnapshot);
+		return rounds.play(userId, round, HuntResponse.class, () -> {
+			int[] caves = burrow.run();
+			RaccoonHuntGame.Round result = RaccoonHuntGame.play(cave, stake, caves[0], caves[1]);
+			// 지면 지급 0으로 정산만 하고 거래를 만들지 않는다.
+			return new InstantRounds.Outcome<>(
+					List.of(new InstantRounds.Bet(RaccoonHuntRepository.target(cave), stake, result.outcome().name(),
+							result.payout())),
+					roundId -> raccoonHunt.insertResult(roundId, result),
+					(roundId, roundNo, balance) -> new HuntResponse(request.requestId(), roundId, roundNo, cave, stake,
+							result.entryCave(), result.exitCave(), result.outcome(), result.payout(), balance));
+		});
 	}
 
 	private static void validate(HuntRequest request) {
@@ -147,7 +114,7 @@ public class RaccoonHuntRoundService {
 		}
 	}
 
-	private String rulesSnapshot() {
+	private static String rulesSnapshot(ObjectMapper mapper) {
 		Map<String, Object> rules = new LinkedHashMap<>();
 		rules.put("gameType", GAME_TYPE);
 		rules.put("rulesVersion", RULES_VERSION);

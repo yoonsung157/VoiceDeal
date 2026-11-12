@@ -11,8 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.voicedeal.card.Card;
+import com.voicedeal.chip.ChipLedger;
 import com.voicedeal.chip.ChipService;
-import com.voicedeal.chip.ChipTransactionRepository;
 import com.voicedeal.chip.ChipTransactionType;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.IdempotentRequests;
@@ -74,20 +74,23 @@ public class UltimateHoldemService {
 	private final IdempotentRequests requests;
 	private final GameSessionRepository sessions;
 	private final UltimateHoldemRepository holdem;
-	private final ChipTransactionRepository transactions;
+	private final ChipLedger ledger;
 	private final UltimateHoldemDeckFactory decks;
 	private final ObjectMapper mapper;
+	/** game_rounds.rules_snapshot. 바뀌지 않으므로 서비스가 뜰 때 한 번 만든다. */
+	private final String rulesSnapshot;
 
 	public UltimateHoldemService(UserRepository users, IdempotentRequests requests, GameSessionRepository sessions,
-			UltimateHoldemRepository holdem, ChipTransactionRepository transactions, UltimateHoldemDeckFactory decks,
+			UltimateHoldemRepository holdem, ChipLedger ledger, UltimateHoldemDeckFactory decks,
 			ObjectMapper mapper) {
 		this.users = users;
 		this.requests = requests;
 		this.sessions = sessions;
 		this.holdem = holdem;
-		this.transactions = transactions;
+		this.ledger = ledger;
 		this.decks = decks;
 		this.mapper = mapper;
+		this.rulesSnapshot = rulesSnapshot(mapper);
 	}
 
 	/** 오래 방치된 판을 먼저 끝내야 하므로 조회도 사용자 행을 잠근다. */
@@ -140,7 +143,7 @@ public class UltimateHoldemService {
 
 		long actionRequestId = requests.begin(userId, request.requestId(), ACTION_DEAL, hash);
 		int roundNo = lastRoundNo + 1;
-		long roundId = sessions.createRound(seat.sessionId(), roundNo, rulesSnapshot());
+		long roundId = sessions.createRound(seat.sessionId(), roundNo, rulesSnapshot);
 		balance = debit(userId, actionRequestId, roundId, seat.sessionPlayerId(), Spot.ANTE, ante, balance);
 		balance = debit(userId, actionRequestId, roundId, seat.sessionPlayerId(), Spot.BLIND, ante, balance);
 		if (trips > 0) {
@@ -237,25 +240,23 @@ public class UltimateHoldemService {
 	private long debit(long userId, long actionRequestId, long roundId, long sessionPlayerId, Spot spot, long stake,
 			long balance) {
 		long betId = holdem.insertBet(roundId, sessionPlayerId, spot, stake);
-		long after = balance - stake;
-		users.updateBalance(userId, after);
-		transactions.insert(userId, actionRequestId, betId, ChipTransactionType.BET_DEBIT, -stake, after);
-		return after;
+		return ledger.debit(userId, balance, stake, actionRequestId, betId, ChipTransactionType.BET_DEBIT);
 	}
 
 	/** 자리마다 정산하고 지급이 있으면 거래를 남긴다. 진 자리는 지급 0으로 정산만 한다. */
 	private Stored settle(long userId, long actionRequestId, long roundId, Stored stored) {
 		holdem.updateState(roundId, Phase.SETTLED.name(), mapper.writeValueAsString(stored));
 		Showdown showdown = showdown(stored);
+		List<ChipLedger.Move> payouts = new ArrayList<>();
 		for (BetResult result : showdown.bets()) {
 			long betId = holdem.betId(roundId, result.spot());
 			holdem.settleBet(betId, result.outcome().name(), result.payout());
-			if (result.payout() > 0) {
-				long balance = users.lockBalance(userId).orElseThrow(ChipService::userNotFound) + result.payout();
-				users.updateBalance(userId, balance);
-				transactions.insert(userId, actionRequestId, betId, ChipTransactionType.SETTLEMENT, result.payout(),
-						balance);
-			}
+			payouts.add(ChipLedger.Move.credit(betId, ChipTransactionType.SETTLEMENT, result.payout()));
+		}
+		if (payouts.stream().anyMatch(move -> move.amount() > 0)) {
+			// 자리마다 SETTLEMENT 한 줄(자리 순서대로 balance_after가 쌓임), 잔액 쓰기는 한 번.
+			long balance = users.lockBalance(userId).orElseThrow(ChipService::userNotFound);
+			ledger.apply(userId, balance, actionRequestId, payouts);
 		}
 		sessions.settleRound(roundId);
 		return stored;
@@ -320,7 +321,7 @@ public class UltimateHoldemService {
 		}
 	}
 
-	private String rulesSnapshot() {
+	private static String rulesSnapshot(ObjectMapper mapper) {
 		Map<String, Object> rules = new LinkedHashMap<>();
 		rules.put("gameType", GAME_TYPE);
 		rules.put("rulesVersion", RULES_VERSION);

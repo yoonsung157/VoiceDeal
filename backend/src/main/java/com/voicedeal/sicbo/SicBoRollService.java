@@ -12,18 +12,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.voicedeal.chip.ChipService;
-import com.voicedeal.chip.ChipTransactionRepository;
-import com.voicedeal.chip.ChipTransactionType;
 import com.voicedeal.common.ApiException;
-import com.voicedeal.common.IdempotentRequests;
 import com.voicedeal.common.RequestHash;
 import com.voicedeal.game.GameSessionRepository;
+import com.voicedeal.game.InstantRounds;
 import com.voicedeal.user.UserRepository;
 
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * 다이사이 굴리기: 자리별 차감·주사위·결과·정산을 한 짧은 트랜잭션으로 처리한다(슬롯과 같은 흐름).
+ * 다이사이 굴리기: 자리별 차감·주사위·결과·정산을 한 짧은 트랜잭션으로 처리한다(공통 순서는 InstantRounds, 슬롯과 같은 흐름).
  * 잠금 순서는 사용자 → 세션 → 라운드(새로 생성)로 통일한다.
  */
 @Service
@@ -59,22 +57,23 @@ public class SicBoRollService {
 	}
 
 	private final UserRepository users;
-	private final IdempotentRequests requests;
 	private final GameSessionRepository sessions;
+	private final InstantRounds rounds;
 	private final SicBoRepository sicBo;
-	private final ChipTransactionRepository transactions;
 	private final SicBoDice dice;
 	private final ObjectMapper mapper;
+	/** game_rounds.rules_snapshot. 바뀌지 않으므로 서비스가 뜰 때 한 번 만든다. */
+	private final String rulesSnapshot;
 
-	public SicBoRollService(UserRepository users, IdempotentRequests requests, GameSessionRepository sessions,
-			SicBoRepository sicBo, ChipTransactionRepository transactions, SicBoDice dice, ObjectMapper mapper) {
+	public SicBoRollService(UserRepository users, GameSessionRepository sessions, InstantRounds rounds,
+			SicBoRepository sicBo, SicBoDice dice, ObjectMapper mapper) {
 		this.users = users;
-		this.requests = requests;
 		this.sessions = sessions;
+		this.rounds = rounds;
 		this.sicBo = sicBo;
-		this.transactions = transactions;
 		this.dice = dice;
 		this.mapper = mapper;
+		this.rulesSnapshot = rulesSnapshot(mapper);
 	}
 
 	@Transactional(readOnly = true)
@@ -94,60 +93,21 @@ public class SicBoRollService {
 				"bets=" + bets.stream().map(bet -> bet.spot() + ":" + bet.stake()).sorted().collect(Collectors.joining(",")),
 				"expectedRoundNo=" + request.expectedRoundNo());
 
-		// 1. 사용자 잠금 후 동일 요청 확인. 성공한 요청의 재전송은 버전과 무관하게 저장된 결과를 돌려준다.
-		long balance = users.lockBalance(userId).orElseThrow(ChipService::userNotFound);
-		var replayed = requests.replay(userId, request.requestId(), ACTION_ROLL, hash, RollResponse.class);
-		if (replayed.isPresent()) {
-			return replayed.get();
-		}
-		sessions.requireNotSeatedInSevenPoker(userId);
-
-		// 2. 새 요청: 세션 잠금 후 상태 버전·잔액 검증. 실패하면 아무것도 바꾸지 않는다.
-		GameSessionRepository.Seat seat = sessions.findOpenSeat(userId, GAME_TYPE)
-				.orElseGet(() -> sessions.createSession(userId, GAME_TYPE));
-		sessions.lockSession(seat.sessionId());
-		int lastRoundNo = sessions.lastRoundNo(seat.sessionId());
-		if (lastRoundNo != request.expectedRoundNo()) {
-			throw ApiException.conflict("STALE_STATE", "게임 상태가 바뀌었습니다. 최신 상태를 다시 불러오세요.");
-		}
-		if (balance < totalStake) {
-			throw ApiException.conflict("INSUFFICIENT_BALANCE", "잔액이 부족합니다.");
-		}
-
-		// 3. 자리마다 접수·차감 → 주사위·결과 → 이긴 자리마다 지급 → 정산 완료 → 요청 결과 저장.
-		long actionRequestId = requests.begin(userId, request.requestId(), ACTION_ROLL, hash);
-		int roundNo = lastRoundNo + 1;
-		long roundId = sessions.createRound(seat.sessionId(), roundNo, rulesSnapshot());
-		List<Long> betIds = new ArrayList<>();
-		for (SicBoGame.Bet bet : bets) {
-			long betId = sicBo.insertBet(roundId, seat.sessionPlayerId(), bet.spot(), bet.stake());
-			betIds.add(betId);
-			balance -= bet.stake();
-			users.updateBalance(userId, balance);
-			transactions.insert(userId, actionRequestId, betId, ChipTransactionType.BET_DEBIT, -bet.stake(), balance);
-		}
-
-		SicBoGame.Roll roll = SicBoGame.roll(dice.next(), bets);
-		sicBo.insertResult(roundId, roll.dice());
-
-		// 진 자리는 지급 0으로 정산만 하고 거래를 만들지 않는다.
-		for (int i = 0; i < bets.size(); i++) {
-			SicBoGame.BetResult result = roll.bets().get(i);
-			long betId = betIds.get(i);
-			sicBo.settleBet(betId, result.outcome(), result.payout());
-			if (result.payout() > 0) {
-				balance += result.payout();
-				users.updateBalance(userId, balance);
-				transactions.insert(userId, actionRequestId, betId, ChipTransactionType.SETTLEMENT, result.payout(),
-						balance);
+		var round = new InstantRounds.Request(request.requestId(), ACTION_ROLL, GAME_TYPE, hash,
+				request.expectedRoundNo(), totalStake, rulesSnapshot);
+		return rounds.play(userId, round, RollResponse.class, () -> {
+			SicBoGame.Roll roll = SicBoGame.roll(dice.next(), bets);
+			// 자리마다 bets 한 줄. 진 자리는 지급 0으로 정산만 하고 거래를 만들지 않는다.
+			List<InstantRounds.Bet> settled = new ArrayList<>();
+			for (int i = 0; i < bets.size(); i++) {
+				SicBoGame.BetResult result = roll.bets().get(i);
+				settled.add(new InstantRounds.Bet(bets.get(i).spot().target(), bets.get(i).stake(),
+						result.outcome().name(), result.payout()));
 			}
-		}
-		sessions.settleRound(roundId);
-
-		RollResponse response = new RollResponse(request.requestId(), roundId, roundNo, roll.dice(), roll.total(),
-				roll.triple(), roll.bets(), roll.totalStake(), roll.totalPayout(), balance);
-		requests.complete(actionRequestId, response);
-		return response;
+			return new InstantRounds.Outcome<>(settled, roundId -> sicBo.insertResult(roundId, roll.dice()),
+					(roundId, roundNo, balance) -> new RollResponse(request.requestId(), roundId, roundNo, roll.dice(),
+							roll.total(), roll.triple(), roll.bets(), roll.totalStake(), roll.totalPayout(), balance));
+		});
 	}
 
 	private static List<SicBoGame.Bet> validate(RollRequest request) {
@@ -175,7 +135,7 @@ public class SicBoRollService {
 		return bets;
 	}
 
-	private String rulesSnapshot() {
+	private static String rulesSnapshot(ObjectMapper mapper) {
 		Map<String, Object> totalOdds = new LinkedHashMap<>();
 		for (int total = 4; total <= 17; total++) {
 			totalOdds.put(Integer.toString(total), SicBoSpot.totalOdds(total));

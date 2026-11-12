@@ -1,8 +1,6 @@
 package com.voicedeal.raccoonrace;
 
-import java.security.SecureRandom;
 import java.time.OffsetDateTime;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -11,32 +9,24 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.voicedeal.chip.ChipService;
-import com.voicedeal.chip.ChipTransactionRepository;
-import com.voicedeal.chip.ChipTransactionType;
 import com.voicedeal.common.ApiException;
-import com.voicedeal.common.IdempotentRequests;
 import com.voicedeal.common.RequestHash;
-import com.voicedeal.game.GameSessionRepository;
-import com.voicedeal.livetable.LiveTableNotifier;
-import com.voicedeal.livetable.LiveTableRepository;
-import com.voicedeal.user.UserRepository;
+import com.voicedeal.livetable.LiveTableSupport;
+import com.voicedeal.livetable.PhasedTable;
+import com.voicedeal.livetable.RoundTableRepository;
+import com.voicedeal.livetable.RoundTableService;
 
 /**
  * 너구리 경주 공유 테이블. 서버가 판을 계속 진행한다: 베팅 15초 → 경주(약 7~9초) → 결과 4초 → 다음 판(보는 사람이 없으면 쉼).
  * 한 사람 한 판에 너구리 한 마리에만 걸고, 1등을 맞히면 2.9배(원금 포함)를 받는다(2026-11-03 사용자 결정).
- *
- * 잠금 순서는 크래시와 같다: 베팅·취소는 사용자 → 테이블(공유 잠금). 정산은 건 사람들을 id 순서로 먼저 잠근 뒤
- * 테이블을 배타 잠금한다. 같은 베팅은 ACCEPTED일 때만 정산하므로 두 번 지급하지 않는다.
+ * 걸기·취소·판 진행·잠금 순서는 크래시와 같은 {@link RoundTableService}가 맡는다.
  */
 @Service
 @Profile("!skeleton")
-public class RaceService {
+public class RaceService extends RoundTableService<RaceRepository.Table, RaceRepository.Bet> {
 
 	public static final String GAME = "RACCOON_RACE";
 	static final String ACTION_BET = "RACE_BET";
-	static final String ACTION_CANCEL = "RACE_CANCEL";
-	static final String ACTION_SETTLE = "RACE_SETTLE";
 	public static final int BETTING_SECONDS = 15;
 	/** 경주가 끝난 뒤 결과를 보여 주는 시간. */
 	public static final int SHOW_SECONDS = 4;
@@ -72,50 +62,52 @@ public class RaceService {
 			List<Integer> history) {
 	}
 
-	private final RaceRepository race;
-	private final LiveTableRepository tables;
-	private final UserRepository users;
-	private final IdempotentRequests requests;
-	private final GameSessionRepository sessions;
-	private final ChipTransactionRepository transactions;
-	private final LiveTableNotifier notifier;
-	private final SecureRandom random = new SecureRandom();
-
-	public RaceService(RaceRepository race, LiveTableRepository tables, UserRepository users, IdempotentRequests requests,
-			GameSessionRepository sessions, ChipTransactionRepository transactions, LiveTableNotifier notifier) {
-		this.race = race;
-		this.tables = tables;
-		this.users = users;
-		this.requests = requests;
-		this.sessions = sessions;
-		this.transactions = transactions;
-		this.notifier = notifier;
+	/** 모든 사람에게 같은 부분(판 번호·참가자 앞 30명과 수·너구리별 합·기록). */
+	private record Shared(Integer roundNo, RoundTableRepository.Page<RaceRepository.Bet> players, List<Long> laneTotals,
+			List<Integer> history) {
 	}
 
+	private final RaceRepository race;
+
+	public RaceService(RaceRepository race, LiveTableSupport support) {
+		super(GAME, "RACE", BETTING_SECONDS, SHOW_SECONDS, race, support);
+		this.race = race;
+	}
+
+	/** 테이블 상태·DB 시각·잔액 한 번, 내 베팅 한 번. 기록·참가자·너구리별 합은 판·단계가 같으면 다시 읽지 않는다. */
 	@Transactional(readOnly = true)
 	public TableView view(long userId) {
-		RaceRepository.Table table = race.find();
-		long balance = users.findBalance(userId).orElseThrow(ChipService::userNotFound);
-		OffsetDateTime now = tables.now();
+		PhasedTable.ViewState<RaceRepository.Table> state = viewState(userId);
+		RaceRepository.Table table = state.table();
+		long balance = LiveTableSupport.balance(state);
+		OffsetDateTime now = table.serverNow();
 		int watchers = notifier.watchers(GAME);
-		List<Integer> history = race.history(table.sessionId(), HISTORY);
+		Shared shared = shared(table, this::shared);
 		if (table.roundId() == null) {
 			return new TableView(table.phase(), null, null, table.phaseEndsAt(), null, now, BETTING_SECONDS, 2.9, null, null,
-					watchers, balance, null, List.of(), 0, List.of(0L, 0L, 0L), history);
+					watchers, balance, null, List.of(), 0, shared.laneTotals(), shared.history());
 		}
 		long roundId = table.roundId();
 		boolean started = !"BETTING".equals(table.phase());
 		boolean shown = "SHOWING".equals(table.phase()) || "IDLE".equals(table.phase());
-		List<RaceRepository.Bet> all = race.bets(roundId, null);
-		MyBet mine = all.stream().filter(b -> b.userId() == userId).findFirst()
-				.map(b -> new MyBet(b.lane(), b.stake(), b.outcome(), b.payout())).orElse(null);
-		List<PlayerBet> players = all.stream().limit(PLAYER_LIMIT)
+		RaceRepository.Bet my = myBet(roundId, userId);
+		MyBet mine = my == null ? null : new MyBet(my.lane(), my.stake(), my.outcome(), my.payout());
+		List<PlayerBet> players = shared.players().bets().stream()
 				.map(b -> new PlayerBet(b.nickname(), b.lane(), b.stake(), b.outcome(), b.userId() == userId)).toList();
-		long[] totals = new long[RaceRules.LANES];
-		all.forEach(b -> totals[b.lane() - 1] += b.stake());
-		return new TableView(table.phase(), roundId, race.roundNo(roundId).orElse(null), table.phaseEndsAt(),
+		return new TableView(table.phase(), roundId, shared.roundNo(), table.phaseEndsAt(),
 				table.startedAt(), now, BETTING_SECONDS, 2.9, started ? table.race().splits() : null,
-				shown ? table.race().winner() : null, watchers, balance, mine, players, all.size(),
+				shown ? table.race().winner() : null, watchers, balance, mine, players, shared.players().count(),
+				shared.laneTotals(), shared.history());
+	}
+
+	private Shared shared(RaceRepository.Table table) {
+		List<Integer> history = race.history(table.sessionId(), HISTORY);
+		if (table.roundId() == null) {
+			return new Shared(null, new RoundTableRepository.Page<>(List.of(), 0), List.of(0L, 0L, 0L), history);
+		}
+		long[] totals = new long[RaceRules.LANES];
+		support.totals(table.roundId()).forEach(t -> totals[RaceRules.lane(t.target()) - 1] += t.amount());
+		return new Shared(race.roundNo(table.roundId()).orElse(null), race.topBets(table.roundId(), PLAYER_LIMIT),
 				List.of(totals[0], totals[1], totals[2]), history);
 	}
 
@@ -134,155 +126,45 @@ public class RaceService {
 			throw ApiException.badRequest("INVALID_BET", "100칩 이상, 100칩 단위로 걸어 주세요.");
 		}
 		String hash = RequestHash.of(ACTION_BET, "roundId=" + request.roundId(), "lane=" + lane, "stake=" + stake);
-
-		long balance = users.lockBalance(userId).orElseThrow(ChipService::userNotFound);
-		var replayed = requests.replay(userId, request.requestId(), ACTION_BET, hash, PlaceResponse.class);
-		if (replayed.isPresent()) {
-			return replayed.get();
-		}
-		sessions.requireNotSeatedInSevenPoker(userId);
-		RaceRepository.Table table = race.lockShared();
-		requireRound(table, request.roundId());
-		if (!table.open()) {
-			throw ApiException.conflict("BETTING_CLOSED", "베팅 시간이 끝났어요. 다음 판에 걸어 주세요.");
-		}
-		long seat = tables.seat(table.sessionId(), userId).orElseGet(() -> tables.addSeat(table.sessionId(), userId));
-		if (!race.bets(request.roundId(), userId).isEmpty()) {
-			throw ApiException.conflict("ALREADY_BET", "이번 판에 이미 걸었어요. 바꾸려면 취소하고 다시 걸어 주세요.");
-		}
-		if (balance < stake) {
-			throw ApiException.conflict("INSUFFICIENT_BALANCE", "잔액이 부족합니다.");
-		}
-		long actionRequestId = requests.begin(userId, request.requestId(), ACTION_BET, hash);
-		long betId = tables.insertBet(request.roundId(), seat, RaceRules.target(lane), stake);
-		balance -= stake;
-		users.updateBalance(userId, balance);
-		transactions.insert(userId, actionRequestId, betId, ChipTransactionType.BET_DEBIT, -stake, balance);
-		PlaceResponse response = new PlaceResponse(request.requestId(), request.roundId(), lane, stake, balance);
-		requests.complete(actionRequestId, response);
-		notifier.tableChanged(GAME);
-		return response;
+		return placeBet(userId, request.requestId(), request.roundId(), hash, PlaceResponse.class, RaceRules.target(lane),
+				stake, betId -> {
+				}, balance -> new PlaceResponse(request.requestId(), request.roundId(), lane, stake, balance));
 	}
 
 	/** 베팅 마감 전에 이번 판 베팅을 물린다. */
 	@Transactional
 	public PlaceResponse cancel(long userId, RoundRequest request) {
-		if (request.requestId() == null || request.roundId() == null) {
-			throw ApiException.badRequest("INVALID_REQUEST", "requestId, roundId가 필요합니다.");
-		}
-		String hash = RequestHash.of(ACTION_CANCEL, "roundId=" + request.roundId());
-		long balance = users.lockBalance(userId).orElseThrow(ChipService::userNotFound);
-		var replayed = requests.replay(userId, request.requestId(), ACTION_CANCEL, hash, PlaceResponse.class);
-		if (replayed.isPresent()) {
-			return replayed.get();
-		}
-		RaceRepository.Table table = race.lockShared();
-		requireRound(table, request.roundId());
-		if (!table.open()) {
-			throw ApiException.conflict("BETTING_CLOSED", "베팅 시간이 끝나 취소할 수 없어요.");
-		}
-		RaceRepository.Bet bet = race.bets(request.roundId(), userId).stream().findFirst()
-				.orElseThrow(() -> ApiException.conflict("NO_BET", "이번 판에 건 칩이 없어요."));
-		long actionRequestId = requests.begin(userId, request.requestId(), ACTION_CANCEL, hash);
-		tables.refundBet(bet.id());
-		balance += bet.stake();
-		users.updateBalance(userId, balance);
-		transactions.insert(userId, actionRequestId, bet.id(), ChipTransactionType.REFUND, bet.stake(), balance);
-		PlaceResponse response = new PlaceResponse(request.requestId(), request.roundId(), bet.lane(), bet.stake(), balance);
-		requests.complete(actionRequestId, response);
-		notifier.tableChanged(GAME);
-		return response;
-	}
-
-	private static void requireRound(RaceRepository.Table table, long roundId) {
-		if (table.roundId() == null || table.roundId() != roundId) {
-			throw ApiException.conflict("STALE_ROUND", "판이 바뀌었어요. 지금 판을 다시 확인해 주세요.");
-		}
+		return cancelBet(userId, request.requestId(), request.roundId(), PlaceResponse.class,
+				(bet, balance) -> new PlaceResponse(request.requestId(), request.roundId(), bet.lane(), bet.stake(), balance));
 	}
 
 	/** 베팅 마감 시각이 지났으면 출발한다(진행 중인 베팅 요청이 끝날 때까지 기다림). 출발했으면 true. */
 	@Transactional
 	public boolean start() {
-		RaceRepository.Table table = race.lock();
-		if (!"BETTING".equals(table.phase()) || !table.due()) {
-			return false;
-		}
-		race.markStarted(table.roundId());
-		race.setPhase("RUNNING", table.roundId(), table.race().durationMs() / 1000.0);
-		notifier.tableChanged(GAME);
-		return true;
+		return startRound(table -> table.race().durationMs() / 1000.0);
 	}
 
 	/** 경주가 끝난 판을 정산한다. 1등에 건 사람은 2.9배를 받고 나머지는 진다. */
 	@Transactional
 	public void finish() {
-		RaceRepository.Table peek = race.find();
-		if (!"RUNNING".equals(peek.phase()) || !peek.due()) {
-			return;
-		}
-		List<Long> userIds = race.bets(peek.roundId(), null).stream().filter(b -> "ACCEPTED".equals(b.status()))
-				.map(RaceRepository.Bet::userId).distinct().sorted().toList();
-		Map<Long, Long> balances = new HashMap<>();
-		for (long id : userIds) {
-			balances.put(id, users.lockBalance(id).orElseThrow(ChipService::userNotFound));
-		}
-		RaceRepository.Table table = race.lock();
-		if (!"RUNNING".equals(table.phase()) || !table.due() || !peek.roundId().equals(table.roundId())) {
-			return;
-		}
-		long roundId = table.roundId();
-		int winner = table.race().winner();
-		for (RaceRepository.Bet bet : race.bets(roundId, null)) {
-			if (!"ACCEPTED".equals(bet.status())) {
-				continue;
+		endRound((table, balances) -> {
+			long roundId = table.roundId();
+			int winner = table.race().winner();
+			for (RaceRepository.Bet bet : race.bets(roundId, null)) {
+				if (!"ACCEPTED".equals(bet.status()) || bet.lane() != winner) {
+					continue;
+				}
+				long payout = RaceRules.payout(bet.stake());
+				if (race.settle(bet.id(), "WIN", payout)) {
+					pay(bet, roundId, payout, balances, Map.of("roundId", roundId, "lane", bet.lane(), "payout", payout));
+				}
 			}
-			if (bet.lane() == winner) {
-				pay(bet, roundId, balances);
-			}
-			else {
-				race.settle(bet.id(), "LOSE", 0);
-			}
-		}
-		race.markFinished(roundId);
-		sessions.settleRound(roundId);
-		race.setPhase("SHOWING", roundId, (double) SHOW_SECONDS);
-		notifier.tableChanged(GAME);
-	}
-
-	private void pay(RaceRepository.Bet bet, long roundId, Map<Long, Long> balances) {
-		long payout = RaceRules.payout(bet.stake());
-		if (!race.settle(bet.id(), "WIN", payout)) {
-			return;
-		}
-		long userId = bet.userId();
-		long balance = balances.get(userId) + payout;
-		balances.put(userId, balance);
-		long actionRequestId = requests.begin(userId, UUID.randomUUID(), ACTION_SETTLE,
-				RequestHash.of(ACTION_SETTLE, "roundId=" + roundId, "betId=" + bet.id()));
-		users.updateBalance(userId, balance);
-		transactions.insert(userId, actionRequestId, bet.id(), ChipTransactionType.SETTLEMENT, payout, balance);
-		requests.complete(actionRequestId, Map.of("roundId", roundId, "lane", bet.lane(), "payout", payout));
+		});
 	}
 
 	/** 쉬는 테이블이나 결과 보여 주기가 끝난 테이블에서 다음 판을 연다. 보는 사람이 없으면 쉰다(IDLE). */
 	@Transactional
 	public void advance(int watchers) {
-		RaceRepository.Table table = race.lock();
-		boolean showingDone = "SHOWING".equals(table.phase()) && table.due();
-		if (!showingDone && !"IDLE".equals(table.phase())) {
-			return;
-		}
-		if (watchers <= 0) {
-			if (showingDone) {
-				race.setPhase("IDLE", table.roundId(), null);
-				notifier.tableChanged(GAME);
-			}
-			return;
-		}
-		int roundNo = sessions.lastRoundNo(table.sessionId()) + 1;
-		long roundId = sessions.createRound(table.sessionId(), roundNo, RaceRules.rulesSnapshot());
-		race.insertRound(roundId, RaceRules.draw(random));
-		race.setPhase("BETTING", roundId, (double) BETTING_SECONDS);
-		notifier.tableChanged(GAME);
+		advanceRound(watchers, RaceRules.rulesSnapshot(), roundId -> race.insertRound(roundId, RaceRules.draw(random)));
 	}
 }

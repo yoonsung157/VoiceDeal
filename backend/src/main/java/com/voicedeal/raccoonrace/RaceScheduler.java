@@ -9,10 +9,11 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import com.voicedeal.livetable.LiveTableNotifier;
+import com.voicedeal.livetable.PhaseClock;
 
 /**
  * 너구리 경주 판을 0.25초마다 진행한다(마감 → 출발 → 도착·정산 → 다음 판 또는 쉬기).
- * 단계와 시각이 DB에 있어 서버를 다시 켜도 이어진다. 통합 테스트는 끄고 서비스를 직접 부른다.
+ * 단계와 시각이 DB에 있어 서버를 다시 켜도 이어진다. 쉬는 중이고 보는 사람이 없거나 지금 단계의 끝 시각 전이면 DB를 보지 않는다({@link PhaseClock}). 통합 테스트는 끄고 서비스를 직접 부른다.
  */
 @Component
 @EnableScheduling
@@ -25,37 +26,18 @@ public class RaceScheduler {
 	private final RaceService service;
 	private final RaceRepository race;
 	private final LiveTableNotifier notifier;
+	private final PhaseClock clock = new PhaseClock();
+	private final PhaseClock.Step<RaceRepository.Table> step;
 
 	public RaceScheduler(RaceService service, RaceRepository race, LiveTableNotifier notifier) {
 		this.service = service;
 		this.race = race;
 		this.notifier = notifier;
+		this.step = PhaseClock.rounds(service::start, service::finish, service::advance);
 	}
 
 	@Scheduled(fixedDelay = 250)
 	public void tick() {
-		try {
-			RaceRepository.Table table = race.find();
-			switch (table.phase()) {
-				case "BETTING" -> {
-					if (table.due()) {
-						service.start();
-					}
-				}
-				case "RUNNING" -> {
-					if (table.due()) {
-						service.finish();
-					}
-				}
-				default -> {
-					int watchers = notifier.watchers(RaceService.GAME);
-					if (("SHOWING".equals(table.phase()) && table.due()) || ("IDLE".equals(table.phase()) && watchers > 0)) {
-						service.advance(watchers);
-					}
-				}
-			}
-		} catch (RuntimeException e) {
-			log.error("raccoon race tick failed", e);
-		}
+		clock.tick(RaceService.GAME, notifier.watchers(RaceService.GAME), race::find, step, log);
 	}
 }

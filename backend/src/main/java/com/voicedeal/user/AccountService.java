@@ -9,7 +9,9 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.AuthenticatedUser;
@@ -30,22 +32,26 @@ public class AccountService {
 	private final UserService userService;
 	private final PasswordEncoder passwordEncoder;
 	private final LoginAttemptLimiter limiter;
+	private final TransactionTemplate transaction;
 	// 없는 아이디도 해시 비교 시간을 들여 응답 시간으로 아이디 존재 여부가 드러나지 않게 한다.
 	private final String timingEqualizerHash;
 
-	AccountService(UserRepository users, UserService userService, PasswordEncoder passwordEncoder, LoginAttemptLimiter limiter) {
+	AccountService(UserRepository users, UserService userService, PasswordEncoder passwordEncoder, LoginAttemptLimiter limiter,
+			PlatformTransactionManager transactionManager) {
 		this.users = users;
 		this.userService = userService;
 		this.passwordEncoder = passwordEncoder;
 		this.limiter = limiter;
+		this.transaction = new TransactionTemplate(transactionManager);
 		this.timingEqualizerHash = passwordEncoder.encode(UUID.randomUUID().toString());
 	}
 
 	/**
 	 * 사용자 생성과 초기 지급(요청 기록·거래 기록)을 한 트랜잭션으로 처리한다.
 	 * 같은 주소(IPv6는 /64)에서는 24시간에 한 계정만 만든다. 탈퇴한 계정도 센다(만들고 지우고 다시 만들기 방지).
+	 * 비밀번호 해시 계산(수십~수백 ms)은 트랜잭션을 열기 전에 한다. 예전에는 그동안 DB 연결(모두 5개)을 쥐고 있었다
+	 * (2026-11-12 백엔드 점검 2-7).
 	 */
-	@Transactional
 	public AuthenticatedUser signUp(String rawLoginId, String rawPassword, String rawNickname, String remoteAddr) {
 		String loginId = AccountRules.loginId(rawLoginId);
 		String password = AccountRules.password(rawPassword);
@@ -60,16 +66,19 @@ public class AccountService {
 		if (users.findByLoginId(loginId).isPresent()) {
 			throw loginIdTaken();
 		}
-		// 같은 주소의 동시 가입은 주소별 트랜잭션 잠금으로 한 줄로 세워 둘 다 통과하지 않게 한다.
-		if (signupIp != null && users.lockSignupIpAndCountRecent(signupIp) > 0) {
-			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "SIGNUP_IP_LIMIT", "같은 곳에서는 하루에 계정 하나만 만들 수 있어요. 내일 다시 해 주세요.");
-		}
+		String passwordHash = passwordEncoder.encode(password);
 		try {
-			long userId = userService.register(loginId, nickname, passwordEncoder.encode(password)).userId();
-			if (signupIp != null) {
-				users.recordSignupIp(userId, signupIp);
-			}
-			return new AuthenticatedUser(userId, loginId);
+			return transaction.execute(status -> {
+				// 같은 주소의 동시 가입은 주소별 트랜잭션 잠금으로 한 줄로 세워 둘 다 통과하지 않게 한다.
+				if (signupIp != null && users.lockSignupIpAndCountRecent(signupIp) > 0) {
+					throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "SIGNUP_IP_LIMIT", "같은 곳에서는 하루에 계정 하나만 만들 수 있어요. 내일 다시 해 주세요.");
+				}
+				long userId = userService.register(loginId, nickname, passwordHash).userId();
+				if (signupIp != null) {
+					users.recordSignupIp(userId, signupIp);
+				}
+				return new AuthenticatedUser(userId, loginId);
+			});
 		} catch (DuplicateKeyException e) {
 			// 동시에 같은 아이디로 가입하면 고유 제약이 막는다.
 			throw loginIdTaken();

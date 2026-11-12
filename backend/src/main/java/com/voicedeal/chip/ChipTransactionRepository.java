@@ -32,6 +32,37 @@ public class ChipTransactionRepository {
 				.single();
 	}
 
+	/** 거래 한 줄. amount는 부호 포함, balanceAfter는 이 줄 뒤 잔액이다. */
+	public record Row(Long betId, ChipTransactionType type, long amount, long balanceAfter) {
+	}
+
+	/**
+	 * 회원 잔액을 finalBalance로 쓰고 거래 줄들을 주어진 순서대로 넣는다. 둘을 DB 명령 하나로 보낸다(같은 트랜잭션 안의
+	 * now()라 updated_at·created_at은 따로 쓸 때와 같다). 호출하는 쪽이 회원 줄을 잠근 상태여야 한다. ChipLedger만 부른다.
+	 */
+	void record(long userId, long actionRequestId, long finalBalance, java.util.List<Row> rows) {
+		StringBuilder values = new StringBuilder();
+		for (int i = 0; i < rows.size(); i++) {
+			values.append(i == 0 ? "" : ", ").append("(:userId, :actionRequestId, :betId").append(i).append(", :type")
+					.append(i).append(", :amount").append(i).append(", :balanceAfter").append(i).append(')');
+		}
+		var spec = jdbc.sql("""
+				WITH balance AS (UPDATE users SET chip_balance = :finalBalance, updated_at = now() WHERE id = :userId)
+				INSERT INTO chip_transactions (user_id, action_request_id, bet_id, type, amount, balance_after)
+				VALUES\s""" + values)
+				.param("userId", userId)
+				.param("actionRequestId", actionRequestId)
+				.param("finalBalance", finalBalance);
+		for (int i = 0; i < rows.size(); i++) {
+			Row row = rows.get(i);
+			spec = spec.param("betId" + i, row.betId(), java.sql.Types.BIGINT)
+					.param("type" + i, row.type().name())
+					.param("amount" + i, row.amount())
+					.param("balanceAfter" + i, row.balanceAfter());
+		}
+		spec.update();
+	}
+
 	public void insert(long userId, long actionRequestId, Long betId, ChipTransactionType type, long amount,
 			long balanceAfter) {
 		jdbc.sql("""

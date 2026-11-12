@@ -192,6 +192,18 @@ class SqueezeIntegrationTest {
 		assertThat(response.totalPayout()).isEqualTo(750);
 		assertThat(response.squeeze()).isEqualTo(new SqueezeCard.Target("TIGER", 0));
 		assertThat(balance(userId)).isEqualTo(9_250);
+		// 절반 반환은 bets.outcome LOSE + SETTLEMENT 거래로 남고, 자리마다 차감 뒤 지급 순서로 balance_after가 쌓인다.
+		assertThat(jdbc.sql("""
+				SELECT b.target || ':' || b.status || ':' || b.outcome || ':' || b.payout_amount FROM bets b
+				WHERE b.round_id = ? ORDER BY b.id
+				""").param(response.roundId()).query(String.class).list())
+				.containsExactly("DT_DRAGON:SETTLED:LOSE:250", "DT_TIGER:SETTLED:LOSE:500");
+		assertThat(jdbc.sql("""
+				SELECT type || ':' || amount || ':' || balance_after FROM chip_transactions
+				WHERE user_id = ? AND bet_id IS NOT NULL ORDER BY id
+				""").param(userId).query(String.class).list())
+				.containsExactly("BET_DEBIT:-500:9500", "BET_DEBIT:-1000:8500", "SETTLEMENT:250:8750",
+						"SETTLEMENT:500:9250");
 	}
 
 	@Test

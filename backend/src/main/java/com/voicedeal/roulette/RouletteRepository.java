@@ -8,38 +8,13 @@ import org.springframework.stereotype.Repository;
 @Profile("!skeleton")
 public class RouletteRepository {
 
+	/** 한 판의 여러 자리는 합계 하나로 bets 한 줄(target ROULETTE)에 담고, 자리별 내용은 roulette_results에 둔다. */
 	static final String TARGET = "ROULETTE";
 
 	private final JdbcClient jdbc;
 
 	public RouletteRepository(JdbcClient jdbc) {
 		this.jdbc = jdbc;
-	}
-
-	/** 한 판의 여러 자리는 합계 하나로 bets 한 줄에 담고, 자리별 내용은 roulette_results에 둔다. */
-	public long insertBet(long roundId, long sessionPlayerId, long total) {
-		return jdbc.sql("""
-				INSERT INTO bets (round_id, session_player_id, target, stake_amount, status)
-				VALUES (:roundId, :sessionPlayerId, :target, :stake, 'ACCEPTED')
-				RETURNING id
-				""")
-				.param("roundId", roundId)
-				.param("sessionPlayerId", sessionPlayerId)
-				.param("target", TARGET)
-				.param("stake", total)
-				.query(Long.class)
-				.single();
-	}
-
-	public void settleBet(long betId, RouletteWheel.Outcome outcome, long payout) {
-		jdbc.sql("""
-				UPDATE bets SET status = 'SETTLED', outcome = :outcome, payout_amount = :payout, settled_at = now()
-				WHERE id = :id AND status = 'ACCEPTED'
-				""")
-				.param("outcome", outcome.name())
-				.param("payout", payout)
-				.param("id", betId)
-				.update();
 	}
 
 	public void insertResult(long roundId, int number, String betsJson, long totalPayout) {
