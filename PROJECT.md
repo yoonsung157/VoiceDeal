@@ -29,6 +29,8 @@
 ### 목록
 
 - 2026-11-12 · OneDrive 클론 PC · **배포 중**(서버 `setup`만) — 사용자 "setup과 배포 진행": 점검 ⑲·⑳ 서버 설정(Caddy iframe 막기 헤더·ufw 방화벽·백업 해시·복원 시험 해시 대조) 반영. 앱은 `a4eafb4` 배포에 이미 들어가 다시 배포하지 않음 · 기본 클론 `main`
+- 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 다음에 할 일 3번: 이 PC 로컬 `voicedeal` DB 백업 후 다시 만들기(`voicedeal_test`·운영과 무관) · 폴더 기본 클론 `main`(코드 변경 없음, PROJECT.md만) · 브랜치 `main`
+
 
 ## 사용자 지시 작업 — 최우선
 
