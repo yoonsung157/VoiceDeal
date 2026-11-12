@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 
 import com.voicedeal.card.Card;
 import com.voicedeal.card.CardStack;
-import com.voicedeal.chip.ChipTransactionRepository;
+import com.voicedeal.chip.ChipLedger;
 import com.voicedeal.common.IdempotentRequests;
 import com.voicedeal.game.GameSessionRepository;
 import com.voicedeal.poker.PokerTableRepository.Room;
@@ -64,9 +64,9 @@ public class SevenPokerService extends StudPokerService<SevenPokerRound, SevenPo
 	private final String rulesSnapshot;
 
 	public SevenPokerService(UserRepository users, IdempotentRequests requests, GameSessionRepository sessions,
-			SevenPokerRepository poker, ChipTransactionRepository transactions, SevenPokerDeckFactory decks,
+			SevenPokerRepository poker, ChipLedger ledger, SevenPokerDeckFactory decks,
 			ObjectMapper mapper, SevenPokerNotifier notifier) {
-		super(users, requests, sessions, poker, transactions, mapper, notifier,
+		super(users, requests, sessions, poker, ledger, mapper, notifier,
 				new Game(GAME_TYPE, "세븐 포커", SevenPokerRules.MIN_SEATS, SevenPokerRules.MAX_SEATS,
 						SevenPokerRules.MIN_BUY_IN, "1,000칩 이상 있어야 앉을 수 있습니다.", NEXT_HAND_SECONDS,
 						SevenPokerRules.BET_SECONDS, SevenPokerRules.CHOICE_SECONDS, SevenPokerRules.IDLE_ROOM_MINUTES,

@@ -45,6 +45,17 @@ public class ChipLedger {
 	}
 
 	/**
+	 * 베팅과 상관없는 이동 하나(상점 구매·우편 칩·관리자 조정)를 남기고 거래 id를 돌려준다. 그 id를 다른 표(산 상품, 받은 메시지,
+	 * 관리자 기록)가 가리킨다. amount는 거래에 남는 부호 그대로이고 0이면 안 된다(DB 제약). 새 잔액은 balance + amount다.
+	 */
+	public long recordOne(long userId, long balance, long amount, long actionRequestId, ChipTransactionType type) {
+		if (amount == 0) {
+			throw new IllegalArgumentException("amount must not be 0");
+		}
+		return transactions.recordOne(userId, actionRequestId, type, amount, Math.addExact(balance, amount));
+	}
+
+	/**
 	 * 여러 이동을 순서대로 거래 줄로 남기고(각 줄의 balance_after는 그 이동 뒤 잔액), 잔액은 마지막 값으로 한 번만 쓴다.
 	 * 금액 0인 이동은 거래를 만들지 않는다. 남는 이동이 없으면 DB에 아무것도 쓰지 않는다.
 	 */

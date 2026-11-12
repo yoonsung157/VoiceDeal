@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import com.voicedeal.chip.ChipService;
-import com.voicedeal.chip.ChipTransactionRepository;
+import com.voicedeal.chip.ChipLedger;
 import com.voicedeal.chip.ChipTransactionType;
 import com.voicedeal.common.IdempotentRequests;
 import com.voicedeal.game.GameSessionRepository;
@@ -16,25 +16,24 @@ import com.voicedeal.user.UserRepository;
 
 /**
  * 공유 판 네 게임(바카라·드래곤 타이거·크래시·경주)이 함께 쓰는 의존성과 칩 기록 순서.
- * 칩 차감·지급은 지금처럼 잔액 고치기(users.updateBalance) 뒤 거래 기록(chip_transactions) 한 줄이다.
- * 이것을 ChipService로 옮기는 일은 점검 묶음 E 뒤로 미뤘다(2026-11-12).
+ * 칩 차감·지급은 {@link ChipLedger}가 잔액 쓰기와 거래 기록을 함께 남긴다(2026-11-12 백엔드 점검 3-4 나머지).
  */
 @Component
 @Profile("!skeleton")
 public class LiveTableSupport {
 
 	final UserRepository users;
-	final ChipTransactionRepository transactions;
+	final ChipLedger ledger;
 	final IdempotentRequests requests;
 	final GameSessionRepository sessions;
 	final LiveTableRepository tables;
 	final LiveTableNotifier notifier;
 	final SharedViews views;
 
-	public LiveTableSupport(UserRepository users, ChipTransactionRepository transactions, IdempotentRequests requests,
+	public LiveTableSupport(UserRepository users, ChipLedger ledger, IdempotentRequests requests,
 			GameSessionRepository sessions, LiveTableRepository tables, LiveTableNotifier notifier, SharedViews views) {
 		this.users = users;
-		this.transactions = transactions;
+		this.ledger = ledger;
 		this.requests = requests;
 		this.sessions = sessions;
 		this.tables = tables;
@@ -68,18 +67,12 @@ public class LiveTableSupport {
 
 	/** 건 칩을 잔액에서 뺀다. 바뀐 잔액을 돌려준다. */
 	public long debit(long userId, long actionRequestId, long betId, long stake, long balance) {
-		long after = balance - stake;
-		users.updateBalance(userId, after);
-		transactions.insert(userId, actionRequestId, betId, ChipTransactionType.BET_DEBIT, -stake, after);
-		return after;
+		return ledger.debit(userId, balance, stake, actionRequestId, betId, ChipTransactionType.BET_DEBIT);
 	}
 
-	/** 돌려주거나(REFUND) 지급한다(SETTLEMENT). 바뀐 잔액을 돌려준다. */
+	/** 돌려주거나(REFUND) 지급한다(SETTLEMENT). 바뀐 잔액을 돌려준다. 지급 0은 거래를 만들지 않는다. */
 	public long credit(long userId, long actionRequestId, long betId, ChipTransactionType type, long amount, long balance) {
-		long after = balance + amount;
-		users.updateBalance(userId, after);
-		transactions.insert(userId, actionRequestId, betId, type, amount, after);
-		return after;
+		return ledger.credit(userId, balance, amount, actionRequestId, betId, type);
 	}
 
 	/** 조회한 잔액. 없는 사용자면 USER_NOT_FOUND. */

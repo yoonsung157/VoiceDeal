@@ -118,11 +118,4 @@ public class UserRepository {
 				.query(Long.class)
 				.optional();
 	}
-
-	public void updateBalance(long userId, long balance) {
-		jdbc.sql("UPDATE users SET chip_balance = :balance, updated_at = now() WHERE id = :id")
-				.param("balance", balance)
-				.param("id", userId)
-				.update();
-	}
 }

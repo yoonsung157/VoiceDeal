@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.voicedeal.card.Card;
 import com.voicedeal.card.CardStack;
+import com.voicedeal.chip.ChipLedger;
 import com.voicedeal.chip.ChipTransactionType;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.IdempotentRequests;
@@ -188,10 +189,13 @@ public class LiveTableService {
 		}
 
 		long actionRequestId = requests.begin(userId, request.requestId(), ACTION_BET, hash);
+		// 자리마다 거래 한 줄씩 남기고 잔액은 마지막 값으로 한 번만 쓴다(ChipLedger.apply).
+		List<ChipLedger.Move> moves = new ArrayList<>();
 		for (LiveTableRules.Stake stake : stakes) {
 			long betId = tables.insertBet(request.roundId(), seat, stake.target(), stake.stake());
-			balance = support.debit(userId, actionRequestId, betId, stake.stake(), balance);
+			moves.add(ChipLedger.Move.debit(betId, ChipTransactionType.BET_DEBIT, stake.stake()));
 		}
+		balance = support.ledger.apply(userId, balance, actionRequestId, moves);
 		PlaceResponse response = new PlaceResponse(request.requestId(), request.roundId(),
 				stakes.stream().map(s -> new BetRequest(game.spotOf(s.target()), s.stake())).toList(), balance);
 		requests.complete(actionRequestId, response);
@@ -220,10 +224,12 @@ public class LiveTableService {
 			throw ApiException.conflict("NO_BET", "이번 판에 건 칩이 없어요.");
 		}
 		long actionRequestId = requests.begin(userId, request.requestId(), ACTION_CANCEL, hash);
+		List<ChipLedger.Move> moves = new ArrayList<>();
 		for (LiveTableRepository.Bet bet : mine) {
 			tables.refundBet(bet.id());
-			balance = support.credit(userId, actionRequestId, bet.id(), ChipTransactionType.REFUND, bet.stake(), balance);
+			moves.add(ChipLedger.Move.credit(bet.id(), ChipTransactionType.REFUND, bet.stake()));
 		}
+		balance = support.ledger.apply(userId, balance, actionRequestId, moves);
 		PlaceResponse response = new PlaceResponse(request.requestId(), request.roundId(),
 				mine.stream().map(b -> new BetRequest(game.spotOf(b.target()), b.stake())).toList(), balance);
 		requests.complete(actionRequestId, response);
@@ -285,15 +291,15 @@ public class LiveTableService {
 			long actionRequestId = requests.begin(userId, UUID.randomUUID(), ACTION_SETTLE,
 					RequestHash.of(ACTION_SETTLE, "game=" + gameType, "roundId=" + roundId));
 			long paid = 0;
+			List<ChipLedger.Move> moves = new ArrayList<>();
 			for (LiveTableRepository.Bet bet : entry.getValue()) {
 				LiveTableRules.Payout payout = game.payout(bet.target(), bet.stake(), result);
 				tables.settleBet(bet.id(), payout.outcome(), payout.amount());
-				if (payout.amount() > 0) {
-					paid += payout.amount();
-					balance = support.credit(userId, actionRequestId, bet.id(), ChipTransactionType.SETTLEMENT,
-							payout.amount(), balance);
-				}
+				paid += payout.amount();
+				moves.add(ChipLedger.Move.credit(bet.id(), ChipTransactionType.SETTLEMENT, payout.amount()));
 			}
+			// 지급 0은 거래를 만들지 않고, 잔액은 사람마다 마지막 값으로 한 번만 쓴다.
+			support.ledger.apply(userId, balance, actionRequestId, moves);
 			requests.complete(actionRequestId, Map.of("roundId", roundId, "payout", paid));
 		}
 		sessions.settleRound(roundId);

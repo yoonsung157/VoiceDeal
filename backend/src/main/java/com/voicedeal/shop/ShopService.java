@@ -7,7 +7,9 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.voicedeal.chip.ChipLedger;
 import com.voicedeal.chip.IdleRounds;
+import com.voicedeal.chip.ChipTransactionType;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.IdempotentRequests;
 import com.voicedeal.common.RequestHash;
@@ -28,9 +30,12 @@ public class ShopService {
     private final IdempotentRequests requests;
     private final GameSessionRepository sessions;
     private final IdleRounds idleRounds;
+    private final ChipLedger ledger;
 
-    public ShopService(JdbcClient jdbc, UserRepository users, IdempotentRequests requests, GameSessionRepository sessions, IdleRounds idleRounds) {
+    public ShopService(JdbcClient jdbc, UserRepository users, IdempotentRequests requests, GameSessionRepository sessions, IdleRounds idleRounds,
+            ChipLedger ledger) {
         this.jdbc = jdbc; this.users = users; this.requests = requests; this.sessions = sessions; this.idleRounds = idleRounds;
+        this.ledger = ledger;
     }
 
     public record Item(String id, String kind, String name, long price, boolean owned) {}
@@ -73,11 +78,7 @@ public class ShopService {
         if (balance < price) throw ApiException.conflict("INSUFFICIENT_BALANCE", "잔액이 부족합니다.");
         long after = balance - price;
         long action = requests.begin(userId, requestId, ACTION_BUY, hash);
-        users.updateBalance(userId, after);
-        long transaction = jdbc.sql("""
-            INSERT INTO chip_transactions(user_id,action_request_id,type,amount,balance_after)
-            VALUES(:user,:action,'SHOP_PURCHASE',:amount,:balance) RETURNING id
-            """).param("user", userId).param("action", action).param("amount", -price).param("balance", after).query(Long.class).single();
+        long transaction = ledger.recordOne(userId, balance, -price, action, ChipTransactionType.SHOP_PURCHASE);
         jdbc.sql("INSERT INTO user_items(user_id,item_id,action_request_id,transaction_id) VALUES(:user,:item,:action,:transaction)")
             .param("user", userId).param("item", itemId).param("action", action).param("transaction", transaction).update();
         var result = new BuyResult(requestId, itemId, price, after);

@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.voicedeal.card.Card;
 import com.voicedeal.card.CardStack;
 import com.voicedeal.chip.ChipService;
-import com.voicedeal.chip.ChipTransactionRepository;
+import com.voicedeal.chip.ChipLedger;
 import com.voicedeal.chip.ChipTransactionType;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.IdempotentRequests;
@@ -122,7 +122,7 @@ public abstract class PokerRoomService<R extends PokerRound, S, V> {
 	protected final IdempotentRequests requests;
 	protected final GameSessionRepository sessions;
 	protected final PokerTableRepository poker;
-	protected final ChipTransactionRepository transactions;
+	protected final ChipLedger ledger;
 	protected final ObjectMapper mapper;
 	protected final SevenPokerNotifier notifier;
 	protected final Game game;
@@ -130,13 +130,13 @@ public abstract class PokerRoomService<R extends PokerRound, S, V> {
 	private final JavaType storedType;
 
 	protected PokerRoomService(UserRepository users, IdempotentRequests requests, GameSessionRepository sessions,
-			PokerTableRepository poker, ChipTransactionRepository transactions, ObjectMapper mapper,
+			PokerTableRepository poker, ChipLedger ledger, ObjectMapper mapper,
 			SevenPokerNotifier notifier, Game game, Class<V> viewType, Class<S> stateType) {
 		this.users = users;
 		this.requests = requests;
 		this.sessions = sessions;
 		this.poker = poker;
-		this.transactions = transactions;
+		this.ledger = ledger;
 		this.mapper = mapper;
 		this.notifier = notifier;
 		this.game = game;
@@ -452,9 +452,8 @@ public abstract class PokerRoomService<R extends PokerRound, S, V> {
 			if (put > 0) {
 				long actionRequestId = requests.begin(player.userId(), UUID.randomUUID(), game.dealAction(),
 						RequestHash.of(game.dealAction(), "round=" + roundId));
-				long after = balances.get(player.userId()) - put;
-				users.updateBalance(player.userId(), after);
-				transactions.insert(player.userId(), actionRequestId, betId, ChipTransactionType.POT_DEBIT, -put, after);
+				ledger.debit(player.userId(), balances.get(player.userId()), put, actionRequestId, betId,
+						ChipTransactionType.POT_DEBIT);
 				requests.complete(actionRequestId, Map.of("roundId", roundId));
 			}
 		}
@@ -518,19 +517,10 @@ public abstract class PokerRoomService<R extends PokerRound, S, V> {
 			if (payout > 0) {
 				long actionRequestId = requests.begin(player.userId(), UUID.randomUUID(), action,
 						RequestHash.of(action, "round=" + roundId));
-				// 잔액은 마지막 값으로 한 번만 쓰고, 거래 두 줄의 balance_after는 단계마다의 값을 남긴다.
-				long afterReturn = returned > 0 ? balance + returned : balance;
-				long afterPayout = payout > returned ? afterReturn + payout - returned : afterReturn;
-				users.updateBalance(player.userId(), afterPayout);
-				if (returned > 0) {
-					transactions.insert(player.userId(), actionRequestId, bet.id(), ChipTransactionType.POT_RETURN,
-							returned, afterReturn);
-				}
-				if (payout > returned) {
-					transactions.insert(player.userId(), actionRequestId, bet.id(), ChipTransactionType.SETTLEMENT,
-							payout - returned, afterPayout);
-				}
-				balance = afterPayout;
+				// 잔액은 마지막 값으로 한 번만 쓰고, 거래 두 줄의 balance_after는 단계마다의 값을 남긴다(ChipLedger.apply).
+				balance = ledger.apply(player.userId(), balance, actionRequestId, List.of(
+						ChipLedger.Move.credit(bet.id(), ChipTransactionType.POT_RETURN, Math.max(returned, 0)),
+						ChipLedger.Move.credit(bet.id(), ChipTransactionType.SETTLEMENT, Math.max(payout - returned, 0))));
 				requests.complete(actionRequestId, Map.of("roundId", roundId, "payout", payout));
 			}
 			if (balance != round.stack(seat)) {
@@ -588,10 +578,8 @@ public abstract class PokerRoomService<R extends PokerRound, S, V> {
 
 	/** 행동 한 번의 칩을 잔액에서 빼고 이 판의 베팅에 더한다. */
 	protected final void debit(long userId, long actionRequestId, long betId, long amount, long balance) {
-		long after = balance - amount;
-		users.updateBalance(userId, after);
+		ledger.debit(userId, balance, amount, actionRequestId, betId, ChipTransactionType.POT_DEBIT);
 		poker.addStake(betId, amount);
-		transactions.insert(userId, actionRequestId, betId, ChipTransactionType.POT_DEBIT, -amount, after);
 	}
 
 	/** 포커 방(세븐 포커·홀덤·하이로우)에는 한 곳에만 앉고, 다른 게임이 진행 중이면 앉을 수 없다. */

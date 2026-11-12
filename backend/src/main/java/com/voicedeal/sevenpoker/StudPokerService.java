@@ -7,7 +7,7 @@ import java.util.UUID;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.voicedeal.card.CardStack;
-import com.voicedeal.chip.ChipTransactionRepository;
+import com.voicedeal.chip.ChipLedger;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.IdempotentRequests;
 import com.voicedeal.common.RequestHash;
@@ -39,9 +39,9 @@ public abstract class StudPokerService<R extends StudRound, S, V> extends PokerR
 	}
 
 	protected StudPokerService(UserRepository users, IdempotentRequests requests, GameSessionRepository sessions,
-			PokerTableRepository poker, ChipTransactionRepository transactions, ObjectMapper mapper,
+			PokerTableRepository poker, ChipLedger ledger, ObjectMapper mapper,
 			SevenPokerNotifier notifier, Game game, Class<V> viewType, Class<S> stateType) {
-		super(users, requests, sessions, poker, transactions, mapper, notifier, game, viewType, stateType);
+		super(users, requests, sessions, poker, ledger, mapper, notifier, game, viewType, stateType);
 	}
 
 	/** 모두 앤티를 내고 4장씩 받는 새 판. */

@@ -11,7 +11,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
+import com.voicedeal.chip.ChipLedger;
 import com.voicedeal.chip.ChipService;
+import com.voicedeal.chip.ChipTransactionType;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.IdempotentRequests;
 import com.voicedeal.common.RequestHash;
@@ -29,9 +31,12 @@ public class AdminService {
     private final AdminAccess access;
     private final IdempotentRequests requests;
     private final GameSessionRepository sessions;
+    private final ChipLedger ledger;
 
-    public AdminService(JdbcClient jdbc, UserRepository users, AdminAccess access, IdempotentRequests requests, GameSessionRepository sessions) {
+    public AdminService(JdbcClient jdbc, UserRepository users, AdminAccess access, IdempotentRequests requests, GameSessionRepository sessions,
+            ChipLedger ledger) {
         this.jdbc = jdbc; this.users = users; this.access = access; this.requests = requests; this.sessions = sessions;
+        this.ledger = ledger;
     }
     public record Page(List<Map<String, Object>> items, long total, int page, int pageSize) {}
     public record BalanceChange(UUID requestId, long userId, long balanceBefore, long balanceAfter, long delta, String reason) {}
@@ -169,11 +174,7 @@ public class AdminService {
             throw ApiException.conflict("GAME_IN_PROGRESS", "진행 중인 게임을 끝내고 포커 자리에서 나온 뒤 수정해 주세요.");
         long action = requests.begin(adminId, requestId, "ADMIN_BALANCE", hash);
         long delta = Math.subtractExact(balance, target.chipBalance());
-        users.updateBalance(targetId, balance);
-        long transaction = jdbc.sql("""
-            INSERT INTO chip_transactions(user_id,action_request_id,type,amount,balance_after)
-            VALUES(:user,:action,'ADMIN_ADJUSTMENT',:delta,:balance) RETURNING id
-            """).param("user", targetId).param("action", action).param("delta", delta).param("balance", balance).query(Long.class).single();
+        long transaction = ledger.recordOne(targetId, target.chipBalance(), delta, action, ChipTransactionType.ADMIN_ADJUSTMENT);
         jdbc.sql("""
             INSERT INTO admin_balance_audits(admin_user_id,target_user_id,action_request_id,chip_transaction_id,balance_before,balance_after,reason)
             VALUES(:admin,:target,:action,:transaction,:before,:after,:reason)

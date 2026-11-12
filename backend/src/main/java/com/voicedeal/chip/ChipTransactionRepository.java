@@ -63,18 +63,23 @@ public class ChipTransactionRepository {
 		spec.update();
 	}
 
-	public void insert(long userId, long actionRequestId, Long betId, ChipTransactionType type, long amount,
-			long balanceAfter) {
-		jdbc.sql("""
-				INSERT INTO chip_transactions (user_id, action_request_id, bet_id, type, amount, balance_after)
-				VALUES (:userId, :actionRequestId, :betId, :type, :amount, :balanceAfter)
+	/**
+	 * 잔액을 balanceAfter로 쓰고 거래 한 줄을 넣은 뒤 그 거래 id를 돌려준다(DB 명령 하나). 다른 표가 거래를 가리킬 때 쓴다.
+	 * 호출하는 쪽이 회원 줄을 잠근 상태여야 한다. ChipLedger만 부른다.
+	 */
+	long recordOne(long userId, long actionRequestId, ChipTransactionType type, long amount, long balanceAfter) {
+		return jdbc.sql("""
+				WITH balance AS (UPDATE users SET chip_balance = :balanceAfter, updated_at = now() WHERE id = :userId)
+				INSERT INTO chip_transactions (user_id, action_request_id, type, amount, balance_after)
+				VALUES (:userId, :actionRequestId, :type, :amount, :balanceAfter)
+				RETURNING id
 				""")
 				.param("userId", userId)
 				.param("actionRequestId", actionRequestId)
-				.param("betId", betId, java.sql.Types.BIGINT)
 				.param("type", type.name())
 				.param("amount", amount)
 				.param("balanceAfter", balanceAfter)
-				.update();
+				.query(Long.class)
+				.single();
 	}
 }

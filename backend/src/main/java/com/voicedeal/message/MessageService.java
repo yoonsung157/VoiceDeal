@@ -9,7 +9,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.voicedeal.admin.AdminAccess;
 import com.voicedeal.admin.AdminService;
+import com.voicedeal.chip.ChipLedger;
 import com.voicedeal.chip.IdleRounds;
+import com.voicedeal.chip.ChipTransactionType;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.IdempotentRequests;
 import com.voicedeal.common.RequestHash;
@@ -34,11 +36,12 @@ public class MessageService {
     private final IdempotentRequests requests;
     private final GameSessionRepository sessions;
     private final IdleRounds idleRounds;
+    private final ChipLedger ledger;
 
     public MessageService(JdbcClient jdbc, UserRepository users, AdminAccess access, IdempotentRequests requests,
-            GameSessionRepository sessions, IdleRounds idleRounds) {
+            GameSessionRepository sessions, IdleRounds idleRounds, ChipLedger ledger) {
         this.jdbc = jdbc; this.users = users; this.access = access; this.requests = requests; this.sessions = sessions;
-        this.idleRounds = idleRounds;
+        this.idleRounds = idleRounds; this.ledger = ledger;
     }
 
     /** userId가 null이면 지금 활성인 회원 전체에게 보낸다. */
@@ -157,11 +160,7 @@ public class MessageService {
         long after = balance + chips;
         if (after > AdminService.MAX_BALANCE) throw ApiException.conflict("BALANCE_LIMIT", "잔액 한도를 넘어 받을 수 없습니다.");
         long action = requests.begin(userId, requestId, ACTION_CLAIM, hash);
-        users.updateBalance(userId, after);
-        long transaction = jdbc.sql("""
-            INSERT INTO chip_transactions(user_id,action_request_id,type,amount,balance_after)
-            VALUES(:user,:action,'MESSAGE_GIFT',:amount,:balance) RETURNING id
-            """).param("user", userId).param("action", action).param("amount", chips).param("balance", after).query(Long.class).single();
+        long transaction = ledger.recordOne(userId, balance, chips, action, ChipTransactionType.MESSAGE_GIFT);
         jdbc.sql("UPDATE user_messages SET read_at=coalesce(read_at, now()), claimed_at=now(), claim_transaction_id=:transaction WHERE id=:id")
             .param("transaction", transaction).param("id", id).update();
         var result = new ClaimResult(requestId, id, chips, after);

@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.voicedeal.card.Card;
 import com.voicedeal.card.CardStack;
-import com.voicedeal.chip.ChipTransactionRepository;
+import com.voicedeal.chip.ChipLedger;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.IdempotentRequests;
 import com.voicedeal.common.RequestHash;
@@ -80,9 +80,9 @@ public class HoldemService extends PokerRoomService<HoldemRound, HoldemRound.Sta
 	private final String rulesSnapshot;
 
 	public HoldemService(UserRepository users, IdempotentRequests requests, GameSessionRepository sessions,
-			HoldemRepository holdem, ChipTransactionRepository transactions, HoldemDeckFactory decks, ObjectMapper mapper,
+			HoldemRepository holdem, ChipLedger ledger, HoldemDeckFactory decks, ObjectMapper mapper,
 			SevenPokerNotifier notifier) {
-		super(users, requests, sessions, holdem, transactions, mapper, notifier,
+		super(users, requests, sessions, holdem, ledger, mapper, notifier,
 				new Game(GAME_TYPE, "홀덤", HoldemRules.MIN_SEATS, HoldemRules.MAX_SEATS, HoldemRules.MIN_BUY_IN,
 						"2,000칩 이상 있어야 앉을 수 있습니다.", NEXT_HAND_SECONDS, HoldemRules.BET_SECONDS,
 						HoldemRules.BET_SECONDS, SevenPokerRules.IDLE_ROOM_MINUTES, "HOLDEM_BLIND"),

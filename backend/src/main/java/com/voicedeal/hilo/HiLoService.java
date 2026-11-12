@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.voicedeal.card.Card;
 import com.voicedeal.card.CardStack;
-import com.voicedeal.chip.ChipTransactionRepository;
+import com.voicedeal.chip.ChipLedger;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.IdempotentRequests;
 import com.voicedeal.common.RequestHash;
@@ -84,9 +84,9 @@ public class HiLoService extends StudPokerService<HiLoRound, HiLoRound.State, Hi
 	private final String rulesSnapshot;
 
 	public HiLoService(UserRepository users, IdempotentRequests requests, GameSessionRepository sessions,
-			HiLoRepository poker, ChipTransactionRepository transactions, HiLoDeckFactory decks,
+			HiLoRepository poker, ChipLedger ledger, HiLoDeckFactory decks,
 			ObjectMapper mapper, SevenPokerNotifier notifier) {
-		super(users, requests, sessions, poker, transactions, mapper, notifier,
+		super(users, requests, sessions, poker, ledger, mapper, notifier,
 				new Game(GAME_TYPE, "하이로우", SevenPokerRules.MIN_SEATS, SevenPokerRules.MAX_SEATS,
 						SevenPokerRules.MIN_BUY_IN, "1,000칩 이상 있어야 앉을 수 있습니다.", NEXT_HAND_SECONDS,
 						SevenPokerRules.BET_SECONDS, SevenPokerRules.CHOICE_SECONDS, SevenPokerRules.IDLE_ROOM_MINUTES,

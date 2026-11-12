@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.voicedeal.chip.ChipTransactionRepository;
+import com.voicedeal.chip.ChipLedger;
 import com.voicedeal.chip.ChipTransactionType;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.IdempotentRequests;
@@ -26,12 +26,12 @@ public class UserService {
 
 	private final UserRepository users;
 	private final IdempotentRequests requests;
-	private final ChipTransactionRepository transactions;
+	private final ChipLedger ledger;
 
-	public UserService(UserRepository users, IdempotentRequests requests, ChipTransactionRepository transactions) {
+	public UserService(UserRepository users, IdempotentRequests requests, ChipLedger ledger) {
 		this.users = users;
 		this.requests = requests;
-		this.transactions = transactions;
+		this.ledger = ledger;
 	}
 
 	/** dev 프로필 전용 개발용 사용자. 로그인할 수 없고 X-Dev-User-Id 헤더로만 쓴다. */
@@ -54,8 +54,8 @@ public class UserService {
 		long userId = users.create(loginId, nickname, passwordHash);
 		long requestId = requests.begin(userId, UUID.randomUUID(), ACTION_SIGN_UP,
 				RequestHash.of(ACTION_SIGN_UP, "loginId=" + loginId, "nickname=" + nickname));
-		users.updateBalance(userId, INITIAL_GRANT);
-		transactions.insert(userId, requestId, null, ChipTransactionType.INITIAL_GRANT, INITIAL_GRANT, INITIAL_GRANT);
+		// 새 계정의 잔액은 0에서 시작한다(users.chip_balance 기본값).
+		ledger.credit(userId, 0, INITIAL_GRANT, requestId, null, ChipTransactionType.INITIAL_GRANT);
 		CreatedUser created = new CreatedUser(userId, nickname, INITIAL_GRANT);
 		requests.complete(requestId, created);
 		return created;
