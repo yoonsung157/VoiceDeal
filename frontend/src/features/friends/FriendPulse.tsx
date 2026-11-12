@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../shared/api/client';
 import { ROUTE_HREF } from '../../app/routes';
-import { GAME_LABELS, acceptInvite, declineInvite, getPulse, nextStarted, roomHref, secondsLeft } from './api';
-import type { Invite, Pulse } from './api';
+import { GAME_LABELS, acceptInvite, declineInvite, getPulse, isPlaying, nextStarted, roomHref, secondsLeft } from './api';
+import type { Invite, Pulse, Started } from './api';
 
 const REFRESH_MS = 15_000;
 /** 친구 화면에서 요청·초대를 바꾸면 이 이벤트로 상단 배지·알림을 바로 다시 받는다. */
@@ -28,10 +28,16 @@ export function FriendPulse({ userId }: { userId: number }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string>();
   const [now, setNow] = useState(() => Date.now());
+  // 게임 중에 친구가 초대를 받으면 바로 옮기지 않고 이 방으로 가는 버튼을 보여 준다.
+  const [ready, setReady] = useState<Started>();
   const handled = useRef(loadHandled());
+  // 화면을 떠난 뒤(로그아웃 등) 늦게 온 요약으로 다음 사람의 화면을 옮기지 않게 한다.
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; }, []);
 
   const load = useCallback(() => {
     getPulse().then((next) => {
+      if (!alive.current) return;
       // 남은 초는 이 시각부터 센다(알림이 없던 동안 멈춰 있던 시계로 세면 3분보다 길게 보인다).
       setNow(Date.now());
       setPulse(next);
@@ -39,8 +45,13 @@ export function FriendPulse({ userId }: { userId: number }) {
       if (started) {
         handled.current.add(started.inviteId);
         saveHandled(handled.current);
-        window.location.hash = roomHref(started.game, started.roomId);
-        setNotice(`친구가 초대를 받아 ${GAME_LABELS[started.game]} 방으로 들어왔어요.`);
+        // 블랙잭 판·스퀴즈 공개·다른 포커 방의 내 차례 중에 갑자기 옮기면 그 판을 버려 두게 된다(2026-11-11 점검 ⑰).
+        if (isPlaying(window.location.hash)) {
+          setReady(started);
+        } else {
+          window.location.hash = roomHref(started.game, started.roomId);
+          setNotice(`친구가 초대를 받아 ${GAME_LABELS[started.game]} 방으로 들어왔어요.`);
+        }
       }
     }).catch(() => { /* 다음 갱신 때 다시 받는다. */ });
   }, []);
@@ -94,7 +105,15 @@ export function FriendPulse({ userId }: { userId: number }) {
     <a className="topbar-link friends-link" href={ROUTE_HREF.friends} title="친구">
       친구{count > 0 && <span className="inbox-badge" aria-label={`새 요청·초대 ${count}개`}>{count > 99 ? '99+' : count}</span>}
     </a>
-    {(invite || notice) && <div className="friend-toast" role={invite ? 'alertdialog' : 'status'} aria-live="polite">
+    {(invite || notice || ready) && <div className="friend-toast" role={invite ? 'alertdialog' : 'status'} aria-live="polite">
+      {ready && !invite && <>
+        <p>친구가 초대를 받아 <b>{GAME_LABELS[ready.game]}</b> 방에 내 자리가 잡혔어요. 지금 하던 게임을 마치고 들어가세요.
+          <span className="muted"> 친구 화면에서도 들어갈 수 있어요.</span></p>
+        <div className="friend-toast-actions">
+          <a className="button primary" href={roomHref(ready.game, ready.roomId)} onClick={() => setReady(undefined)}>방으로 가기</a>
+          <button type="button" className="ghost" onClick={() => setReady(undefined)}>닫기</button>
+        </div>
+      </>}
       {invite && <>
         <p><b>{invite.from.nickname}</b>님이 <b>{GAME_LABELS[invite.game]}</b> 같이 하자고 해요 <span className="muted">· {secondsLeft(invite.expiresAt, now)}초</span></p>
         <div className="friend-toast-actions">

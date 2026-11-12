@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { isOverview, isPulse, nextStarted, roomHref, secondsLeft } from './api';
+import { isOverview, isPlaying, isPulse, nextStarted, roomHref, secondsLeft } from './api';
 
 const person = { userId: 2, nickname: '점검B', nameFrame: 'FRAME_NONE' };
 const invite = { id: 7, from: person, to: { ...person, userId: 1 }, game: 'HOLDEM', createdAt: '2026-11-05T00:00:00Z', expiresAt: '2026-11-05T00:03:00Z' };
@@ -27,4 +27,14 @@ it('받아들여진 초대 방으로는 한 번만, 이미 그 방에 있으면 
   expect(nextStarted(pulse, new Set([7]), '#/blackjack')).toEqual(pulse.started[1]);
   expect(nextStarted(pulse, new Set([7]), '#/hilo/31')).toBeNull();
   expect(nextStarted(pulse, new Set([7, 8]), '#/')).toBeNull();
+});
+
+it('게임 중인 화면이면 초대 방으로 바로 옮기지 않는다(로비·친구·상점·방 목록은 옮김)', () => {
+  // 2026-11-11 점검 ⑰
+  for (const hash of ['', '#/', '#/friends', '#/my', '#/shop', '#/admin', '#/seven-poker', '#/holdem', '#/hilo']) {
+    expect(isPlaying(hash)).toBe(false);
+  }
+  for (const hash of ['#/blackjack', '#/baccarat-squeeze', '#/crash', '#/seven-poker/12', '#/holdem/3', '#/hilo/5']) {
+    expect(isPlaying(hash)).toBe(true);
+  }
 });

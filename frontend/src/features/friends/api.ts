@@ -1,4 +1,6 @@
 import { call, isNumber, isObject, json } from '../../shared/api/client';
+import { parseRoute } from '../../app/routes';
+import type { Route } from '../../app/routes';
 
 // 친구와 멀티 게임 초대(FriendService). 접속 중·받은 요청·초대는 상단의 FriendPulse가 15초마다 받는다.
 export type InviteGame = 'SEVEN_POKER' | 'HILO' | 'HOLDEM';
@@ -46,6 +48,20 @@ export const cancelInvite = (id: number) => call(`/api/friends/invites/${id}/can
 
 /** 남은 초(0 아래로 내려가지 않음). 서버 시계 기준이라 브라우저 시계가 어긋나면 표시만 어긋난다. */
 export const secondsLeft = (expiresAt: string, now = Date.now()) => Math.max(0, Math.round((Date.parse(expiresAt) - now) / 1000));
+
+const NOT_PLAYING: Route[] = ['home', 'friends', 'my', 'shop', 'admin', 'voice-lab'];
+const ROOM_GAMES: Route[] = ['seven-poker', 'holdem', 'hilo'];
+
+/**
+ * 지금 게임을 하고 있는 화면인지. 로비·친구·마이페이지·상점·관리자와 포커 계열 방 목록은 아니다.
+ * 게임 중이면 초대가 받아들여져도 바로 옮기지 않고 "방으로 가기"를 보여 준다(2026-11-11 점검 ⑰).
+ */
+export function isPlaying(hash: string): boolean {
+  const route = parseRoute(hash);
+  if (NOT_PLAYING.includes(route)) return false;
+  if (ROOM_GAMES.includes(route)) return /^#\/[a-z-]+\/\d+/.test(hash);
+  return true;
+}
 
 /** 내가 보낸 초대가 받아들여져 아직 들어가지 않은 방. 이미 처리했거나 지금 그 방 주소면 null. */
 export function nextStarted(pulse: Pulse, handled: ReadonlySet<number>, hash: string): Started | null {
