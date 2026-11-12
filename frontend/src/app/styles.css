@@ -1770,3 +1770,16 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
   .shop-preview { min-height: 84px; }
   .shop-preview .dealer-image, .shop-preview .avatar-image { width: 76px; height: 76px; }
 }
+
+/* 음성 칸이 화면 밖일 때 뜨는 작은 말하기 버튼. 채팅 손잡이(왼쪽)와 반대인 오른쪽 가장자리에 둔다(2026-11-12 화면 점검 ④). */
+.voice-fab { position: fixed; right: 12px; bottom: 24px; z-index: 55; }
+.voice-fab[hidden] { display: none; }
+.voice-fab .voice-fab-button { min-width: 0; min-height: 0; width: 64px; height: 64px; padding: 0; border-radius: 50%; font-size: .8rem; font-weight: 900;
+  box-shadow: var(--glow), 0 6px 18px rgb(0 0 0 / .45); }
+.voice-fab .voice-fab-button { display: grid; place-items: center; align-content: center; gap: 1px; }
+.voice-fab .voice-fab-button svg { width: 22px; height: 22px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+@media (max-width: 720px) {
+  /* 오른쪽 가운데는 슬롯 레버 등 판을 가려, 아래 고정 베팅 칸(약 170~190px) 바로 위 오른쪽에 둔다. */
+  .voice-fab { right: 8px; bottom: calc(200px + env(safe-area-inset-bottom)); }
+  .voice-fab .voice-fab-button { width: 56px; height: 56px; font-size: .72rem; }
+}

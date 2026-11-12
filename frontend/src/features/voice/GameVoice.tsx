@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { PushToTalk } from './PushToTalk';
+import { PttButton, PushToTalk } from './PushToTalk';
 import { BrowserSpeechInput, RecorderMockInput, recognitionConstructor, unsupportedVoiceText } from './inputs';
 import { VoiceSession } from './session';
 import type { VoiceState } from './session';
@@ -28,6 +28,17 @@ export function GameVoice<T, F = never>({ id, title, talkLabel, mockLabel, help,
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [follow, setFollow] = useState<{ value: F } | null>(null);
   const [typed, setTyped] = useState('');
+  // 음성 칸이 화면 밖이면 오른쪽 가장자리에 작은 말하기 버튼을 띄운다(2026-11-12 화면 점검 ④: 칸이 첫 화면 아래에 있었다).
+  const panel = useRef<HTMLDivElement>(null);
+  const [panelSeen, setPanelSeen] = useState(true);
+  const [listenOn, setListenOn] = useState(false);
+  useEffect(() => {
+    const el = panel.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setPanelSeen(entry.isIntersecting), { threshold: 0.35 });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   // 누른 순간의 표식. 표식 자체가 null일 수 있어 상자에 담는다. 세션 콜백은 처음 렌더의 것이므로 처리 함수도 ref로 최신 것을 쓴다.
   const ticket = useRef<{ value: T } | null>(null);
   const handle = useRef<(transcript: string, source: Source) => void>(() => {});
@@ -84,7 +95,13 @@ export function GameVoice<T, F = never>({ id, title, talkLabel, mockLabel, help,
     void session.begin(() => mode === 'mock' ? new RecorderMockInput(phrase) : new BrowserSpeechInput());
   };
 
-  return <div className="table-voice" aria-labelledby={id}>
+  // 떠 있는 버튼은 늘 그려 두고 숨기기만 한다. 빼면 누르는 중인 녹음이 정리 과정에서 취소된다. 누르는 동안에는 숨기지 않는다.
+  const fabHidden = (panelSeen && !busy) || listenOn || (mode === 'browser' && !supported);
+  return <div className="table-voice" aria-labelledby={id} ref={panel}>
+    <div className="voice-fab" hidden={fabHidden}>
+      <PttButton session={session} busy={busy} recording={state.phase === 'recording'} disabled={blocked} onBegin={begin}
+        label={<><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5" fill="none" /></svg>{state.phase === 'recording' ? '듣는 중' : '말하기'}</>} className="voice-fab-button" ariaLabel={`누르는 동안 말하기 (${title})`} />
+    </div>
     <div className="voice-heading">
       <p className="label" id={id}>{title}</p>
       {DEV && <select className="voice-mode" value={mode} disabled={busy} aria-label="음성 입력 방식"
@@ -94,7 +111,7 @@ export function GameVoice<T, F = never>({ id, title, talkLabel, mockLabel, help,
       </select>}
     </div>
     {mode === 'browser' && !supported && <p className="voice-help" role="status">{unsupportedVoiceText()}</p>}
-    <PushToTalk session={session} busy={busy} recording={state.phase === 'recording'} disabled={blocked} onBegin={begin} label={talkLabel} onHeard={heard} onSpeechStart={speechStart} canListen={mode === 'browser' && supported} />
+    <PushToTalk session={session} busy={busy} recording={state.phase === 'recording'} disabled={blocked} onBegin={begin} label={talkLabel} onHeard={heard} onSpeechStart={speechStart} canListen={mode === 'browser' && supported} onListenChange={setListenOn} />
     <p className="voice-help">{help} · 음성은 브라우저의 인식 서비스(Chrome은 Google)로 보내져 글자로 바뀌어요</p>
     {busy && <p className="voice-help" role="status">{state.phase === 'recording' ? '듣고 있어요 · 놓으면 종료' : state.phase === 'processing' ? '음성 처리 중' : '마이크 시작을 기다리는 중'}</p>}
     {(state.phase === 'error' || state.phase === 'canceled') && <p className="voice-help" role="status">{state.message}</p>}
