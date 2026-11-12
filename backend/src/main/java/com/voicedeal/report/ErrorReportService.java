@@ -35,6 +35,7 @@ public class ErrorReportService {
     static final int HOURLY_LIMIT = 5;
     static final int MAX_CLIENT_ERRORS = 20;
     static final int MAX_IMAGES = 3;
+    static final int DAILY_IMAGE_LIMIT = 9;
     static final int MAX_IMAGE_BYTES = 1_572_864;
     private static final int ADMIN_PAGE_SIZE = 25;
     private final JdbcClient jdbc;
@@ -74,6 +75,15 @@ public class ErrorReportService {
             .param("user", userId).query(Long.class).single();
         if (recent >= HOURLY_LIMIT)
             throw ApiException.conflict("TOO_MANY_REPORTS", "오류 신고는 1시간에 " + HOURLY_LIMIT + "번까지 남길 수 있어요. 잠시 뒤 다시 남겨 주세요.");
+        // 사진은 한 사람이 하루 DAILY_IMAGE_LIMIT장까지(장마다 1.5MB). 1시간 제한만으로는 하루에 수백 MB를 쌓을 수 있었다(2026-11-11 점검 ⑱).
+        if (!images.isEmpty()) {
+            long todayImages = jdbc.sql("""
+                SELECT count(*) FROM error_report_images i JOIN error_reports r ON r.id = i.report_id
+                WHERE r.user_id = :user AND r.created_at > now() - interval '1 day'
+                """).param("user", userId).query(Long.class).single();
+            if (todayImages + images.size() > DAILY_IMAGE_LIMIT)
+                throw ApiException.conflict("TOO_MANY_IMAGES", "사진은 하루에 " + DAILY_IMAGE_LIMIT + "장까지 붙일 수 있어요. 사진 없이 남기거나 내일 다시 남겨 주세요.");
+        }
         long action = requests.begin(userId, requestId, ACTION_REPORT, hash);
         long id = jdbc.sql("""
             INSERT INTO error_reports(user_id,action_request_id,message,route,user_agent,app_version,client_errors)

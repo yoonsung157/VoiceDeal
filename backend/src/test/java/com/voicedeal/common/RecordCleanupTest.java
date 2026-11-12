@@ -46,6 +46,13 @@ class RecordCleanupTest extends PostgresIntegrationTest {
 		assertThat(jdbc.sql("SELECT message FROM error_reports WHERE id = :id").param("id", old).query(String.class).single())
 				.isEqualTo("30일 전에 처리");
 		assertThat(cleanup.purgeResolvedReportImages()).isZero();
+
+		// 처리하지 않은 신고도 90일이 지나면 사진만 지운다(2026-11-11 점검 ⑱).
+		long stale = report(a, "90일 넘게 처리 안 함", null);
+		jdbc.sql("UPDATE error_reports SET created_at = now() - interval '91 days' WHERE id = :id").param("id", stale).update();
+		assertThat(cleanup.purgeResolvedReportImages()).isGreaterThanOrEqualTo(2);
+		assertThat(images(stale)).isZero();
+		assertThat(images(open)).isEqualTo(2);
 	}
 
 	@Test

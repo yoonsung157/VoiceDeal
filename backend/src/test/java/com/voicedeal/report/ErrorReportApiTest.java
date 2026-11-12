@@ -81,6 +81,17 @@ class ErrorReportApiTest extends PostgresIntegrationTest {
         user.client.get("/api/admin/error-reports/"+id+"/images/1").andExpect(status().isForbidden());
     }
 
+    @Test void photosAreLimitedPerDayButReportsWithoutPhotosStillGoThrough() throws Exception {
+        // 2026-11-11 점검 ⑱: 사진은 한 사람이 하루 9장까지. 넘으면 사진 없이 남기라고 안내한다.
+        var user = actor(false);
+        String png = "{\"mimeType\":\"image/png\",\"data\":\"data:image/png;base64,"+PNG+"\"}";
+        String three = String.join(",", png, png, png);
+        for (int i = 0; i < 3; i++) user.client.post("/api/error-reports", withImages(UUID.randomUUID(), three)).andExpect(status().isOk());
+        user.client.post("/api/error-reports", withImages(UUID.randomUUID(), png)).andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code").value("TOO_MANY_IMAGES"));
+        user.client.post("/api/error-reports", report(UUID.randomUUID(), "사진 없이")).andExpect(status().isOk());
+    }
+
     @Test void longFieldsAreCutAndReportsAreLimitedPerHour() throws Exception {
         var user = actor(false);
         String many = "[" + "\"오류\",".repeat(30) + "\"끝\"]";

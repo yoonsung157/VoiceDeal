@@ -23,6 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class RecordCleanupService {
 
 	static final String REPORT_IMAGES_KEEP = "30 days";
+	/** 처리하지 않은 신고의 사진도 이만큼 지나면 지운다(관리자가 그 안에 본다고 보고). */
+	static final String OPEN_REPORT_IMAGES_KEEP = "90 days";
 	static final String REQUEST_REPLY_KEEP = "7 days";
 	static final String EMPTY_ROUND_KEEP = "1 day";
 	static final String INVITE_KEEP = "1 day";
@@ -37,14 +39,19 @@ public class RecordCleanupService {
 		this.jdbc = jdbc;
 	}
 
-	/** 처리하고 30일 지난 신고의 사진을 지우고 지운 장 수를 돌려준다. */
+	/**
+	 * 처리하고 30일 지난 신고와, 처리하지 않은 채 90일 지난 신고의 사진을 지우고 지운 장 수를 돌려준다(신고 글은 남김).
+	 * 예전에는 처리하지 않은 신고의 사진이 영원히 남았다(2026-11-11 점검 ⑱).
+	 */
 	@Transactional
 	public int purgeResolvedReportImages() {
 		return jdbc.sql("""
 				DELETE FROM error_report_images i USING error_reports r
-				WHERE r.id = i.report_id AND r.resolved_at <= now() - CAST(:keep AS interval)
+				WHERE r.id = i.report_id AND (r.resolved_at <= now() - CAST(:keep AS interval)
+				  OR (r.resolved_at IS NULL AND r.created_at <= now() - CAST(:openKeep AS interval)))
 				""")
 				.param("keep", REPORT_IMAGES_KEEP)
+				.param("openKeep", OPEN_REPORT_IMAGES_KEEP)
 				.update();
 	}
 
