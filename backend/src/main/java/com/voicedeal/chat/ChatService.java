@@ -79,8 +79,12 @@ public class ChatService {
 	 * 예전에는 형식만 보아 방 번호를 바꿔 가며 남의 방 채팅(친구 초대 방 포함)을 읽고 쓸 수 있었다(2026-11-11 점검 ⑦).
 	 */
 	private void requireRoomAccess(long userId, String channel) {
+		requireRoomAccess(userId, channel, admins.isAdmin(userId));
+	}
+
+	private void requireRoomAccess(long userId, String channel, boolean admin) {
 		int slash = channel.indexOf('/');
-		if (slash < 0 || admins.isAdmin(userId)) {
+		if (slash < 0 || admin) {
 			return;
 		}
 		String gameType = switch (channel.substring(0, slash)) {
@@ -115,7 +119,9 @@ public class ChatService {
 	@Transactional(readOnly = true)
 	public Page read(long userId, String rawChannel, Long after) {
 		String channel = requireChannel(rawChannel);
-		requireRoomAccess(userId, channel);
+		// 관리자 여부는 한 번만 묻는다(예전에는 방 확인과 응답에서 두 번 조회했다).
+		boolean admin = admins.isAdmin(userId);
+		requireRoomAccess(userId, channel, admin);
 		List<Message> messages = jdbc.sql("""
 				SELECT * FROM (
 				  SELECT m.id, u.nickname, m.body, m.created_at, m.user_id = :userId AS mine, u.role = 'ADMIN' AS admin, u.name_frame, u.name_color
@@ -133,7 +139,7 @@ public class ChatService {
 				.query((rs, n) -> new Message(rs.getLong("id"), rs.getString("nickname"), rs.getString("body"),
 						rs.getObject("created_at", OffsetDateTime.class), rs.getBoolean("mine"), rs.getBoolean("admin"), rs.getString("name_frame"), rs.getString("name_color")))
 				.list();
-		return new Page(channel, messages, admins.isAdmin(userId));
+		return new Page(channel, messages, admin);
 	}
 
 	@Transactional

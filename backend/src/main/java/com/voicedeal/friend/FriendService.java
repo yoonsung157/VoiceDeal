@@ -159,7 +159,7 @@ public class FriendService {
 				            WHEN f.status = 'PENDING' THEN 'INCOMING' ELSE 'NONE' END AS relation
 				FROM users u
 				LEFT JOIN friendships f ON f.user_low = LEAST(u.id, :me) AND f.user_high = GREATEST(u.id, :me)
-				WHERE u.id <> :me AND u.status = 'ACTIVE' AND u.nickname ILIKE :like
+				WHERE u.id <> :me AND u.status = 'ACTIVE' AND lower(u.nickname) LIKE lower(:like)
 				ORDER BY lower(u.nickname) = lower(:q) DESC, u.nickname LIMIT :limit
 				""").param("me", userId).param("like", like).param("q", q).param("limit", SEARCH_LIMIT)
 				.query((rs, n) -> new Found(rs.getLong("id"), rs.getString("nickname"), rs.getString("name_frame"), rs.getString("name_color"), rs.getString("relation")))
