@@ -98,7 +98,7 @@ export function SicBoTable() {
     </div>
 
     <div className="bet-dock">
-      <p className="label">CHIP · 자리를 누를 때마다 올라가요 · 합계 <b className="stake">{formatChips(total)}칩</b> <span className="muted">/ 10,000</span></p>
+      <p className="label">CHIP<span className="dock-hint"> · 자리를 누를 때마다 올라가요</span> · 합계 <b className="stake">{formatChips(total)}칩</b> <span className="muted">/ 10,000</span></p>
       <div className="slot-stake">
         {CHIPS.map((amount) => <button key={amount} type="button" className={`stake-pill${game.chip === amount ? ' selected' : ''}`}
           aria-pressed={game.chip === amount} disabled={!game.editable} onClick={() => game.setChip(amount)}>{formatChips(amount)}</button>)}

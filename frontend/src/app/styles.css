@@ -290,14 +290,17 @@ button:not(:disabled) { cursor: pointer; }
     background: color-mix(in srgb, var(--bg) 96%, transparent); border-top: 1px solid var(--line); box-shadow: 0 -8px 20px rgb(0 0 0 / .35); }
   .bet-dock > .label { margin: 0 0 6px; font-size: .75rem; }
   .bet-dock > .label .muted { display: none; }
+  /* 아래 고정 칸은 낮게: 긴 안내는 숨기고 상태 글은 한 줄로(다이사이에서 칸이 화면 4분의 1을 덮었다, 2026-11-12 점검). */
+  .bet-dock .dock-hint { display: none; }
+  .bet-dock .table-status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .bet-dock .table-actions { flex-wrap: nowrap; margin-top: 8px; gap: 10px; }
   .bet-dock .table-actions .primary { flex: none; padding: 10px 20px; }
   .bet-dock .table-status { font-size: .8rem; line-height: 1.4; }
-  /* 칩은 바카라 크기로 줄이고, 금액 단추 줄은 한 줄로 두고 옆으로 넘긴다. */
+  /* 칩은 바카라 크기로 줄인다. 금액 단추 줄도 감싸서 다 보이게 한다(옆으로 넘기면 끝 단추가 있는 줄 몰랐다, 2026-11-12 점검). */
   .bet-dock .chip-rack { flex-wrap: wrap; gap: 5px; }
   .bet-dock .chip-rack .chip { width: 34px; height: 34px; font-size: .65rem; }
   .bet-dock .chip-rack .ghost { padding: 5px 6px; font-size: .7rem; white-space: nowrap; }
-  .bet-dock .slot-stake { flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .bet-dock .slot-stake { flex-wrap: wrap; gap: 6px; }
   .bet-dock .slot-stake > button { flex: none; padding: 8px 10px; font-size: .85rem; white-space: nowrap; }
   .poker-actions.bet-dock { margin-top: 12px; gap: 6px; }
   .poker-actions.bet-dock button { padding: 10px 6px; }
@@ -461,7 +464,8 @@ a.game-card:hover, a.game-card:focus-visible { border-color: var(--cyan); box-sh
   /* 좁은 칸에서는 영문 이름이 잘려 보여 감추고, 한글 이름은 단어 단위로 줄바꿈한다. */
   .game-card { min-height: 58px; padding: 10px; border-radius: 12px; border-top-width: 3px; }
   .game-card .game-en { display: none; }
-  .game-card .game-name { font-size: .95rem; word-break: keep-all; }
+  /* 단어 중간에서 끊지 않는다("드래곤타 / 이거"처럼 갈렸다, 2026-11-12 점검). 긴 이름은 띄어쓰기로 줄을 나눈다(games.ts). */
+  .game-card .game-name { font-size: .95rem; word-break: keep-all; overflow-wrap: normal; line-height: 1.3; }
   /* 영문 이름 색 대신 위 테두리로 게임을 구분한다. */
   .game-baccarat { border-top-color: var(--cyan); }
   .game-blackjack { border-top-color: var(--purple); }
@@ -610,9 +614,13 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
   scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 .room-row.dragging { scroll-snap-type: none; cursor: grabbing; user-select: none; }
 .room-row.dragging * { pointer-events: none; }
+.room-row, .he-raise-presets, .crash-history {
+  /* 옆으로 넘기는 줄은 오른쪽 끝을 흐리게 해 더 있다는 걸 보인다. */
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
 .room-row-hint { margin: 6px 0 0; text-align: center; font-size: .85rem; }
 .room-row li { scroll-snap-align: start; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-height: 140px; box-sizing: border-box;
   padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.room-row li.room-blank { border-color: var(--line); opacity: .5; }
 .room-row li.room-empty { justify-content: center; gap: 4px; text-align: center; background: transparent; border-style: dashed; color: var(--text-muted); }
 .room-row li > div { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 .room-row li > div b { font-size: 1.05rem; }
@@ -1528,7 +1536,7 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
   .crash-stage { height: 240px; border-radius: 18px; }
   .crash-runner { width: 86px; }
   .crash-dock { margin-inline: -8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); gap: 8px; }
-  .crash-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .crash-chips { flex-wrap: wrap; gap: 6px; }
   .crash-chips .chip-button { flex: none; }
   /* 금액은 베팅 버튼에, 잔액은 맨 위에 있어 휴대폰에서는 금액 줄을 빼 칸을 낮춘다. */
   .crash-dock-stake { display: none; }
@@ -1579,7 +1587,11 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .chat-note { margin: 0; padding: 0 14px calc(10px + env(safe-area-inset-bottom)); font-size: .72rem; color: var(--text-muted); }
 .chat-note.error { color: var(--rose); }
 @media (max-width: 720px) {
-  .chat-fab { width: 38px; height: 50px; }
+  /* 휴대폰은 왼쪽 여백 안에 들어가는 가는 손잡이로 두어 게임 판을 덜 가린다(2026-11-12 점검). 누르는 곳은 투명하게 넓힌다. */
+  .chat-fab { width: 24px; height: 56px; border-radius: 0 12px 12px 0; opacity: .55; }
+  .chat-fab svg { width: 16px; height: 16px; }
+  .chat-fab::after { content: ''; position: absolute; inset: -6px -20px -6px 0; }
+  .chat-badge { right: -12px; }
   .chat-panel { top: auto; right: 0; width: auto; height: 50vh; height: 50dvh; border-right: 0; border-top: 1.5px solid var(--line-strong);
     border-radius: 18px 18px 0 0; box-shadow: 0 -12px 40px rgb(0 0 0 / .5); animation-name: chat-up; }
   @keyframes chat-up { from { translate: 0 24px; opacity: 0; } }
@@ -1712,4 +1724,13 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 /* 휴대폰은 게임의 행동·베팅 칸이 화면 아래에 붙어 있어 알림은 위에 띄운다. */
 @media (max-width: 720px) {
   .friend-toast { left: 16px; right: 16px; top: 88px; bottom: auto; max-width: none; }
+}
+
+/* 휴대폰 폭 정리(2026-11-12 화면 점검). main 24px + section 24px 여백 탓에 375px 화면에서 내용 폭이 약 280px밖에 안 돼
+   칩·금액 줄이 잘리고 이름이 갈렸다. 여백을 줄이고, 아래 고정 칸은 섹션 안쪽 폭 끝까지 덮어 밑의 내용이 옆으로 비치지 않게 한다. */
+@media (max-width: 720px) {
+  main { padding-inline: 10px; }
+  .topbar { margin-inline: -10px; padding-inline: 12px; }
+  section { padding: 16px 14px; border-radius: 20px; }
+  .bet-dock, .crash-dock { margin-inline: -14px; padding-inline: 14px; }
 }
