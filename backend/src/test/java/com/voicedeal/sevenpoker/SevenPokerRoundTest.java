@@ -18,7 +18,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 import com.voicedeal.card.ShuffledShoe;
-import com.voicedeal.sevenpoker.SevenPokerRound.Phase;
+import com.voicedeal.sevenpoker.StudRound.Phase;
 
 /**
  * 카드는 좌석 순서로 한 장씩 4바퀴(0번 1장, 1번 1장, …) 돌린 순서, 그 뒤 4·5·6·7구를 남은 사람 좌석 순서로 적는다.
