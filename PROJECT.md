@@ -34,6 +34,7 @@
 - 배포는 한 번에 한 세션만 한다(배포 스크립트의 서버 잠금이 막는다). 배포하는 동안 자기 줄에 "배포 중"을 적는다.
 
 ### 목록
+- 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 다음에 할 일을 기능·기술 3개씩으로 나누기 · `C:/Users/yoons/vd-worktrees/next-split` · `codex/next-split` · `PROJECT.md`(다음에 할 일·작업 및 문서 관리 원칙)
 
 ## 사용자 지시 작업 — 최우선
 
