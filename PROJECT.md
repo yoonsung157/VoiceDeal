@@ -27,7 +27,6 @@
 
 ### 목록
 
-- 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 다음에 할 일 3번: 백엔드 테스트 로그의 `spring_session` 오류 없애기 · `C:/Users/yoons/vd-worktrees/session-cleanup-test` · `codex/session-cleanup-test` · `backend/src/test/`·`backend/pom.xml`(테스트 설정)
 
 
 ## 사용자 지시 작업 — 최우선
@@ -45,7 +44,7 @@
 
 ## 다음에 할 일 — 항상 3개 유지
 
-갱신일: 2026-11-12. 3번 `.git/worktrees` 정리를 끝내 진행 기록으로 옮기고, 3번에 배포 스크립트의 백엔드 테스트 로그에 나오는 `spring_session` 오류를 넣었다. 그 전에 항목이 바뀐 내역은 진행 기록에 있다. 1번·2번은 코드가 끝나 사용자와 함께하는 실제 마이크 시험만 남았다.
+갱신일: 2026-11-12. 3번 테스트 로그 `spring_session` 오류를 끝내 진행 기록으로 옮기고, 3번에 그때 본 테스트 DB에 남는 임시·점검 스키마 정리를 넣었다. 그 전에 항목이 바뀐 내역은 진행 기록에 있다. 1번·2번은 코드가 끝나 사용자와 함께하는 실제 마이크 시험만 남았다.
 
 ### 1. 한국어 PTT 음성 시제품 조기 검증
 
@@ -66,14 +65,14 @@
 - 완료 기준: 운영 화면 코드에 동의 체크·가짜 응답이 없고, 미지원 브라우저 안내가 보이며, 실제 Chrome에서 게임별 대표 명령 하나씩 인식되는지 확인(마이크 시험은 사용자와 함께).
 - 선행 조건: 사용자와 함께하는 실제 마이크 시험.
 
-### 3. 백엔드 테스트 로그의 `spring_session` 오류 없애기
+### 3. 테스트 DB(`voicedeal_test`)에 남는 임시·점검 스키마 정리
 
-- 상태: 미착수(2026-11-12 넣음, 2026-11-11 배포 스크립트 출력에서 찾음).
-- 목적: 배포 스크립트가 돌리는 백엔드 테스트 출력에 `DELETE FROM SPRING_SESSION` … `relation "spring_session" does not exist`(`BadSqlGrammarException`)가 3번 나온다. 테스트는 통과하지만, 이런 오류가 섞여 있으면 진짜 실패를 찾기 어렵고 테스트가 세션 표가 없는 DB·스키마에서 Spring Session 정리 작업을 돌린다는 뜻이다.
-- 수행 내용: 어느 테스트(실행 환경)에서 세션 정리 작업이 표 없는 스키마를 보는지 찾는다(`spring.session.jdbc.initialize-schema=never`, 정리 주기 설정). 그 테스트에서 정리 작업을 끄거나 스키마를 맞춘다. 운영 설정은 바꾸지 않는다.
-- 산출물: 테스트 설정 수정, 작성 과정 기록.
-- 완료 기준: `test-env` 후 `mvnw verify` 출력에 `spring_session` 오류가 없고 테스트가 모두 통과한다.
-- 선행 조건: 없음.
+- 상태: 미착수(2026-11-12 넣음, `spring_session` 오류 작업 중 확인).
+- 목적: `voicedeal_test`에 테스트 임시 스키마(`vd_it_…` 3개)와 세션들이 화면 점검용으로 만든 스키마(`vd_local_check`·`vd_tutorial_check`·`vd_rh_check`·`vd_rh_check2`·`vd_7p_…` 2개·`vd_uth_…`)가 남아 있다(2026-11-12 기준 DB 57MB). 테스트는 끝날 때 자기 스키마를 지우지만 중간에 끊기면 남고, 점검용 스키마는 만든 세션이 지우지 않았다. 쌓이면 테스트 DB가 커지고 어떤 스키마를 써도 되는지 헷갈린다.
+- 수행 내용: 지금 접속이 있는 스키마(실행 중인 테스트·다른 세션의 백엔드)는 건드리지 않고, 접속이 없고 하루 넘게 쓰지 않은 스키마만 지운다. 점검용 스키마를 만들 때 이름 규칙과 다 쓰면 지우는 규칙을 작업 규칙에 적고, 필요하면 `local-db.ps1`에 오래된 임시 스키마를 지우는 동작을 더한다.
+- 산출물: 정리 결과, 규칙 또는 스크립트 보완, 진행 기록.
+- 완료 기준: 쓰지 않는 임시·점검 스키마가 없고, 앞으로 점검용 스키마를 언제 지우는지 규칙이 있다.
+- 선행 조건: 없음. 지우기 전 `pg_stat_activity`로 접속을 확인하고 "작업 중인 세션"과 대조한다.
 
 ## 나중에 할 일
 
@@ -744,6 +743,7 @@ VoiceDeal/
 
 ### 2026-11-12
 
+- 다음 할 일 3번(사용자 "3번 ㄱㄱ", `codex/session-cleanup-test`, 테스트 설정만): 배포 스크립트 백엔드 테스트 로그에 나오던 `relation "spring_session" does not exist` 오류를 없앴다. dev 프로필 통합 테스트 묶음(15개)은 끝날 때(`@AfterAll`) 자기 임시 스키마를 지우는데, 그 Spring 실행 환경은 테스트가 끝날 때까지 남아 Spring Session의 만료 세션 정리(매분 0초)가 지워진 스키마에서 돌았다. 다른 예약 작업(포커·공유 테이블 시간 처리)은 이미 테스트에서 꺼져 있었다. `backend/pom.xml` surefire 설정에 `spring.session.jdbc.cleanup-cron=-`를 더해 테스트에서만 끄고, 운영 설정은 그대로 뒀다. 백엔드 verify 507개 통과, 로그의 `spring_session` 오류·예약 작업 오류 0건(그 밖의 WARN·ERROR는 일부러 남기는 시험 로그 2줄뿐).
 - 운영 배포(사용자 "배포", `main` `7e4306e`, EC2 서울): 점검 ㉑ 수정(조회 응답 잔액이 같으면 상단 잔액 다시 읽지 않기·포커 알림 30초 ping·포커 방 보기의 자리 비움 잠금·하이로우 선언 중 나가기)과 그 사이 합쳐진 문서 변경. 마이그레이션 없음. 배포 스크립트가 교체 전 `predeploy-20261112T012407Z.dump`를 남겼고 프론트 테스트·백엔드 테스트 통과, 서버·공개 health UP, 앱 재시작 뒤 3분 동안 ERROR 로그 0건. 2026-11-11 전체 점검의 수정은 모두 운영에 들어갔다(남은 운영 확인: `sudo voicedeal-restore-test --drive` 첫 실행).
 
 - 다음 할 일 3번(사용자 "3번 ㄱㄱ"): 기본 클론 `.git/worktrees`에 쌓인 옛 작업 폴더 기록 45개를 지웠다(`git worktree list`·"작업 중인 세션"과 대조, 그 사이 끝난 ㉑ 세션 기록 포함). 남은 기록은 `ORIG_HEAD`와 `logs`·`refs` 폴더였고, 폴더에 OneDrive가 붙인 읽기 전용 속성 때문에 git·Git Bash `rm`은 "Permission denied"로 실패하고 PowerShell `Remove-Item -Force`는 지운다. 새로 만든 시험 작업 폴더는 `git worktree remove`로 기록까지 지워졌다(동기화 전이라 속성이 없음). 지우는 방법을 "커밋 및 브랜치 규칙"에 적었다. 함께 본 것: 상위 `OneDrive` 폴더에 Codex 샌드박스가 둔 권한(Everyone 하위 항목 삭제 거부, `CodexSandboxUsers` 읽기)이 있다. 이번 원인은 아니어서 바꾸지 않았다. `vd-worktrees/deploy-075f342`는 git 작업 폴더가 아닌 옛 폴더라 그대로 두었다.
