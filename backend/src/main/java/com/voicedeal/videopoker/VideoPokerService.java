@@ -12,8 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.voicedeal.card.Card;
+import com.voicedeal.chip.ChipLedger;
 import com.voicedeal.chip.ChipService;
-import com.voicedeal.chip.ChipTransactionRepository;
 import com.voicedeal.chip.ChipTransactionType;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.IdempotentRequests;
@@ -73,20 +73,23 @@ public class VideoPokerService {
 	private final IdempotentRequests requests;
 	private final GameSessionRepository sessions;
 	private final VideoPokerRepository videoPoker;
-	private final ChipTransactionRepository transactions;
+	private final ChipLedger ledger;
 	private final VideoPokerDeckFactory decks;
 	private final ObjectMapper mapper;
+	/** game_rounds.rules_snapshot. 바뀌지 않으므로 서비스가 뜰 때 한 번 만든다. */
+	private final String rulesSnapshot;
 
 	public VideoPokerService(UserRepository users, IdempotentRequests requests, GameSessionRepository sessions,
-			VideoPokerRepository videoPoker, ChipTransactionRepository transactions, VideoPokerDeckFactory decks,
+			VideoPokerRepository videoPoker, ChipLedger ledger, VideoPokerDeckFactory decks,
 			ObjectMapper mapper) {
 		this.users = users;
 		this.requests = requests;
 		this.sessions = sessions;
 		this.videoPoker = videoPoker;
-		this.transactions = transactions;
+		this.ledger = ledger;
 		this.decks = decks;
 		this.mapper = mapper;
+		this.rulesSnapshot = rulesSnapshot(mapper);
 	}
 
 	/** 오래 방치된 판을 먼저 끝내야 하므로 조회도 사용자 행을 잠근다. */
@@ -136,11 +139,9 @@ public class VideoPokerService {
 
 		long actionRequestId = requests.begin(userId, request.requestId(), ACTION_DEAL, hash);
 		int roundNo = lastRoundNo + 1;
-		long roundId = sessions.createRound(seat.sessionId(), roundNo, rulesSnapshot());
+		long roundId = sessions.createRound(seat.sessionId(), roundNo, rulesSnapshot);
 		long betId = videoPoker.insertBet(roundId, seat.sessionPlayerId(), stake);
-		balance -= stake;
-		users.updateBalance(userId, balance);
-		transactions.insert(userId, actionRequestId, betId, ChipTransactionType.BET_DEBIT, -stake, balance);
+		balance = ledger.debit(userId, balance, stake, actionRequestId, betId, ChipTransactionType.BET_DEBIT);
 
 		List<Card> deck = decks.newDeck();
 		Stored stored = new Stored(Phase.DEALT, stake, List.copyOf(deck.subList(0, VideoPokerRules.HAND_SIZE)), null,
@@ -228,9 +229,8 @@ public class VideoPokerService {
 		VideoPokerRepository.Bet bet = videoPoker.bet(roundId);
 		videoPoker.settleBet(bet.id(), outcome(hand), payout);
 		if (payout > 0) {
-			long balance = users.lockBalance(userId).orElseThrow(ChipService::userNotFound) + payout;
-			users.updateBalance(userId, balance);
-			transactions.insert(userId, actionRequestId, bet.id(), ChipTransactionType.SETTLEMENT, payout, balance);
+			long balance = users.lockBalance(userId).orElseThrow(ChipService::userNotFound);
+			ledger.credit(userId, balance, payout, actionRequestId, bet.id(), ChipTransactionType.SETTLEMENT);
 		}
 		sessions.settleRound(roundId);
 		return settled;
@@ -283,7 +283,7 @@ public class VideoPokerService {
 		return List.copyOf(held);
 	}
 
-	private String rulesSnapshot() {
+	private static String rulesSnapshot(ObjectMapper mapper) {
 		Map<String, Object> rules = new LinkedHashMap<>();
 		rules.put("gameType", GAME_TYPE);
 		rules.put("rulesVersion", RULES_VERSION);
