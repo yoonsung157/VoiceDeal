@@ -4,17 +4,21 @@ import type { SoundEngine } from '../sound/engine';
 import { voiceSettings as appVoice } from '../../features/voice/alwaysOn';
 import type { VoiceSettings } from '../../features/voice/alwaysOn';
 import { recognitionConstructor } from '../../features/voice/inputs';
+import { REVEAL_SPEEDS, revealSettings as appReveal, useRevealSpeed } from '../revealSpeed';
+import type { RevealSettings } from '../revealSpeed';
 
 /**
- * 상단 바의 ⚙ 설정 버튼. 누르면 소리(켜기/끄기·볼륨·효과음·알림음·배경음), 음성(계속 켜두기), 안내(튜토리얼 다시 보기) 칸이 열린다.
+ * 상단 바의 ⚙ 설정 버튼. 누르면 소리(켜기/끄기·볼륨·효과음·알림음·배경음), 음성(계속 켜두기), 연출(카드 공개 속도),
+ * 안내(튜토리얼 다시 보기) 칸이 열린다.
  * 소리를 꺼 두면 버튼 귀퉁이에 🔇를 붙인다. onTutorial이 없으면(로그인 전) 안내 칸을 숨긴다.
  * 첫 누름·키 입력 때 브라우저 소리 장치를 켜도록 앱이 뜰 때 한 번 연결한다.
  */
-export function SettingsButton({ engine = appSound, onTutorial, voice = appVoice, voiceSupported = Boolean(recognitionConstructor()) }: {
-  engine?: SoundEngine; onTutorial?: () => void; voice?: VoiceSettings; voiceSupported?: boolean;
+export function SettingsButton({ engine = appSound, onTutorial, voice = appVoice, voiceSupported = Boolean(recognitionConstructor()), reveal = appReveal }: {
+  engine?: SoundEngine; onTutorial?: () => void; voice?: VoiceSettings; voiceSupported?: boolean; reveal?: RevealSettings;
 }) {
   const [settings, setSettings] = useState(engine.current);
   const alwaysOn = useSyncExternalStore((cb) => voice.subscribe(cb), () => voice.alwaysOn);
+  const speed = useRevealSpeed(reveal);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => engine.subscribe(setSettings), [engine]);
@@ -56,6 +60,13 @@ export function SettingsButton({ engine = appSound, onTutorial, voice = appVoice
       <p className="sound-note">{voiceSupported
         ? '누르지 않아도 계속 들어요. 게임 화면에서는 게임 명령을, 어느 화면에서나 “블랙잭 가자”·“로비”·“내 잔액 얼마야”를 알아들어요. 다른 탭으로 가면 쉬었다가 돌아오면 다시 들어요.'
         : '이 브라우저는 음성 인식을 지원하지 않아요(아이폰은 Safari, 그 밖에는 Chrome).'}</p>
+      <h3 className="settings-title">연출</h3>
+      <fieldset className="settings-choice" aria-label="카드 연출 속도">
+        {REVEAL_SPEEDS.map(({ value, label }) => <label key={value} className="settings-option">
+          <input type="radio" name="reveal-speed" value={value} checked={speed === value} onChange={() => reveal.setSpeed(value)} />{label}
+        </label>)}
+      </fieldset>
+      <p className="sound-note">블랙잭·얼티밋 홀덤·비디오 포커·스퀴즈에서 카드를 여는 간격과 결과까지 기다리는 시간이에요. 빠르게는 절반, 즉시는 기다리지 않아요.</p>
       {onTutorial && <>
         <h3 className="settings-title">안내</h3>
         <button type="button" className="settings-action" onClick={() => { setOpen(false); onTutorial(); }}>튜토리얼 다시 보기</button>

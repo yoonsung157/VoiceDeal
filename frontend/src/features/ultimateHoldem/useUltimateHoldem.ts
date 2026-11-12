@@ -13,6 +13,7 @@ import type { VoiceCommand, VoiceTicket } from './voiceCommand';
 import { playSound } from '../../shared/sound/engine';
 import { playSequence } from '../../shared/sound/useSound';
 import type { SoundName } from '../../shared/sound/recipes';
+import { revealMs } from '../../shared/revealSpeed';
 
 const ACTION_SOUND: Record<Action, [SoundName, number]> = {
   PLAY_4X: ['chipStack', 3], PLAY_3X: ['chipStack', 2], PLAY_2X: ['chipStack', 1], PLAY_1X: ['chipStack', 0], CHECK: ['knock', 0], FOLD: ['fold', 0],
@@ -75,12 +76,13 @@ export function useUltimateHoldem() {
     const settled = { balance: view.balanceAfter, lastRoundNo: view.roundNo };
     const keys = animate ? newlyShown(previous, view) : [];
     setFlipping(keys);
-    const wait = keys.length * FLIP_MS + (view.phase === 'SETTLED' ? RESULT_DELAY_MS : 0);
+    const flipMs = revealMs(FLIP_MS);
+    const wait = keys.length * flipMs + (view.phase === 'SETTLED' ? revealMs(RESULT_DELAY_MS) : 0);
     if (!animate || wait === 0) { setRevealing(false); setTable(settled); releaseHold(); return; }
     // 뒤집는 동안에는 지급 전 잔액을 보여 주어 결과가 미리 드러나지 않게 한다.
     setTable({ ...settled, balance: view.balanceAfter - (view.totalPayout ?? 0) });
     setRevealing(true);
-    flipSounds.current = playSequence('cardFlip', keys.length, FLIP_MS);
+    flipSounds.current = playSequence('cardFlip', flipMs ? keys.length : 1, flipMs);
     timer.current = window.setTimeout(() => {
       timer.current = null; setRevealing(false); setFlipping([]); setTable(settled); releaseHold();
       if (view.phase === 'SETTLED' && !view.totalPayout) playSound('lose');

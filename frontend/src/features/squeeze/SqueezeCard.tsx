@@ -5,6 +5,7 @@ import { cardFace } from '../../shared/cards';
 import { isPicture, OPEN, pipLayout, pipsIn, sideArea, topArea } from './pips';
 import type { Area, SqueezeStage } from './pips';
 import { playSound } from '../../shared/sound/engine';
+import { revealMs } from '../../shared/revealSpeed';
 
 /** 끝까지 끄는 거리(px). 세로로 볼 때는 절반 넘게 끌고 놓으면 본 것으로 친다. */
 const DRAG_PX = 120;
@@ -41,7 +42,7 @@ export function SqueezeCard({ card, stage, onAdvance, onOpenNow, label }: {
   const peek = () => {
     if (peeking) return;
     setPeeking(true);
-    timer.current = window.setTimeout(coverAndTurn, PEEK_MS);
+    timer.current = window.setTimeout(coverAndTurn, revealMs(PEEK_MS));
   };
   const openMore = (amount: number) => {
     if (amount >= 1) { onOpenNow(); return; }

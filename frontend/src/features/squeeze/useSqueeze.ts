@@ -10,6 +10,7 @@ import { OPEN } from './pips';
 import type { SqueezeStage } from './pips';
 import { playSound } from '../../shared/sound/engine';
 import { useGrowSound, useKeySound } from '../../shared/sound/useSound';
+import { revealMs } from '../../shared/revealSpeed';
 
 export type SqueezePhase = 'loading' | 'idle' | 'sending' | 'retrying' | 'uncertain' | 'dealing' | 'squeezing' | 'done' | 'offline';
 const BUSY: SqueezePhase[] = ['loading', 'sending', 'retrying', 'dealing', 'squeezing'];
@@ -91,9 +92,10 @@ export function useSqueeze<Q extends Base, R extends Played>(config: SqueezeConf
     setRevealed(new Set()); setStage(0); setPhase('dealing');
     // 다 열기 전에는 베팅만 빠진 잔액을 보여 주어 결과가 미리 드러나지 않게 한다.
     setTable({ balance: done.balanceAfter - cfg.current.payout(done), lastRoundNo: done.roundNo });
+    const dealMs = revealMs(DEAL_MS);
     order.forEach((slot, i) => timers.current.push(window.setTimeout(
-      () => setRevealed((shown) => new Set(shown).add(slotKey(slot))), (i + 1) * DEAL_MS)));
-    timers.current.push(window.setTimeout(() => setPhase('squeezing'), (order.length + 1) * DEAL_MS));
+      () => setRevealed((shown) => new Set(shown).add(slotKey(slot))), (i + 1) * dealMs)));
+    timers.current.push(window.setTimeout(() => setPhase('squeezing'), (order.length + 1) * dealMs));
   }, [finish]);
 
   const load = useCallback(async () => {

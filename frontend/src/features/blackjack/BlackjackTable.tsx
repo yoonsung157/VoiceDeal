@@ -14,6 +14,7 @@ import { BlackjackHelp } from './BlackjackHelp';
 import { useGrowSound, useKeySound } from '../../shared/sound/useSound';
 import { playSound } from '../../shared/sound/engine';
 import { chipLevel } from '../../shared/sound/recipes';
+import { useRevealSpeed } from '../../shared/revealSpeed';
 
 const CHIPS = [100, 1000, 5000, 10_000, 50_000, 100_000];
 const PLAY_ACTIONS: { action: Action; label: string }[] = [
@@ -112,6 +113,7 @@ function ResultBanner({ round, onClose }: { round: RoundView; onClose: () => voi
 }
 
 export function BlackjackTable() {
+  const revealSpeed = useRevealSpeed();
   const game = useBlackjack();
   const { table, round, phase } = game;
   const allowed = (action: Action) => Boolean(round?.allowedActions.includes(action)) && !game.busy;
@@ -129,7 +131,7 @@ export function BlackjackTable() {
   const blackjackWin = round?.hands.some((hand) => hand.outcome === 'BLACKJACK');
   useKeySound(settled && round ? round.roundId : null, blackjackWin ? 'special' : round?.totalPayout === 0 ? 'lose' : null);
 
-  return <section className="blackjack" aria-labelledby="blackjack-title">
+  return <section className="blackjack" aria-labelledby="blackjack-title" data-reveal={revealSpeed}>
     <div className="table-hud">
       <div>
         <p className="eyebrow">LIVE PLAY · 6-DECK · DEALER HITS SOFT 17</p>

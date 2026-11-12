@@ -10,6 +10,7 @@ import { isStale } from './voiceCommand';
 import type { VoiceCommand, VoiceTicket } from './voiceCommand';
 import { playSound } from '../../shared/sound/engine';
 import { playSequence } from '../../shared/sound/useSound';
+import { revealMs } from '../../shared/revealSpeed';
 
 export type TablePhase = 'loading' | 'ready' | 'sending' | 'retrying' | 'uncertain' | 'offline';
 const BUSY: TablePhase[] = ['loading', 'sending', 'retrying'];
@@ -67,11 +68,12 @@ export function useVideoPoker() {
     // 뒤집는 동안에는 지급 전 잔액을 보여 주어 결과가 미리 드러나지 않게 한다.
     setTable({ ...settled, balance: view.balanceAfter - (view.payout ?? 0) });
     setRevealing(true);
-    flipSounds.current = playSequence('cardFlip', slots.length, FLIP_MS);
+    const flipMs = revealMs(FLIP_MS);
+    flipSounds.current = playSequence('cardFlip', flipMs ? slots.length : 1, flipMs);
     timer.current = window.setTimeout(() => {
       timer.current = null; setRevealing(false); setFlipping([]); setTable(settled); releaseHold();
       if (view.phase === 'SETTLED') { if (view.multiplier >= 25) playSound('special'); else if (!view.payout) playSound('lose'); }
-    }, slots.length * FLIP_MS + RESULT_DELAY_MS);
+    }, slots.length * flipMs + revealMs(RESULT_DELAY_MS));
   }, []);
 
   const refresh = useCallback(async () => {

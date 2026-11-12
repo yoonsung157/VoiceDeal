@@ -14,6 +14,7 @@ import { parseOpenCommand } from './openCommand';
 import { SqueezeCard } from './SqueezeCard';
 import { slotKey, useSqueeze } from './useSqueeze';
 import type { Slot } from './useSqueeze';
+import { useRevealSpeed } from '../../shared/revealSpeed';
 
 const OUTCOME: Record<string, string> = { WIN: '적중', LOSE: '미적중', HALF: '절반 반환' };
 
@@ -47,6 +48,7 @@ function Face({ card }: { card: Card }) {
 }
 
 export function DragonTigerSqueezeTable() {
+  const revealSpeed = useRevealSpeed();
   const game = useSqueeze<DragonTigerSqueezeRequest, DragonTigerSqueezeResult>({
     game: 'dragon-tiger', send: playDragonTiger, lookup: lookupDragonTiger, dealOrder,
     payout: (r) => r.totalPayout, winner: (r) => r.winner,
@@ -119,7 +121,7 @@ export function DragonTigerSqueezeTable() {
     : phase === 'dealing' ? '딜러가 카드를 뒤집는 중' : phase === 'squeezing' ? '내 카드를 조여요' : phase === 'offline' ? '서버에 연결할 수 없어요'
     : !selected && total === 0 ? '자리를 고르고 칩을 올려 주세요' : blocked ?? '딜을 누르면 시작해요';
 
-  return <section className="dragon-tiger squeeze" aria-labelledby="dtsq-title">
+  return <section className="dragon-tiger squeeze" aria-labelledby="dtsq-title" data-reveal={revealSpeed}>
     <div className="table-hud">
       <div>
         <p className="eyebrow">SOLO · SQUEEZE · 판마다 새 8덱 · A LOW K HIGH</p>
