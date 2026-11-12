@@ -82,8 +82,27 @@ function Use-Java21 {
     if (!$local) { throw 'Java 21 not found. Set JAVA_HOME to a Java 21 installation.' }
     $env:JAVA_HOME = $local.FullName
 }
+function Sync-FrontendPackages([string]$Frontend) {
+    # Build from exactly what package-lock.json at origin/main says. Reinstall (npm ci) only when the installed
+    # packages differ: other sessions' worktrees link to this node_modules, so wiping it on every deploy would
+    # break their dev servers (2026-11-11 review 20).
+    $check = "const a=require('./package-lock.json').packages||{};let b={};try{b=require('./node_modules/.package-lock.json').packages||{}}catch(e){}" +
+        "const bad=Object.keys(a).filter(k=>k&&a[k].version&&!(a[k].optional&&!b[k])&&(!b[k]||b[k].version!==a[k].version));" +
+        "if(bad.length)console.log(bad.slice(0,5).join(' '));process.exit(bad.length?1:0)"
+    Push-Location $Frontend
+    try {
+        $previous = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try { node -e $check 2>$null | Out-Null } finally { $ErrorActionPreference = $previous }
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host 'Installed frontend packages differ from package-lock.json; running npm ci.'
+            Invoke-Native { npm ci } 'npm ci failed.'
+        }
+    } finally { Pop-Location }
+}
 function New-Release {
     $frontend = Join-Path $root 'frontend'
+    Sync-FrontendPackages $frontend
     Invoke-Native { npm --prefix $frontend run build } 'Frontend build failed.'
     Invoke-Native { npm --prefix $frontend test } 'Frontend tests failed.'
     Use-Java21
@@ -157,9 +176,16 @@ function Exit-DeployLock {
 function Test-PublicHealth {
     if (!$Domain) { Write-Host 'No domain set; skipped public HTTPS check.'; return }
     $url = "https://$Domain/api/health"
-    $response = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 30
-    if ($response.StatusCode -ne 200) { throw "Public health check failed: $url" }
-    Write-Host "Public health OK: $url"
+    # The server-side health was already UP, so a public failure is usually Caddy/DNS/network. Retry a few
+    # times, then stop with a clear next step instead of silently leaving it (2026-11-11 review 20).
+    for ($attempt = 1; $attempt -le 4; $attempt++) {
+        try {
+            $response = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 30
+            if ($response.StatusCode -eq 200) { Write-Host "Public health OK: $url"; return }
+        } catch { Write-Host "Public health attempt $attempt failed: $($_.Exception.Message)" }
+        if ($attempt -lt 4) { Start-Sleep -Seconds 10 }
+    }
+    throw "Public health check failed: $url. The new version is installed and UP on the server. Check Caddy (./scripts/deploy-lightsail.ps1 status); to go back run ./scripts/deploy-lightsail.ps1 rollback."
 }
 
 switch ($Action) {

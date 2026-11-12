@@ -17,3 +17,8 @@ playwright-report/
 *.credential.xml
 *.pw
 pgdata/
+# 복원하다 저장소 폴더에 풀어 둔 DB 덤프(회원 정보 포함)가 실수로 커밋되지 않게(2026-11-11 점검 ⑳).
+*.dump
+*.dump.enc
+*.dump.tmp
+*.dump.sha256
