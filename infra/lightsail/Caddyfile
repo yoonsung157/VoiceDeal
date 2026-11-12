@@ -8,6 +8,10 @@ __DOMAIN__ {
 		Referrer-Policy strict-origin-when-cross-origin
 		# PTT 녹음 때문에 같은 출처의 마이크만 허용한다.
 		Permissions-Policy "microphone=(self), camera=(), geolocation=()"
+		# 다른 사이트가 이 화면을 iframe으로 넣어 베팅·칩 보내기 버튼을 몰래 누르게 하지 못하게 한다(2026-11-11 점검 ⑲).
+		# 전체 CSP는 나중에 정하고, 지금은 액자 넣기만 막는다.
+		X-Frame-Options DENY
+		Content-Security-Policy "frame-ancestors 'none'"
 		-Server
 	}
 

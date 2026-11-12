@@ -23,7 +23,15 @@ fi
 
 apt_get update
 # rclone은 암호화한 백업을 Google Drive에 올린다(backup.sh).
-apt_get install -y ca-certificates curl gnupg openssl postgresql-common openjdk-21-jre-headless rclone
+apt_get install -y ca-certificates curl gnupg openssl postgresql-common openjdk-21-jre-headless rclone ufw
+
+# 서버 자체 방화벽(2026-11-11 점검 ⑲). 클라우드 보안 그룹만 믿지 않고 SSH·HTTP·HTTPS(HTTP/3 포함)만 연다.
+# SSH를 먼저 허용한 뒤 켜므로 지금 연결이 끊기지 않는다. 앱(8080)·DB(5432)는 원래 127.0.0.1에서만 받는다.
+ufw allow OpenSSH
+ufw allow 80/tcp
+ufw allow 443/tcp
+ufw allow 443/udp
+ufw --force enable
 
 # 로컬과 같은 PostgreSQL 18을 공식 PGDG 저장소에서 설치한다.
 if [[ ! -f /etc/apt/sources.list.d/pgdg.sources && ! -f /etc/apt/sources.list.d/pgdg.list ]]; then
