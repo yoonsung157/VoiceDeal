@@ -101,7 +101,7 @@ cd backend
 | `POST /api/messages/delete` `{scope}` | `READ`는 읽은 메시지, `ALL`은 전부를 내 목록에서 지운다(`deleted`·`kept` 반환). 받지 않은 칩이 붙은 메시지는 남긴다. 관리자 발송 기록과 칩 거래 연결은 그대로(V9 `deleted_at`) |
 | `POST /api/inquiries` `{requestId, title, body}` | 문의 남기기(제목 1~60자, 내용 1~1,000자). 같은 requestId 재전송은 같은 결과, 답변 대기 문의가 3개면 409 `TOO_MANY_OPEN` |
 | `GET /api/inquiries?page=` | 내 문의(최근 20개씩, `items[].{id,title,body,createdAt,answer,answeredAt}`, `total`, `open`) |
-| `POST /api/error-reports` `{requestId, message, route, userAgent, appVersion, clientErrors, images}` | 오류 신고(모든 화면 맨 아래 버튼, 로그인한 회원만). 최근 화면 오류 20개까지, 사진 3장·장마다 1.5MB까지(400 `INVALID_IMAGE`), 한 시간에 5번(409 `TOO_MANY_REPORTS`) |
+| `POST /api/error-reports` `{requestId, message, route, userAgent, appVersion, clientErrors, images}` | 오류 신고(모든 화면 맨 아래 버튼, 로그인한 회원만). 최근 화면 오류 20개까지, 사진 3장·장마다 1.5MB까지(400 `INVALID_IMAGE`), 사진은 하루 9장까지(409 `TOO_MANY_IMAGES`, 사진 없이는 계속 남길 수 있음), 한 시간에 5번(409 `TOO_MANY_REPORTS`). 사진은 처리하고 30일 뒤, 처리하지 않았으면 90일 뒤 지운다(글은 남김) |
 | `GET /api/me/recent-games` · `GET /api/ranking` | 최근 플레이한 게임·칩 랭킹 상위 3명(아래 "관리자 페이지" 절 끝의 로비 설명) |
 | `GET /api/shop` | 상점 상품(`items[].{id,kind,name,price,owned}`, 가격 0인 기본 상품은 항상 `owned`)과 착용 중인 `cardBack`·`dealer`, `balance` |
 | `POST /api/shop/{itemId}/buy` `{requestId}` | 칩으로 사기(`SHOP_PURCHASE` 거래). 같은 requestId 재전송은 같은 결과, 이미 가졌으면 409 `ALREADY_OWNED`, 잔액 부족 409 `INSUFFICIENT_BALANCE`, 게임 중·포커 착석 중 409 `GAME_IN_PROGRESS` |

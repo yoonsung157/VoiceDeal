@@ -755,6 +755,10 @@ VoiceDeal/
 
 최신 날짜를 위에 추가한다. 각 항목의 "운영 미배포"는 그 항목을 쓸 때의 상태다. 지금 배포 상태는 "현재 상황 요약"을 본다.
 
+### 2026-11-12
+
+- 점검 낮음 백엔드 묶음(사용자 "낮음 항목 계속"): ⑪ 관리자가 자기 칩 잔액을 바꾸지 못하게(409 `SELF_TARGET`, 회원 상태 변경과 같음). ⑬ 드래곤 타이거·다이사이·얼티밋 홀덤도 룰렛처럼 자리별 금액 상한 1조(관리자 잔액 수정 상한과 같아 실제로는 잔액이 먼저 막음 — "베팅 상한 없음" 결정은 그대로)로 합계 넘침을 막고, 공통 오류 처리기에 DB 제약 위반(409 `CONFLICT`)·예상 밖 상태/계산 오류(500 `INTERNAL_ERROR`, 같은 형식) 처리를 더함. ⑭ 다이사이 요청 해시를 자리 순으로 정렬해 순서만 다른 같은 베팅 재전송이 충돌이 아니게. ⑮는 확인해 보니 문제 아님 — 판 진행 중에는 앤티가 "정산 전 베팅"이라 무료 충전이 이미 막히고, 판 사이 충전은 다음 판이 잔액을 새로 읽어 안전하며 오히려 자리에서 밀려나기 전에 충전할 수 있어 그대로 둠. ⑱ 오류 신고 사진을 한 사람 하루 9장까지(`TOO_MANY_IMAGES`), 처리하지 않은 신고의 사진도 90일 뒤 지움(글은 남김). 새 테스트 포함 백엔드 verify 506개 통과. 운영 미배포.
+
 ### 2026-11-11
 
 - 운영 배포(사용자 "배포해", 이어서 "허락, 진행해", `main` 524ce4a, EC2 서울): 닉네임 색깔(V44)·테두리 글자 흰색·가격 올림·기본 네온 미리보기. 첫 배포(19af928, 서버 백업 `voicedeal-20261111T040444Z.dump`·Drive 포함)에서 백엔드·V44·가격은 적용됐지만 화면은 03:17 그대로였다. 원인: `ce7d5a4`(점검 ⑩)가 `install-release.sh`의 `web=`을 `/srv/voicedeal`에서 `/srv/voicedeal/web`으로 바꿔, 새 화면이 Caddy가 내보내는 폴더 안쪽 `web/web`에 풀렸다(그 사이 0dd492b 배포의 화면도 같음). `01e18f9`로 되돌리고, `deploy-lightsail.ps1 setup`으로 서버에 다시 설치, 잘못 풀린 `/srv/voicedeal/web/web`·`web/web.prev`를 지운 뒤 다시 `deploy`했다(배포 전 자동 덤프 `predeploy-20261111T041730Z.dump`). 프론트 660개 통과·health UP·공개 health OK, 운영 화면이 새 빌드(`index-DXX4KJAj.css`)이고 상점 JS에 "닉네임 색깔", CSS에 흰 테두리 글자·기본 네온 수정이 있음을 확인했다. 직접 서버 파일 복사는 권한 확인에서 막혀 사용자 허락을 받고 `setup`으로 설치했다.
@@ -1089,6 +1093,14 @@ VoiceDeal/
 - 다음 작업은 DB 실행 환경 확인을 포함한 기존 3개로 유지한다. DB 미검증으로 1번을 완료 처리하지 않았다. Git 커밋은 생성하지 않았다.
 
 ## 코드 작성 과정
+
+### 2026-11-12 — 점검 낮음 백엔드 묶음(⑪·⑬·⑭·⑮ 확인·⑱)
+
+- 구현 목적: 2026-11-11 점검의 낮음 항목 중 백엔드 쪽. 관리자 자기 잔액 수정, 일부 게임의 금액 넘침이 DB 제약에 걸려 형식 없는 500이 되던 것, 다이사이 재전송 충돌, 오류 신고 사진이 쌓이기만 하던 것.
+- 수정 파일: `admin/AdminService.java`(`changeBalance` 자기 대상 거절 — 관리자 권한 확인 뒤라 일반 회원은 그대로 403), `dragontiger/DragonTigerGame.java`·`sicbo/SicBoGame.java`·`ultimateholdem/UltimateHoldemRules.java`(`MAX_STAKE`), `common/ApiExceptionHandler.java`, `sicbo/SicBoRollService.java`(해시 정렬), `report/ErrorReportService.java`(`DAILY_IMAGE_LIMIT` 9), `common/RecordCleanupService.java`(`OPEN_REPORT_IMAGES_KEEP` 90일). 테스트 `AdminApiTest`·`SicBoRollIntegrationTest`(2곳)·`DragonTigerGameTest`·`UltimateHoldemRulesTest`·`ErrorReportApiTest`(1개)·`RecordCleanupTest`. README 오류 신고 줄.
+- 구현 방법 및 선택 이유: 금액 상한은 룰렛(점검 ①)과 같은 1조로, 관리자 잔액 수정 상한과 같아 정상 사용자는 절대 닿지 않고 계산만 안전해진다. 공통 오류 처리기는 모든 예외를 잡지 않고 DB 제약 위반·`IllegalStateException`·`ArithmeticException`만 잡는다(404·405 같은 Spring 기본 응답을 500으로 바꾸지 않게). ⑮는 `hasUnsettledBet`이 포커 앤티(`bets.status='ACCEPTED'`)도 보므로 판 중에는 이미 막히고, `startHand`가 판마다 잔액을 새로 잠가 읽어 판 사이 충전은 엔진과 어긋나지 않음을 코드로 확인해 고치지 않았다.
+- 테스트 결과: 아래 진행 기록 참고.
+- 남은 문제: 운영 미배포.
 
 ### 2026-11-11 — 닉네임 색깔(V44)·테두리 글자 흰색·가격 올림·기본 네온 미리보기
 
