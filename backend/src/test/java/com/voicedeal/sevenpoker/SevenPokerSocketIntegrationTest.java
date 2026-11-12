@@ -4,10 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.URI;
-import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -34,6 +31,7 @@ import com.voicedeal.sevenpoker.StudPokerService.ChoiceRequest;
 import com.voicedeal.poker.PokerRoomService.CreateRoomRequest;
 import com.voicedeal.poker.PokerRoomService.RoomRequest;
 import com.voicedeal.user.UserService;
+import com.voicedeal.support.TestSchema;
 
 /**
  * 실제 서버 포트에 WebSocket으로 붙어 세븐 포커 알림을 검증한다(voicedeal_test의 임시 스키마, dev 헤더 로그인).
@@ -43,25 +41,17 @@ import com.voicedeal.user.UserService;
 @ActiveProfiles("dev")
 class SevenPokerSocketIntegrationTest {
 
-	private static final String SCHEMA = "vd_7pws_" + UUID.randomUUID().toString().replace("-", "");
+	private static final TestSchema SCHEMA = TestSchema.create("7pws");
 	private static final long QUIET_MS = 700;
 
 	@DynamicPropertySource
 	static void database(DynamicPropertyRegistry registry) {
-		String url = System.getenv("TEST_DB_URL");
-		registry.add("spring.datasource.url", () -> url + (url.contains("?") ? "&" : "?") + "currentSchema=" + SCHEMA);
-		registry.add("spring.datasource.username", () -> System.getenv("TEST_DB_USER"));
-		registry.add("spring.datasource.password", () -> System.getenv("TEST_DB_PASSWORD"));
-		registry.add("spring.flyway.schemas", () -> SCHEMA);
-		registry.add("voicedeal.seven-poker.scheduler", () -> "false");
+		SCHEMA.register(registry);
 	}
 
 	@AfterAll
 	static void dropSchema() throws SQLException {
-		try (Connection admin = DriverManager.getConnection(System.getenv("TEST_DB_URL"), System.getenv("TEST_DB_USER"),
-				System.getenv("TEST_DB_PASSWORD")); Statement statement = admin.createStatement()) {
-			statement.execute("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE");
-		}
+		SCHEMA.drop();
 	}
 
 	/** 받은 글을 줄 세워 두는 연결. */

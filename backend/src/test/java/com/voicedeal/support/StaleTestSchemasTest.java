@@ -3,7 +3,6 @@ package com.voicedeal.support;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -16,7 +15,7 @@ import org.junit.jupiter.api.Test;
 class StaleTestSchemasTest {
 
 	private static Connection connect() throws SQLException {
-		return DriverManager.getConnection(System.getenv("TEST_DB_URL"), System.getenv("TEST_DB_USER"), System.getenv("TEST_DB_PASSWORD"));
+		return TestSchema.connect();
 	}
 
 	private static String hex() {

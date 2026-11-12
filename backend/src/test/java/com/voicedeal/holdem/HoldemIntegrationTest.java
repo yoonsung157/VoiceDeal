@@ -8,10 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -47,6 +44,7 @@ import com.voicedeal.holdem.HoldemService.RoomView;
 import com.voicedeal.sevenpoker.SevenPokerService;
 import com.voicedeal.ultimateholdem.UltimateHoldemService;
 import com.voicedeal.user.UserService;
+import com.voicedeal.support.TestSchema;
 
 /**
  * 홀덤 방·판·칩 트랜잭션을 실제 PostgreSQL(voicedeal_test의 임시 스키마)에서 검증한다.
@@ -58,27 +56,18 @@ import com.voicedeal.user.UserService;
 @ActiveProfiles("dev")
 class HoldemIntegrationTest {
 
-	private static final String SCHEMA = "vd_he_" + UUID.randomUUID().toString().replace("-", "");
+	private static final TestSchema SCHEMA = TestSchema.create("he");
 	/** 둘이서(방장 = 버튼·스몰 블라인드): 방장 AS AH, 손님 KD KC, 보드 2C 7D 9H 3S 4D(방장 에이스 원페어 승). */
 	private static final String ACES = "AS KD AH KC 2C 7D 9H 3S 4D";
 
 	@DynamicPropertySource
 	static void database(DynamicPropertyRegistry registry) {
-		String url = System.getenv("TEST_DB_URL");
-		registry.add("spring.datasource.url", () -> url + (url.contains("?") ? "&" : "?") + "currentSchema=" + SCHEMA);
-		registry.add("spring.datasource.username", () -> System.getenv("TEST_DB_USER"));
-		registry.add("spring.datasource.password", () -> System.getenv("TEST_DB_PASSWORD"));
-		registry.add("spring.flyway.schemas", () -> SCHEMA);
-		registry.add("voicedeal.seven-poker.scheduler", () -> "false");
-		registry.add("voicedeal.holdem.scheduler", () -> "false");
+		SCHEMA.register(registry);
 	}
 
 	@AfterAll
 	static void dropSchema() throws SQLException {
-		try (Connection admin = DriverManager.getConnection(System.getenv("TEST_DB_URL"), System.getenv("TEST_DB_USER"),
-				System.getenv("TEST_DB_PASSWORD")); Statement statement = admin.createStatement()) {
-			statement.execute("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE");
-		}
+		SCHEMA.drop();
 	}
 
 	/** 다음 판의 앞쪽 카드 순서. 뒤에는 앞쪽에 없는 카드를 실제 셔플 순서로 붙인다. */

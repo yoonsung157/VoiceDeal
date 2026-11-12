@@ -7,10 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -49,6 +46,7 @@ import com.voicedeal.chip.ChipService;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.DevHeaderAuthenticationFilter;
 import com.voicedeal.user.UserService;
+import com.voicedeal.support.TestSchema;
 
 /**
  * 블랙잭 API·칩 트랜잭션을 실제 PostgreSQL(voicedeal_test의 임시 스키마)에서 검증한다.
@@ -61,24 +59,17 @@ import com.voicedeal.user.UserService;
 @ActiveProfiles("dev")
 class BlackjackIntegrationTest {
 
-	private static final String SCHEMA = "vd_bj_" + UUID.randomUUID().toString().replace("-", "");
+	private static final TestSchema SCHEMA = TestSchema.create("bj");
 
 	@DynamicPropertySource
 	static void database(DynamicPropertyRegistry registry) {
-		String url = System.getenv("TEST_DB_URL");
-		registry.add("spring.datasource.url", () -> url + (url.contains("?") ? "&" : "?") + "currentSchema=" + SCHEMA);
-		registry.add("spring.datasource.username", () -> System.getenv("TEST_DB_USER"));
-		registry.add("spring.datasource.password", () -> System.getenv("TEST_DB_PASSWORD"));
-		registry.add("spring.flyway.schemas", () -> SCHEMA);
+		SCHEMA.register(registry);
 		registry.add("spring.datasource.hikari.maximum-pool-size", () -> "10");
 	}
 
 	@AfterAll
 	static void dropSchema() throws SQLException {
-		try (Connection admin = DriverManager.getConnection(System.getenv("TEST_DB_URL"), System.getenv("TEST_DB_USER"),
-				System.getenv("TEST_DB_PASSWORD")); Statement statement = admin.createStatement()) {
-			statement.execute("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE");
-		}
+		SCHEMA.drop();
 	}
 
 	/** 다음 판의 앞쪽 카드 순서. 딜러가 더 받을 수 있도록 뒤에는 실제 셔플을 붙인다. */

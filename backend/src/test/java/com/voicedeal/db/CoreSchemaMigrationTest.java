@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -21,6 +20,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
+import com.voicedeal.support.TestSchema;
+
 /**
  * Applies the real migrations to a throwaway schema in the voicedeal_test database
  * (scripts/local-db.ps1 test-db, test-env). Skipped when TEST_DB_URL is not set.
@@ -29,17 +30,14 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class CoreSchemaMigrationTest {
 
-	private final String url = System.getenv("TEST_DB_URL");
-	private final String user = System.getenv("TEST_DB_USER");
-	private final String password = System.getenv("TEST_DB_PASSWORD");
-	private final String schema = "vd_test_" + UUID.randomUUID().toString().replace("-", "");
+	private final TestSchema schema = TestSchema.create("test");
 	private Connection connection;
 	private static final int LATEST_VERSION = 46;
 	/** 버전 없이 돌며 고칠 때마다 다시 도는 반복 마이그레이션(R__) 수. 지금은 상점 가격표 하나. */
 	private static final int REPEATABLE = 1;
 
 	private Flyway flyway() {
-		return Flyway.configure().dataSource(url, user, password).schemas(schema).createSchemas(true).load();
+		return schema.flyway().load();
 	}
 
 	@BeforeAll
@@ -49,14 +47,12 @@ class CoreSchemaMigrationTest {
 
 	@AfterAll
 	void dropSchema() throws SQLException {
-		try (Connection admin = DriverManager.getConnection(url, user, password); Statement statement = admin.createStatement()) {
-			statement.execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
-		}
+		schema.drop();
 	}
 
 	@BeforeEach
 	void open() throws SQLException {
-		connection = DriverManager.getConnection(url, user, password);
+		connection = TestSchema.connect();
 		connection.setAutoCommit(false);
 		try (Statement statement = connection.createStatement()) {
 			statement.execute("SET search_path TO " + schema);

@@ -1,7 +1,6 @@
 package com.voicedeal.support;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.util.List;
@@ -20,9 +19,8 @@ public class StaleTestSchemaCleanup implements LauncherSessionListener {
 
 	@Override
 	public void launcherSessionOpened(LauncherSession session) {
-		String url = System.getenv("TEST_DB_URL");
-		if (url == null || url.isBlank()) return;
-		try (Connection connection = DriverManager.getConnection(url, System.getenv("TEST_DB_USER"), System.getenv("TEST_DB_PASSWORD"))) {
+		if (TestSchema.URL == null || TestSchema.URL.isBlank()) return;
+		try (Connection connection = TestSchema.connect()) {
 			List<String> dropped = StaleTestSchemas.dropOlderThan(connection, MAX_AGE);
 			if (!dropped.isEmpty()) System.out.println("Dropped " + dropped.size() + " stale test schema(s): " + String.join(", ", dropped));
 		} catch (SQLException e) {

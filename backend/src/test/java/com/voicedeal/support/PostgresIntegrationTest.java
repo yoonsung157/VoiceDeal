@@ -1,9 +1,5 @@
 package com.voicedeal.support;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,14 +20,11 @@ import org.springframework.test.web.servlet.MockMvc;
 @RequiresTestDatabase
 public abstract class PostgresIntegrationTest {
 
-	private static final String URL = System.getenv("TEST_DB_URL");
-	private static final String USER = System.getenv("TEST_DB_USER");
-	private static final String PASSWORD = System.getenv("TEST_DB_PASSWORD");
-	protected static final String SCHEMA = "vd_it_" + UUID.randomUUID().toString().replace("-", "");
+	protected static final TestSchema SCHEMA = TestSchema.create("it");
 
 	static {
-		if (URL != null && !URL.isBlank()) {
-			Runtime.getRuntime().addShutdownHook(new Thread(PostgresIntegrationTest::dropSchema));
+		if (TestSchema.URL != null && !TestSchema.URL.isBlank()) {
+			Runtime.getRuntime().addShutdownHook(new Thread(SCHEMA::dropQuietly));
 		}
 	}
 
@@ -43,15 +36,7 @@ public abstract class PostgresIntegrationTest {
 
 	@DynamicPropertySource
 	static void database(DynamicPropertyRegistry registry) {
-		registry.add("spring.datasource.url", () -> URL + (URL.contains("?") ? "&" : "?") + "currentSchema=" + SCHEMA);
-		registry.add("spring.datasource.username", () -> USER);
-		registry.add("spring.datasource.password", () -> PASSWORD);
-		registry.add("spring.flyway.schemas", () -> SCHEMA);
-		// The seven poker timer polls the DB every second; off here like the dev-profile tests (application-dev.properties).
-		registry.add("voicedeal.seven-poker.scheduler", () -> "false");
-		registry.add("voicedeal.holdem.scheduler", () -> "false");
-		registry.add("voicedeal.hilo.scheduler", () -> "false");
-		registry.add("voicedeal.live-tables.scheduler", () -> "false");
+		SCHEMA.register(registry);
 	}
 
 	protected ApiClient newClient() {
@@ -61,13 +46,5 @@ public abstract class PostgresIntegrationTest {
 	/** Unique per call so tests sharing the schema and the in-memory login limiter never collide. */
 	protected static String uniqueLoginId() {
 		return "u" + UUID.randomUUID().toString().replace("-", "").substring(0, 15);
-	}
-
-	private static void dropSchema() {
-		try (Connection connection = DriverManager.getConnection(URL, USER, PASSWORD); Statement statement = connection.createStatement()) {
-			statement.execute("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE");
-		} catch (SQLException e) {
-			System.err.println("Could not drop test schema " + SCHEMA + ": " + e.getMessage());
-		}
 	}
 }

@@ -7,10 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -37,6 +34,7 @@ import com.voicedeal.common.ApiException;
 import com.voicedeal.common.DevHeaderAuthenticationFilter;
 import com.voicedeal.sicbo.SicBoRollService.BetRequest;
 import com.voicedeal.user.UserService;
+import com.voicedeal.support.TestSchema;
 
 /**
  * 다이사이 굴리기·칩 트랜잭션을 실제 PostgreSQL(voicedeal_test의 임시 스키마)에서 검증한다.
@@ -48,23 +46,16 @@ import com.voicedeal.user.UserService;
 @ActiveProfiles("dev")
 class SicBoRollIntegrationTest {
 
-	private static final String SCHEMA = "vd_it_" + UUID.randomUUID().toString().replace("-", "");
+	private static final TestSchema SCHEMA = TestSchema.create("it");
 
 	@DynamicPropertySource
 	static void database(DynamicPropertyRegistry registry) {
-		String url = System.getenv("TEST_DB_URL");
-		registry.add("spring.datasource.url", () -> url + (url.contains("?") ? "&" : "?") + "currentSchema=" + SCHEMA);
-		registry.add("spring.datasource.username", () -> System.getenv("TEST_DB_USER"));
-		registry.add("spring.datasource.password", () -> System.getenv("TEST_DB_PASSWORD"));
-		registry.add("spring.flyway.schemas", () -> SCHEMA);
+		SCHEMA.register(registry);
 	}
 
 	@AfterAll
 	static void dropSchema() throws SQLException {
-		try (Connection admin = DriverManager.getConnection(System.getenv("TEST_DB_URL"), System.getenv("TEST_DB_USER"),
-				System.getenv("TEST_DB_PASSWORD")); Statement statement = admin.createStatement()) {
-			statement.execute("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE");
-		}
+		SCHEMA.drop();
 	}
 
 	/** 다음 판들의 주사위. 비어 있으면 실제 난수를 쓴다. */
