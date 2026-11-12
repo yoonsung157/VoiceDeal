@@ -31,6 +31,8 @@
 - 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 백엔드 점검 묶음 B(포커 왕복 줄이기)·D(포커 중복 합치기) · `C:/Users/yoons/vd-worktrees/poker-perf` · `codex/poker-perf` · `backend/.../sevenpoker/`·`holdem/`·`hilo/`와 그 테스트만
 - 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 백엔드 점검 묶음 C(2-1 알림 모아 보내기·2-8 공유 테이블 조회·주기 조회)와 3-5(크래시·경주 중복) · `C:/Users/yoons/vd-worktrees/shared-table-perf` · `codex/shared-table-perf` · `backend/.../livetable/`·`crash/`·`raccoonrace/`·`BaccaratTableRules`·`DragonTigerTableRules`와 그 테스트
 - 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 백엔드 점검 묶음 E(1인 게임 칩 이동 한 곳으로, 2-9 1인 게임 부분) · `C:/Users/yoons/vd-worktrees/chip-moves` · `codex/chip-moves` · `chip/ChipService`·`ChipTransactionRepository`·`IdleRounds`, `roulette/`·`slot/`·`sicbo/`·`raccoonhunt/`·`squeeze/`·`blackjack/`·`videopoker/`·`ultimateholdem/`(포커·공유 테이블·`GameSessionRepository`·DB 마이그레이션은 건드리지 않음)
+- 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 다음에 할 일 1번: 테스트 DB(`voicedeal_test`) 안 쓰는 임시·점검 스키마 정리 · 폴더 기본 클론 `main`(로컬 DB 작업, PROJECT.md만) · 브랜치 `main` · 접속 중인 스키마는 건드리지 않음
+
 ## 사용자 지시 작업 — 최우선
 
 사용자가 직접 하자고 지시한 작업을 여기에 적는다. 이 목록의 대기·진행 중 작업이 "다음에 할 일"보다 항상 먼저다(2026-11-01 사용자 결정). 대기 중인 작업이 없을 때만 "다음에 할 일"을 진행한다.
@@ -66,19 +68,11 @@
 - 완료 기준: PROJECT.md가 설계·규칙·현재 상태 중심으로 줄고(목표 1,000줄 아래), 옮긴 기록을 파일에서 찾을 수 있으며, 새 세션이 어디에 기록을 적을지 규칙만 보고 안다.
 - 선행 조건: 진행 중인 다른 세션이 PROJECT.md 기록을 고치고 있으면 그 세션들이 합친 뒤에 한다(충돌 방지). 기록 위치를 바꾸는 일이라 시작 전 사용자에게 옮길 범위를 한 번 확인한다.
 
-### 3. 아키텍처 문서 만들고 갱신 규칙 정하기
-
-- 상태: 미착수(2026-11-12 넣음, 2026-11-11 이 세션에서 아키텍처 그림을 만들며 사용자와 논의).
-- 목적: 전체 구조(브라우저–Caddy–Spring Boot–PostgreSQL, 혼자 하는 판·공유 판·멀티 포커 방 세 흐름, WebSocket·스케줄러, 백업·배포)를 한눈에 보는 문서가 저장소에 없다. 2026-11-11에 만든 그림은 저장소 밖(임시 폴더·비공개 페이지)에만 있다.
-- 수행 내용: 논의한 추천대로 `docs/ARCHITECTURE.md`에 글로 쓰는 그림(Mermaid)으로 만든다(좌표가 없어 여러 세션이 고쳐도 겹쳐 깨지지 않고, 비공개 GitHub에서 바로 그림으로 보임). 갱신 규칙: 구조가 바뀌는 작업(새 게임 진행 방식·패키지 묶음, WebSocket 경로, 스케줄러, 외부 서비스, 서버·배포·백업, 칩·DB 핵심 구조)만, 합치기 직전에 최신 `main` 위에서 고친다. PROJECT.md처럼 모두가 끝날 때 고치는 공용 파일로 보고 "같은 파일" 확인 규칙에서 뺀다. 커밋 번호 대신 "마지막 반영 날짜·작업"을 적고, `main` 기준임과 운영 미반영 부분을 표시한다.
-- 산출물: `docs/ARCHITECTURE.md`, PROJECT.md 작업 규칙 보완.
-- 완료 기준: GitHub에서 그림이 보이고, 지금 `main` 구조와 맞으며, 갱신 규칙이 "작업 및 문서 관리 원칙"에 있다.
-- 선행 조건: 없음. 배포에는 포함되지 않는다(배포는 jar와 `frontend/dist`만 올림).
-
 ## 나중에 할 일
 
 당장 "다음에 할 일" 3개에 넣지 않고 미뤄 둔 일. **사용자가 직접 지시할 때만 꺼내 진행한다. "다음에 할 일"에 자리가 나도 여기서 옮기지 않는다**(2026-11-03 사용자 결정 "나중에 할일은 다음할일에 넣지마"). "다음에 할 일"이 비면 새 작업을 찾아 채운다(2026-11-03 사용자 요청으로 만듦).
 
+- 아키텍처 문서 만들고 갱신 규칙 정하기(2026-11-12 사용자 지시 "3번은 나중에 할일로"로 "다음에 할 일"에서 옮김): 전체 구조(브라우저–Caddy–Spring Boot–PostgreSQL, 혼자 하는 판·공유 판·멀티 포커 방, WebSocket·스케줄러, 백업·배포)를 `docs/ARCHITECTURE.md`에 Mermaid로 쓴다(좌표가 없어 여러 세션이 고쳐도 겹쳐 깨지지 않고, 비공개 GitHub에서 그림으로 보임). 갱신은 구조가 바뀌는 작업만, 합치기 직전에 최신 `main` 위에서. PROJECT.md처럼 공용 파일로 보고 "같은 파일" 확인 규칙에서 빼며, 커밋 번호 대신 마지막 반영 날짜·작업과 운영 미반영 표시를 적는다(2026-11-11 사용자와 논의). 배포에는 포함되지 않는다.
 - 한국어 PTT 음성 실제 마이크 시험 남은 것(2026-11-12 사용자 지시로 "다음에 할 일"에서 옮김): 시제품·자동 테스트·운영 시험은 끝났다(2026-11-02 24회·재시험 12회 중 11회 정확, 2026-11-04 사용자 Chrome 녹음 시험·게임 화면 "다 잘 되는데", 진행 기록). 남은 것: ① "타이"를 말했을 때 받아 적히는 말을 사용자에게 받아 바카라 `voiceCommand.ts`의 `TARGETS`와 테스트에 더하기(지금은 카이·파이·무승부도 타이), ② 녹음 시험 모드의 MIME·바이트 값 기록, ③ Edge·안드로이드 Chrome 확인(아이폰은 Safari만 됨 → Safari 안내). 사용자와 함께하는 시험이다.
 - 게임별 대표 음성 명령 실제 마이크 시험(2026-11-12 사용자 지시로 "다음에 할 일"에서 옮김): 모든 게임 음성 칸이 실제 브라우저 인식만 쓰는 코드는 운영 배포됨(`642dc09`·`6903379`, 공통 `features/voice/GameVoice.tsx`). 남은 것은 운영 Chrome에서 게임마다 대표 명령 하나씩 말해 인식·적용을 확인하고 실패 사례를 그 게임 `voiceCommand.ts`와 테스트에 반영하는 것(바카라·블랙잭·세븐 포커는 2026-11-04 확인). 위 PTT 시험과 함께 하면 된다.
 - Lightsail 옛 서버 삭제(2026-11-07 사용자 지시로 넣음, EC2 이전 남은 일): 새 서버가 며칠 문제없이 돌면 Lightsail 인스턴스와 **고정 IP**(13.54.18.102)를 지운다(지우기 전까지 요금이 나옴). 지우기 전 옛 DB 덤프가 Drive에 있는지 확인(`voicedeal-20261107T070303Z.dump.enc`). 지우면 옛 주소 넘김도 끝나므로 그 전에 회원 공지를 고려한다.
