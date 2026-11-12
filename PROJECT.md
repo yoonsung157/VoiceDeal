@@ -28,6 +28,7 @@
 ### 목록
 
 - 2026-11-12 · OneDrive 클론 PC · **배포 중** — 사용자 "배포": 점검 ㉑(잔액 다시 읽기 줄이기·포커 알림 ping·방 보기 잠금·하이로우 선언 중 나가기) 포함 지금 `main` 운영 배포(마이그레이션 없음) · 기본 클론 `main`
+- 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 다음에 할 일 3번: 백엔드 테스트 로그의 `spring_session` 오류 없애기 · `C:/Users/yoons/vd-worktrees/session-cleanup-test` · `codex/session-cleanup-test` · `backend/src/test/`·`backend/pom.xml`(테스트 설정)
 
 
 ## 사용자 지시 작업 — 최우선
