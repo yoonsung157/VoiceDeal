@@ -102,6 +102,12 @@
 			<artifactId>spring-boot-starter-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<!-- 테스트만: 테스트 시작 전 끊긴 실행이 남긴 임시 스키마를 지우는 LauncherSessionListener(support/StaleTestSchemaCleanup). -->
+		<dependency>
+			<groupId>org.junit.platform</groupId>
+			<artifactId>junit-platform-launcher</artifactId>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 
 	<build>
