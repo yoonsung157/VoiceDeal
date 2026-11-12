@@ -67,6 +67,10 @@ class AdminApiTest extends PostgresIntegrationTest {
         admin.client.post(path,command(UUID.randomUUID(),9999,20000,"시험 보상 지급")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("STALE_BALANCE"));
         for (long amount:new long[]{-1,1_000_000_000_001L}) admin.client.post(path,command(UUID.randomUUID(),10000,amount,"시험 보상 지급")).andExpect(status().isBadRequest());
         admin.client.post(path,command(UUID.randomUUID(),10000,20000,"짧음")).andExpect(status().isBadRequest());
+        // 관리자는 자기 잔액을 바꿀 수 없다(2026-11-11 점검 ⑪).
+        admin.client.post("/api/admin/users/"+admin.id+"/balance",command(UUID.randomUUID(),10000,99999,"자기 잔액 올리기"))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SELF_TARGET"));
+        assertThat(balance(admin.id)).isEqualTo(10000);
         admin.client.post(path,command(UUID.randomUUID(),10000,10000,"시험 보상 지급")).andExpect(status().isBadRequest());
         admin.client.post(path,command(UUID.randomUUID(),10000,20000,"시험 보상 지급").replace("20000","1.5")).andExpect(status().isBadRequest());
         admin.client.withoutCsrfHeader().post(path,command(UUID.randomUUID(),10000,20000,"시험 보상 지급")).andExpect(status().isForbidden());

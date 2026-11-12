@@ -156,6 +156,8 @@ public class AdminService {
         users.lockAccount(first).orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "회원을 찾을 수 없습니다."));
         if (first != second) users.lockAccount(second).orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "회원을 찾을 수 없습니다."));
         access.require(adminId);
+        // 회원 상태 변경처럼 자기 계정은 대상이 아니다. 관리자가 자기 칩을 만들어 멀티 게임에 쓰지 못하게 한다(2026-11-11 점검 ⑪).
+        if (adminId == targetId) throw ApiException.conflict("SELF_TARGET", "자기 계정의 잔액은 바꿀 수 없어요.");
         String hash = RequestHash.of("ADMIN_BALANCE", "target=" + targetId, "expected=" + expectedBalance, "balance=" + balance, "reason=" + reason);
         var replay = requests.replay(adminId, requestId, "ADMIN_BALANCE", hash, BalanceChange.class);
         if (replay.isPresent()) return replay.get();
