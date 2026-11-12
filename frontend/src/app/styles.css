@@ -16,6 +16,12 @@
   background: linear-gradient(135deg, var(--bg-grad-1), var(--bg-grad-2) 50%, var(--bg-grad-3)) fixed var(--bg);
 }
 body { margin: 0; min-height: 100vh; }
+/* 검은 배경 뒤에 흐릿한 큰 카드 무늬(2026-11-11 사용자 요청). 화면에 고정해 스크롤해도 다시 그리지 않고, 누르기·읽기를 막지 않는다.
+   흐림은 backdrop.svg 안에서 미리 적용한다(전체 화면 CSS filter는 휴대폰에서 무겁다). */
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: url('./backdrop.svg') center / cover no-repeat; opacity: .9; }
+@media (max-aspect-ratio: 4/5) { body::before { background-image: url('./backdrop-tall.svg'); opacity: .75; } }
+@media (prefers-reduced-transparency: reduce) { body::before { display: none; } }
 main { max-width: 1180px; margin: auto; padding: 48px 24px; }
 .brand { color: var(--cyan); letter-spacing: .2em; font-weight: 900; }
 h1 { font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.2; font-weight: 900; }
@@ -24,7 +30,8 @@ p { line-height: 1.7; }
 .status { color: var(--text-secondary); font-size: .9rem; }
 .muted { color: var(--text-muted); }
 section { border: 1.5px solid var(--line-strong); border-radius: 24px; padding: 24px; margin-top: 32px;
-  background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); }
+  /* 뒤의 흐릿한 카드 무늬가 아주 조금 비치게 살짝 투명하게 둔다(글자 대비는 그대로). */
+  background: linear-gradient(180deg, rgb(15 22 46 / .86), rgb(8 12 26 / .9)); }
 .eyebrow { font-size: .72rem; letter-spacing: .15em; color: var(--cyan); margin: 0; font-weight: 800; }
 .label { font-size: .72rem; letter-spacing: .1em; color: var(--text-muted); font-weight: 700; margin: 20px 0 8px; }
 select, button, input { font: inherit; border-radius: 12px; padding: 12px; border: 1px solid var(--line-strong); }
