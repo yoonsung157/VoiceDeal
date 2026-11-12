@@ -1804,3 +1804,20 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .vp-slot:not(:disabled):focus-visible { border-color: var(--line-strong); }
 /* 옆으로 넘기는 줄은 끝을 흐리게 가려, 키보드로 고른 칸의 테두리가 가려지지 않게 안쪽으로 그린다. */
 .room-row :focus-visible, .he-raise-presets :focus-visible, .crash-history :focus-visible { outline-offset: -3px; }
+
+/* 모든 화면 위 공지 띠(features/notice/NoticeBar). 상단 바처럼 main 여백을 음수 margin으로 덮어 화면 맨 위에 붙고,
+   스크롤하면 올라가 사라진다(상단 바만 붙어 남음). 띠가 있으면 상단 바는 띠 아래로 내려온다. */
+.notice-bar { display: flex; align-items: center; gap: 10px; margin: -48px -24px 0; padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
+  background: linear-gradient(90deg, rgb(168 85 247 / .28), rgb(0 242 254 / .14)); border-bottom: 1px solid var(--line-strong); color: var(--text); }
+.notice-tag { flex: none; font-size: .72rem; font-weight: 800; letter-spacing: .1em; color: var(--purple-light); border: 1px solid rgb(168 85 247 / .6); border-radius: 999px; padding: 2px 8px; }
+.notice-text { flex: 1; min-width: 0; margin: 0; font-size: .9rem; line-height: 1.5; overflow-wrap: anywhere; }
+.notice-close { flex: none; width: 32px; height: 32px; padding: 0; border-radius: 50%; background: transparent; border: 1px solid var(--line-strong); color: var(--text-soft); font-size: 1.1rem; line-height: 1; }
+.notice-close:hover, .notice-close:focus-visible { color: var(--text); border-color: var(--cyan); }
+.notice-form { display: grid; gap: 8px; max-width: 640px; margin: 12px 0; }
+.notice-form textarea { width: 100%; box-sizing: border-box; resize: vertical; color: var(--text); background: var(--panel-deep); border: 1px solid var(--line-strong); border-radius: 12px; padding: 12px; font: inherit; }
+.notice-times { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.notice-times label { display: grid; gap: 4px; flex: 1 1 200px; font-size: .85rem; color: var(--text-secondary); }
+.notice-form button { justify-self: start; }
+.notice-bar + .topbar { margin-top: 0; }
+/* 휴대폰 폭 정리와 같은 여백(main 10px). 위 기본 규칙보다 뒤에 둬야 이긴다. */
+@media (max-width: 720px) { .notice-bar { margin-inline: -10px; padding-inline: 12px; } }

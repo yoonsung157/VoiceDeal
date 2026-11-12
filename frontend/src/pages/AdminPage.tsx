@@ -15,9 +15,10 @@ import { ResolveButton } from '../features/report/ReportDialog';
 import { betOutcome, betPlace, outcomeTone } from '../features/admin/betPlace';
 import { StatusEditor } from '../features/admin/StatusEditor';
 import { TopUpBonusEditor } from '../features/admin/TopUpBonusEditor';
+import { NoticeAdmin } from '../features/notice/NoticeAdmin';
 
-type Tab = 'dashboard' | 'users' | 'games' | 'transactions' | 'messages' | 'inquiries' | 'errors';
-const tabs: Record<Tab,string> = { dashboard: '대시보드', users: '회원 관리', games: '게임 기록', transactions: '칩 거래', messages: '메시지 보내기', inquiries: '문의함', errors: '오류 신고' };
+type Tab = 'dashboard' | 'users' | 'games' | 'transactions' | 'messages' | 'inquiries' | 'errors' | 'notices';
+const tabs: Record<Tab,string> = { dashboard: '대시보드', users: '회원 관리', games: '게임 기록', transactions: '칩 거래', messages: '메시지 보내기', inquiries: '문의함', errors: '오류 신고', notices: '공지' };
 const reportStatuses: Record<ReportStatus,string> = { OPEN: '처리 전', RESOLVED: '처리 완료', ALL: '전체' };
 const statuses: Record<InquiryStatus,string> = { OPEN: '답변 대기', ANSWERED: '답변 완료', IGNORED: '닫음(무시)', ALL: '전체' };
 const games: Record<string,string> = { BACCARAT:'바카라', BLACKJACK:'블랙잭', SEVEN_POKER:'세븐 포커', SLOT:'슬롯', ROULETTE:'룰렛', SIC_BO:'다이사이', VIDEO_POKER:'비디오 포커', DRAGON_TIGER:'드래곤 타이거', RACCOON_HUNT:'너구리 찾기', ULTIMATE_HOLDEM:'얼티밋 홀덤', HOLDEM:'텍사스 홀덤', HILO:'하이로우', CRASH:'너구리 크래시', RACCOON_RACE:'너구리 경주', BACCARAT_SQUEEZE:'바카라(스퀴즈)', DRAGON_TIGER_SQUEEZE:'드래곤타이거(스퀴즈)' };
@@ -46,6 +47,8 @@ export function AdminPage() {
   const [selecting,setSelecting] = useState(false);
   const [messageTarget,setMessageTarget] = useState<number>();
   useEffect(() => {
+    // 공지 탭은 NoticeAdmin이 스스로 불러온다.
+    if (tab === 'notices') { setLoading(false); setMessage(''); return; }
     const controller = new AbortController(); let active = true;
     setLoading(true); setMessage(''); setList(undefined); setUsers(undefined);
     const params = new URLSearchParams(query); params.set('page',String(page));
@@ -159,6 +162,7 @@ export function AdminPage() {
         </li>)}</ul>
         {!list.items.length && <p>문의가 없어요.</p>}{pagination(list)}</>}
     </>}
+    {tab==='notices' && <NoticeAdmin />}
     {tab==='errors' && <>
       <div className="admin-tabs" role="group" aria-label="오류 신고 상태">{(Object.keys(reportStatuses) as ReportStatus[]).map((key) => {
         const current = (new URLSearchParams(query).get('status') ?? 'OPEN') === key;

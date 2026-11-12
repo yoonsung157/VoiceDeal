@@ -14,6 +14,7 @@ import { chatChannel } from '../features/chat/api';
 import { GAMES } from '../features/lobby/games';
 import { ROUTE_HREF, useHash, useRoute } from './routes';
 import { FriendPulse } from '../features/friends/FriendPulse';
+import { NoticeBar } from '../features/notice/NoticeBar';
 import { NameTag } from '../shared/ui/NameTag';
 import { SettingsButton } from '../shared/ui/SettingsButton';
 import { sound } from '../shared/sound/engine';
@@ -100,6 +101,8 @@ export function App() {
 
   // 상점에서 착용한 카드 뒷면·딜러·테이블 바닥은 이 속성에 맞춘 CSS 변수로 모든 게임 화면에 적용된다.
   return <main data-card-back={me?.cardBack} data-dealer={me?.dealer} data-table-felt={me?.tableFelt}>
+    {/* 관리자가 올린 공지(점검 예고 등). 로그인 전에도 보인다. */}
+    <NoticeBar />
     <header className="topbar">
       <a className="brand" href={ROUTE_HREF.home}>VOICEDEAL</a>
       <div className="topbar-side">
