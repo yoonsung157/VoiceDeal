@@ -20,6 +20,7 @@ import com.voicedeal.common.RequestHash;
 import com.voicedeal.game.GameSessionRepository;
 import com.voicedeal.livetable.LiveTableNotifier;
 import com.voicedeal.livetable.LiveTableRepository;
+import com.voicedeal.livetable.SharedViews;
 import com.voicedeal.user.UserRepository;
 
 /**
@@ -79,10 +80,12 @@ public class RaceService {
 	private final GameSessionRepository sessions;
 	private final ChipTransactionRepository transactions;
 	private final LiveTableNotifier notifier;
+	private final SharedViews views;
 	private final SecureRandom random = new SecureRandom();
 
 	public RaceService(RaceRepository race, LiveTableRepository tables, UserRepository users, IdempotentRequests requests,
-			GameSessionRepository sessions, ChipTransactionRepository transactions, LiveTableNotifier notifier) {
+			GameSessionRepository sessions, ChipTransactionRepository transactions, LiveTableNotifier notifier,
+			SharedViews views) {
 		this.race = race;
 		this.tables = tables;
 		this.users = users;
@@ -90,33 +93,49 @@ public class RaceService {
 		this.sessions = sessions;
 		this.transactions = transactions;
 		this.notifier = notifier;
+		this.views = views;
 	}
 
+	/** 모든 사람에게 같은 부분. 판·단계가 같고 그 뒤로 커밋된 변화가 없으면 다시 읽지 않는다({@link SharedViews}). */
+	private record Shared(Integer roundNo, RaceRepository.Page players, List<Long> laneTotals, List<Integer> history) {
+	}
+
+	/** 테이블 상태·DB 시각·잔액 한 번, 내 베팅 한 번. 나머지(기록·참가자·너구리별 합)는 {@link SharedViews}에서. */
 	@Transactional(readOnly = true)
 	public TableView view(long userId) {
-		RaceRepository.Table table = race.find();
-		long balance = users.findBalance(userId).orElseThrow(ChipService::userNotFound);
-		OffsetDateTime now = tables.now();
+		RaceRepository.ViewState state = race.viewState(userId);
+		if (state.balance() == null) {
+			throw ChipService.userNotFound();
+		}
+		RaceRepository.Table table = state.table();
+		long balance = state.balance();
+		OffsetDateTime now = table.serverNow();
 		int watchers = notifier.watchers(GAME);
-		List<Integer> history = race.history(table.sessionId(), HISTORY);
+		Shared shared = views.get(GAME, List.of(table.sessionId(), String.valueOf(table.roundId()), table.phase()), () -> {
+			List<Integer> history = race.history(table.sessionId(), HISTORY);
+			if (table.roundId() == null) {
+				return new Shared(null, new RaceRepository.Page(List.of(), 0), List.of(0L, 0L, 0L), history);
+			}
+			long[] totals = new long[RaceRules.LANES];
+			tables.totals(table.roundId()).forEach(t -> totals[RaceRules.lane(t.target()) - 1] += t.amount());
+			return new Shared(race.roundNo(table.roundId()).orElse(null), race.topBets(table.roundId(), PLAYER_LIMIT),
+					List.of(totals[0], totals[1], totals[2]), history);
+		});
 		if (table.roundId() == null) {
 			return new TableView(table.phase(), null, null, table.phaseEndsAt(), null, now, BETTING_SECONDS, 2.9, null, null,
-					watchers, balance, null, List.of(), 0, List.of(0L, 0L, 0L), history);
+					watchers, balance, null, List.of(), 0, shared.laneTotals(), shared.history());
 		}
 		long roundId = table.roundId();
 		boolean started = !"BETTING".equals(table.phase());
 		boolean shown = "SHOWING".equals(table.phase()) || "IDLE".equals(table.phase());
-		List<RaceRepository.Bet> all = race.bets(roundId, null);
-		MyBet mine = all.stream().filter(b -> b.userId() == userId).findFirst()
+		MyBet mine = race.bets(roundId, userId).stream().findFirst()
 				.map(b -> new MyBet(b.lane(), b.stake(), b.outcome(), b.payout())).orElse(null);
-		List<PlayerBet> players = all.stream().limit(PLAYER_LIMIT)
+		List<PlayerBet> players = shared.players().bets().stream()
 				.map(b -> new PlayerBet(b.nickname(), b.lane(), b.stake(), b.outcome(), b.userId() == userId)).toList();
-		long[] totals = new long[RaceRules.LANES];
-		all.forEach(b -> totals[b.lane() - 1] += b.stake());
-		return new TableView(table.phase(), roundId, race.roundNo(roundId).orElse(null), table.phaseEndsAt(),
+		return new TableView(table.phase(), roundId, shared.roundNo(), table.phaseEndsAt(),
 				table.startedAt(), now, BETTING_SECONDS, 2.9, started ? table.race().splits() : null,
-				shown ? table.race().winner() : null, watchers, balance, mine, players, all.size(),
-				List.of(totals[0], totals[1], totals[2]), history);
+				shown ? table.race().winner() : null, watchers, balance, mine, players, shared.players().count(),
+				shared.laneTotals(), shared.history());
 	}
 
 	/** 이번 판에 너구리 한 마리를 골라 건다. 한 판에 한 번, 건 칩은 바로 잔액에서 빠진다. */
@@ -209,7 +228,7 @@ public class RaceService {
 		}
 		race.markStarted(table.roundId());
 		race.setPhase("RUNNING", table.roundId(), table.race().durationMs() / 1000.0);
-		notifier.tableChanged(GAME);
+		notifier.phaseChanged(GAME);
 		return true;
 	}
 
@@ -220,10 +239,8 @@ public class RaceService {
 		if (!"RUNNING".equals(peek.phase()) || !peek.due()) {
 			return;
 		}
-		List<Long> userIds = race.bets(peek.roundId(), null).stream().filter(b -> "ACCEPTED".equals(b.status()))
-				.map(RaceRepository.Bet::userId).distinct().sorted().toList();
 		Map<Long, Long> balances = new HashMap<>();
-		for (long id : userIds) {
+		for (long id : tables.bettorIds(peek.roundId())) {
 			balances.put(id, users.lockBalance(id).orElseThrow(ChipService::userNotFound));
 		}
 		RaceRepository.Table table = race.lock();
@@ -233,20 +250,15 @@ public class RaceService {
 		long roundId = table.roundId();
 		int winner = table.race().winner();
 		for (RaceRepository.Bet bet : race.bets(roundId, null)) {
-			if (!"ACCEPTED".equals(bet.status())) {
-				continue;
-			}
-			if (bet.lane() == winner) {
+			if ("ACCEPTED".equals(bet.status()) && bet.lane() == winner) {
 				pay(bet, roundId, balances);
 			}
-			else {
-				race.settle(bet.id(), "LOSE", 0);
-			}
 		}
+		race.loseRest(roundId);
 		race.markFinished(roundId);
 		sessions.settleRound(roundId);
 		race.setPhase("SHOWING", roundId, (double) SHOW_SECONDS);
-		notifier.tableChanged(GAME);
+		notifier.phaseChanged(GAME);
 	}
 
 	private void pay(RaceRepository.Bet bet, long roundId, Map<Long, Long> balances) {
@@ -275,7 +287,7 @@ public class RaceService {
 		if (watchers <= 0) {
 			if (showingDone) {
 				race.setPhase("IDLE", table.roundId(), null);
-				notifier.tableChanged(GAME);
+				notifier.phaseChanged(GAME);
 			}
 			return;
 		}
@@ -283,6 +295,6 @@ public class RaceService {
 		long roundId = sessions.createRound(table.sessionId(), roundNo, RaceRules.rulesSnapshot());
 		race.insertRound(roundId, RaceRules.draw(random));
 		race.setPhase("BETTING", roundId, (double) BETTING_SECONDS);
-		notifier.tableChanged(GAME);
+		notifier.phaseChanged(GAME);
 	}
 }

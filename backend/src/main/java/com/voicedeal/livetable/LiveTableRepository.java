@@ -1,5 +1,7 @@
 package com.voicedeal.livetable;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -13,9 +15,16 @@ import org.springframework.stereotype.Repository;
 @Profile("!skeleton")
 public class LiveTableRepository {
 
-	/** open은 BETTING이면서 마감 전인지(DB 시각 기준), due는 지금 단계의 끝 시각이 지났는지다. */
+	/**
+	 * open은 BETTING이면서 마감 전인지(DB 시각 기준), due는 지금 단계의 끝 시각이 지났는지다.
+	 * serverNow는 읽은 순간의 DB 시각, remaining은 끝 시각까지 남은 초(끝 시각이 없으면 null)다.
+	 */
 	public record Table(String gameType, long sessionId, String phase, Long roundId, OffsetDateTime phaseEndsAt,
-			int shoeNo, int shoePos, boolean open, boolean due) {
+			int shoeNo, int shoePos, boolean open, boolean due, OffsetDateTime serverNow, Double remaining) {
+	}
+
+	/** 조회 한 번에 읽는 테이블 상태와 그 사람 잔액(없는 사용자면 null). */
+	public record ViewState(Table table, Long balance) {
 	}
 
 	public record Bet(long id, long userId, long sessionPlayerId, String target, long stake, String status,
@@ -28,12 +37,14 @@ public class LiveTableRepository {
 	public record RoundInfo(int roundNo, int shoeNo, OffsetDateTime settledAt, boolean firstOfShoe) {
 	}
 
-	private static final String TABLE_COLUMNS = """
+	private static final String SELECT_TABLE = """
 			SELECT game_type, session_id, phase, round_id, phase_ends_at, shoe_no, shoe_pos,
 			       (phase = 'BETTING' AND phase_ends_at > now()) AS open,
-			       (phase_ends_at IS NOT NULL AND phase_ends_at <= now()) AS due
-			FROM live_tables WHERE game_type = :gameType
+			       (phase_ends_at IS NOT NULL AND phase_ends_at <= now()) AS due,
+			       now() AS server_now, EXTRACT(EPOCH FROM (phase_ends_at - now()))::double precision AS remaining
 			""";
+	private static final String FROM_TABLE = " FROM live_tables WHERE game_type = :gameType";
+	private static final String TABLE_COLUMNS = SELECT_TABLE + FROM_TABLE;
 
 	private final JdbcClient jdbc;
 
@@ -54,13 +65,27 @@ public class LiveTableRepository {
 		return table(TABLE_COLUMNS + " FOR UPDATE", gameType).orElseThrow();
 	}
 
+	/** 조회용: 테이블 상태·DB 시각·잔액을 한 번에 읽는다. */
+	public Optional<ViewState> viewState(String gameType, long userId) {
+		return jdbc.sql(SELECT_TABLE + ", (SELECT chip_balance FROM users WHERE id = :userId) AS balance" + FROM_TABLE)
+				.param("gameType", gameType)
+				.param("userId", userId)
+				.query((rs, n) -> new ViewState(table(rs), rs.getObject("balance", Long.class)))
+				.optional();
+	}
+
 	private Optional<Table> table(String sql, String gameType) {
 		return jdbc.sql(sql)
 				.param("gameType", gameType)
-				.query((rs, n) -> new Table(rs.getString("game_type"), rs.getLong("session_id"), rs.getString("phase"),
-						rs.getObject("round_id", Long.class), rs.getObject("phase_ends_at", OffsetDateTime.class),
-						rs.getInt("shoe_no"), rs.getInt("shoe_pos"), rs.getBoolean("open"), rs.getBoolean("due")))
+				.query((rs, n) -> table(rs))
 				.optional();
+	}
+
+	private static Table table(ResultSet rs) throws SQLException {
+		return new Table(rs.getString("game_type"), rs.getLong("session_id"), rs.getString("phase"),
+				rs.getObject("round_id", Long.class), rs.getObject("phase_ends_at", OffsetDateTime.class),
+				rs.getInt("shoe_no"), rs.getInt("shoe_pos"), rs.getBoolean("open"), rs.getBoolean("due"),
+				rs.getObject("server_now", OffsetDateTime.class), rs.getObject("remaining", Double.class));
 	}
 
 	/** seconds가 null이면 끝 시각 없이(IDLE·CLOSING) 둔다. */
@@ -203,10 +228,29 @@ public class LiveTableRepository {
 				""")
 				.param("roundId", roundId)
 				.param("sessionPlayerId", sessionPlayerId)
-				.query((rs, n) -> new Bet(rs.getLong("id"), rs.getLong("user_id"), rs.getLong("session_player_id"),
-						rs.getString("target"), rs.getLong("stake_amount"), rs.getString("status"), rs.getString("outcome"),
-						rs.getObject("payout_amount", Long.class)))
+				.query((rs, n) -> bet(rs))
 				.list();
+	}
+
+	/** 그 사람이 이번 판에 건 것(취소한 것 빼고). 조회용으로 자리 찾기와 베팅 읽기를 한 번에 한다. */
+	public List<Bet> betsOf(long roundId, long sessionId, long userId) {
+		return jdbc.sql("""
+				SELECT b.id, sp.user_id, b.session_player_id, b.target, b.stake_amount, b.status, b.outcome, b.payout_amount
+				FROM bets b JOIN session_players sp ON sp.id = b.session_player_id
+				WHERE b.round_id = :roundId AND b.status <> 'REFUNDED'
+				  AND sp.session_id = :sessionId AND sp.user_id = :userId AND sp.left_at IS NULL
+				ORDER BY b.id
+				""")
+				.param("roundId", roundId)
+				.param("sessionId", sessionId)
+				.param("userId", userId)
+				.query((rs, n) -> bet(rs))
+				.list();
+	}
+
+	private static Bet bet(ResultSet rs) throws SQLException {
+		return new Bet(rs.getLong("id"), rs.getLong("user_id"), rs.getLong("session_player_id"), rs.getString("target"),
+				rs.getLong("stake_amount"), rs.getString("status"), rs.getString("outcome"), rs.getObject("payout_amount", Long.class));
 	}
 
 	/** 마감 뒤 정산할 사람들(잠그는 순서를 맞추려고 오름차순). */

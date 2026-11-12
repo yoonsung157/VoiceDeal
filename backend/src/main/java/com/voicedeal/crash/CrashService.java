@@ -21,6 +21,7 @@ import com.voicedeal.common.RequestHash;
 import com.voicedeal.game.GameSessionRepository;
 import com.voicedeal.livetable.LiveTableNotifier;
 import com.voicedeal.livetable.LiveTableRepository;
+import com.voicedeal.livetable.SharedViews;
 import com.voicedeal.user.UserRepository;
 
 /**
@@ -84,10 +85,12 @@ public class CrashService {
 	private final GameSessionRepository sessions;
 	private final ChipTransactionRepository transactions;
 	private final LiveTableNotifier notifier;
+	private final SharedViews views;
 	private final SecureRandom random = new SecureRandom();
 
 	public CrashService(CrashRepository crash, LiveTableRepository tables, UserRepository users, IdempotentRequests requests,
-			GameSessionRepository sessions, ChipTransactionRepository transactions, LiveTableNotifier notifier) {
+			GameSessionRepository sessions, ChipTransactionRepository transactions, LiveTableNotifier notifier,
+			SharedViews views) {
 		this.crash = crash;
 		this.tables = tables;
 		this.users = users;
@@ -95,29 +98,44 @@ public class CrashService {
 		this.sessions = sessions;
 		this.transactions = transactions;
 		this.notifier = notifier;
+		this.views = views;
 	}
 
+	/** 모든 사람에게 같은 부분. 판·단계가 같고 그 뒤로 커밋된 변화가 없으면 다시 읽지 않는다({@link SharedViews}). */
+	private record Shared(Integer roundNo, CrashRepository.Page players, List<BigDecimal> history) {
+	}
+
+	/** 테이블 상태·DB 시각·잔액 한 번, 내 베팅 한 번. 나머지(기록·참가자)는 {@link SharedViews}에서. */
 	@Transactional(readOnly = true)
 	public TableView view(long userId) {
-		CrashRepository.Table table = crash.find();
-		long balance = users.findBalance(userId).orElseThrow(ChipService::userNotFound);
-		OffsetDateTime now = tables.now();
+		CrashRepository.ViewState state = crash.viewState(userId);
+		if (state.balance() == null) {
+			throw ChipService.userNotFound();
+		}
+		CrashRepository.Table table = state.table();
+		long balance = state.balance();
+		OffsetDateTime now = table.serverNow();
 		int watchers = notifier.watchers(GAME);
-		List<BigDecimal> history = crash.history(table.sessionId(), HISTORY);
+		Shared shared = views.get(GAME, List.of(table.sessionId(), String.valueOf(table.roundId()), table.phase()), () -> {
+			List<BigDecimal> history = crash.history(table.sessionId(), HISTORY);
+			if (table.roundId() == null) {
+				return new Shared(null, new CrashRepository.Page(List.of(), 0), history);
+			}
+			return new Shared(crash.roundNo(table.roundId()).orElse(null), crash.topBets(table.roundId(), PLAYER_LIMIT), history);
+		});
 		if (table.roundId() == null) {
 			return new TableView(table.phase(), null, null, table.phaseEndsAt(), null, now, BETTING_SECONDS,
-					CrashRules.GROWTH, CrashRules.MAX, null, watchers, balance, null, List.of(), 0, history);
+					CrashRules.GROWTH, CrashRules.MAX, null, watchers, balance, null, List.of(), 0, shared.history());
 		}
 		long roundId = table.roundId();
 		boolean shown = "SHOWING".equals(table.phase()) || "IDLE".equals(table.phase());
-		List<CrashRepository.Bet> all = crash.bets(roundId, null);
-		MyBet mine = all.stream().filter(b -> b.userId() == userId).findFirst()
+		MyBet mine = crash.bets(roundId, userId).stream().findFirst()
 				.map(b -> new MyBet(b.stake(), b.cashout(), b.outcome(), b.payout())).orElse(null);
-		List<PlayerBet> players = all.stream().limit(PLAYER_LIMIT)
+		List<PlayerBet> players = shared.players().bets().stream()
 				.map(b -> new PlayerBet(b.nickname(), b.nameFrame(), b.nameColor(), b.stake(), b.cashout(), b.outcome(), b.userId() == userId)).toList();
-		return new TableView(table.phase(), roundId, crash.roundNo(roundId).orElse(null), table.phaseEndsAt(),
+		return new TableView(table.phase(), roundId, shared.roundNo(), table.phaseEndsAt(),
 				table.startedAt(), now, BETTING_SECONDS, CrashRules.GROWTH, CrashRules.MAX,
-				shown ? table.crashPoint() : null, watchers, balance, mine, players, all.size(), history);
+				shown ? table.crashPoint() : null, watchers, balance, mine, players, shared.players().count(), shared.history());
 	}
 
 	/** 이번 판에 건다. 한 판에 한 번, 건 칩은 바로 잔액에서 빠진다. */
@@ -248,7 +266,7 @@ public class CrashService {
 		}
 		crash.markStarted(table.roundId());
 		crash.setPhase("RUNNING", table.roundId(), null);
-		notifier.tableChanged(GAME);
+		notifier.phaseChanged(GAME);
 		return true;
 	}
 
@@ -259,31 +277,27 @@ public class CrashService {
 		if (!"RUNNING".equals(peek.phase()) || !peek.due()) {
 			return;
 		}
-		List<Long> userIds = crash.bets(peek.roundId(), null).stream().filter(b -> "ACCEPTED".equals(b.status()))
-				.map(CrashRepository.Bet::userId).distinct().sorted().toList();
-		Map<Long, Long> balances = lockUsers(userIds);
+		Map<Long, Long> balances = lockUsers(tables.bettorIds(peek.roundId()));
 		CrashRepository.Table table = crash.lock();
 		if (!"RUNNING".equals(table.phase()) || !table.due() || !peek.roundId().equals(table.roundId())) {
 			return;
 		}
 		long roundId = table.roundId();
 		BigDecimal point = table.crashPoint();
-		boolean max = point.compareTo(CrashRules.MAX) == 0;
-		for (CrashRepository.Bet bet : crash.bets(roundId, null)) {
-			if (!"ACCEPTED".equals(bet.status())) {
-				continue;
+		if (point.compareTo(CrashRules.MAX) == 0) {
+			for (CrashRepository.Bet bet : crash.bets(roundId, null)) {
+				if ("ACCEPTED".equals(bet.status())) {
+					pay(bet, roundId, "WIN", CrashRules.MAX, balances);
+				}
 			}
-			if (max) {
-				pay(bet, roundId, "WIN", CrashRules.MAX, balances);
-			}
-			else {
-				crash.settle(bet.id(), "LOSE", 0, null);
-			}
+		}
+		else {
+			crash.loseRest(roundId);
 		}
 		crash.markCrashed(roundId);
 		sessions.settleRound(roundId);
 		crash.setPhase("SHOWING", roundId, (double) SHOW_SECONDS);
-		notifier.tableChanged(GAME);
+		notifier.phaseChanged(GAME);
 	}
 
 	private Map<Long, Long> lockUsers(List<Long> sortedUserIds) {
@@ -321,7 +335,7 @@ public class CrashService {
 		if (watchers <= 0) {
 			if (showingDone) {
 				crash.setPhase("IDLE", table.roundId(), null);
-				notifier.tableChanged(GAME);
+				notifier.phaseChanged(GAME);
 			}
 			return;
 		}
@@ -329,6 +343,6 @@ public class CrashService {
 		long roundId = sessions.createRound(table.sessionId(), roundNo, CrashRules.rulesSnapshot());
 		crash.insertRound(roundId, CrashRules.crashPoint(random));
 		crash.setPhase("BETTING", roundId, (double) BETTING_SECONDS);
-		notifier.tableChanged(GAME);
+		notifier.phaseChanged(GAME);
 	}
 }

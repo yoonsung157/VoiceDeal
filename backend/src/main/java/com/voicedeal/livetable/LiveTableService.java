@@ -87,10 +87,11 @@ public class LiveTableService {
 	private final LiveTableNotifier notifier;
 	private final LiveShoeFactory shoes;
 	private final ObjectMapper mapper;
+	private final SharedViews views;
 
 	public LiveTableService(List<LiveTableRules<?>> rules, LiveTableRepository tables, UserRepository users,
 			IdempotentRequests requests, GameSessionRepository sessions, ChipTransactionRepository transactions,
-			LiveTableNotifier notifier, LiveShoeFactory shoes, ObjectMapper mapper) {
+			LiveTableNotifier notifier, LiveShoeFactory shoes, ObjectMapper mapper, SharedViews views) {
 		rules.forEach(r -> this.rules.put(r.gameType(), r));
 		this.tables = tables;
 		this.users = users;
@@ -100,6 +101,7 @@ public class LiveTableService {
 		this.notifier = notifier;
 		this.shoes = shoes;
 		this.mapper = mapper;
+		this.views = views;
 	}
 
 	public List<String> games() {
@@ -119,11 +121,24 @@ public class LiveTableService {
 		return view(rules(gameType), userId);
 	}
 
+	/** 모든 사람에게 같은 부분. 판·단계·슈가 같고 그 뒤로 커밋된 변화가 없으면 다시 읽지 않는다({@link SharedViews}). */
+	private record Shared(int shoeSize, LiveTableRepository.RoundInfo info, Object result, List<SpotTotal> totals,
+			List<String> road) {
+	}
+
+	/** 사람마다 다른 부분(잔액·내 베팅)만 그때 읽는다. 테이블 상태·DB 시각·잔액은 쿼리 한 번이다. */
 	private <R> TableView view(LiveTableRules<R> game, long userId) {
-		LiveTableRepository.Table table = tables.find(game.gameType()).orElseThrow();
-		long balance = users.findBalance(userId).orElseThrow(ChipService::userNotFound);
-		OffsetDateTime now = tables.now();
-		int cardsLeft = Math.max(0, tables.shoeSize(game.gameType()) - table.shoePos());
+		LiveTableRepository.ViewState state = tables.viewState(game.gameType(), userId).orElseThrow();
+		if (state.balance() == null) {
+			throw ChipService.userNotFound();
+		}
+		LiveTableRepository.Table table = state.table();
+		long balance = state.balance();
+		OffsetDateTime now = table.serverNow();
+		Shared shared = views.get(game.gameType(),
+				List.of(table.sessionId(), String.valueOf(table.roundId()), table.phase(), table.shoeNo()),
+				() -> shared(game, table));
+		int cardsLeft = Math.max(0, shared.shoeSize() - table.shoePos());
 		int watchers = notifier.watchers(game.gameType());
 		if (table.roundId() == null) {
 			return new TableView(game.gameType(), table.phase(), null, null, table.phaseEndsAt(), null, now,
@@ -131,21 +146,29 @@ public class LiveTableService {
 					List.of());
 		}
 		long roundId = table.roundId();
+		LiveTableRepository.RoundInfo info = shared.info();
+		List<MyBet> mine = tables.betsOf(roundId, table.sessionId(), userId).stream()
+				.map(b -> new MyBet(game.spotOf(b.target()), b.stake(), b.outcome(), b.payout())).toList();
+		return new TableView(game.gameType(), table.phase(), roundId, info.roundNo(), table.phaseEndsAt(),
+				info.settledAt(), now, BETTING_SECONDS, info.shoeNo(), info.firstOfShoe(), cardsLeft, watchers,
+				shared.totals(), mine, shared.result(), balance, shared.road());
+	}
+
+	private <R> Shared shared(LiveTableRules<R> game, LiveTableRepository.Table table) {
+		int shoeSize = tables.shoeSize(game.gameType());
+		if (table.roundId() == null) {
+			return new Shared(shoeSize, null, null, List.of(), List.of());
+		}
+		long roundId = table.roundId();
 		LiveTableRepository.RoundInfo info = tables.roundInfo(roundId).orElseThrow();
 		R result = game.load(roundId).orElse(null);
-		Long seat = tables.seat(table.sessionId(), userId).orElse(null);
-		List<MyBet> mine = seat == null ? List.of()
-				: tables.bets(roundId, seat).stream()
-						.map(b -> new MyBet(game.spotOf(b.target()), b.stake(), b.outcome(), b.payout())).toList();
 		List<SpotTotal> totals = tables.totals(roundId).stream()
 				.map(t -> new SpotTotal(game.spotOf(t.target()), t.amount(), t.players())).toList();
 		List<String> road = new ArrayList<>(game.road(table.sessionId(), info.shoeNo()));
 		if ("SHOWING".equals(table.phase()) && result != null && !road.isEmpty()) {
 			road.removeLast();
 		}
-		return new TableView(game.gameType(), table.phase(), roundId, info.roundNo(), table.phaseEndsAt(),
-				info.settledAt(), now, BETTING_SECONDS, info.shoeNo(), info.firstOfShoe(), cardsLeft, watchers, totals,
-				mine, result, balance, road);
+		return new Shared(shoeSize, info, result, totals, List.copyOf(road));
 	}
 
 	/** 이번 판에 건다. 한 판에 한 번 걸고, 바꾸려면 취소 후 다시 건다. 건 칩은 바로 잔액에서 빠진다. */
@@ -297,7 +320,7 @@ public class LiveTableService {
 		}
 		sessions.settleRound(roundId);
 		tables.setPhase(gameType, "SHOWING", roundId, game.showMillis(result) / 1000.0);
-		notifier.tableChanged(gameType);
+		notifier.phaseChanged(gameType);
 	}
 
 	/**
@@ -315,7 +338,7 @@ public class LiveTableService {
 		if (watchers <= 0) {
 			if (showingDone) {
 				tables.setPhase(gameType, "IDLE", table.roundId(), null);
-				notifier.tableChanged(gameType);
+				notifier.phaseChanged(gameType);
 			}
 			return;
 		}
@@ -329,6 +352,6 @@ public class LiveTableService {
 		long roundId = sessions.createRound(table.sessionId(), roundNo, game.rulesSnapshot());
 		tables.insertRound(roundId, gameType, shoeNo, BETTING_SECONDS);
 		tables.setPhase(gameType, "BETTING", roundId, (double) BETTING_SECONDS);
-		notifier.tableChanged(gameType);
+		notifier.phaseChanged(gameType);
 	}
 }
