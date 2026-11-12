@@ -40,6 +40,7 @@
 - 2026-11-12 KST, OneDrive 기본 클론: 상점 닉네임 테두리·색깔에 연보라·청보라 계열 추가(V47). 폴더 `C:/Users/yoons/vd-worktrees/lavender-colors`, 브랜치 `codex/lavender-colors`. 고칠 곳: 새 마이그레이션 V47, `R__shop_prices.sql`, `styles.css` 닉네임 테두리·색 부분, 상점 테스트.
 - 2026-11-12 KST, OneDrive 기본 클론: 기술 2 통합 테스트 임시 스키마 준비 코드 모으기. 폴더 `C:/Users/yoons/vd-worktrees/test-schema`, 브랜치 `codex/test-schema`. 고칠 곳: `backend/src/test/java/com/voicedeal/support/`와 dev 프로필 통합 테스트들의 스키마 준비 부분.
 - 2026-11-12 KST, OneDrive 기본 클론: 기능 B 하루 출석 보상 → 기능 C 오늘의 미션(차례로). 폴더 `C:/Users/yoons/vd-worktrees/daily-rewards`, 브랜치 `codex/daily-rewards`. 마이그레이션 V48(B)·V49(C) 예약. 고칠 곳: `chip/`(새 거래 종류·출석·미션), 새 마이그레이션, `CoreSchemaMigrationTest`, 로비 화면(출석·미션 칸). ⚙ 설정 화면은 건드리지 않음.
+- 2026-11-12 KST, OneDrive 기본 클론: 기능 F 연출 빠르게(⚙ 설정에서 카드 공개·결과 연출 대기 줄이기, 서버 시간은 그대로). 폴더 `C:/Users/yoons/vd-worktrees/fast-reveal`, 브랜치 `codex/fast-reveal`. 고칠 곳: 프론트 ⚙ 설정과 게임 화면의 연출 시간(`frontend/src/`).
 
 ## 사용자 지시 작업 — 최우선
 
