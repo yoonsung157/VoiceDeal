@@ -2,7 +2,6 @@ package com.voicedeal.livetable;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,14 +14,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.voicedeal.card.Card;
 import com.voicedeal.card.CardStack;
-import com.voicedeal.chip.ChipService;
-import com.voicedeal.chip.ChipTransactionRepository;
 import com.voicedeal.chip.ChipTransactionType;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.IdempotentRequests;
 import com.voicedeal.common.RequestHash;
 import com.voicedeal.game.GameSessionRepository;
-import com.voicedeal.user.UserRepository;
 
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
@@ -79,29 +75,26 @@ public class LiveTableService {
 	}
 
 	private final Map<String, LiveTableRules<?>> rules = new LinkedHashMap<>();
+	private final LiveTableSupport support;
 	private final LiveTableRepository tables;
-	private final UserRepository users;
 	private final IdempotentRequests requests;
 	private final GameSessionRepository sessions;
-	private final ChipTransactionRepository transactions;
 	private final LiveTableNotifier notifier;
+	private final SharedViews views;
 	private final LiveShoeFactory shoes;
 	private final ObjectMapper mapper;
-	private final SharedViews views;
 
-	public LiveTableService(List<LiveTableRules<?>> rules, LiveTableRepository tables, UserRepository users,
-			IdempotentRequests requests, GameSessionRepository sessions, ChipTransactionRepository transactions,
-			LiveTableNotifier notifier, LiveShoeFactory shoes, ObjectMapper mapper, SharedViews views) {
+	public LiveTableService(List<LiveTableRules<?>> rules, LiveTableSupport support, LiveShoeFactory shoes,
+			ObjectMapper mapper) {
 		rules.forEach(r -> this.rules.put(r.gameType(), r));
-		this.tables = tables;
-		this.users = users;
-		this.requests = requests;
-		this.sessions = sessions;
-		this.transactions = transactions;
-		this.notifier = notifier;
+		this.support = support;
+		this.tables = support.tables;
+		this.requests = support.requests;
+		this.sessions = support.sessions;
+		this.notifier = support.notifier;
+		this.views = support.views;
 		this.shoes = shoes;
 		this.mapper = mapper;
-		this.views = views;
 	}
 
 	public List<String> games() {
@@ -128,16 +121,11 @@ public class LiveTableService {
 
 	/** 사람마다 다른 부분(잔액·내 베팅)만 그때 읽는다. 테이블 상태·DB 시각·잔액은 쿼리 한 번이다. */
 	private <R> TableView view(LiveTableRules<R> game, long userId) {
-		LiveTableRepository.ViewState state = tables.viewState(game.gameType(), userId).orElseThrow();
-		if (state.balance() == null) {
-			throw ChipService.userNotFound();
-		}
+		PhasedTable.ViewState<LiveTableRepository.Table> state = tables.viewState(game.gameType(), userId).orElseThrow();
 		LiveTableRepository.Table table = state.table();
-		long balance = state.balance();
+		long balance = LiveTableSupport.balance(state);
 		OffsetDateTime now = table.serverNow();
-		Shared shared = views.get(game.gameType(),
-				List.of(table.sessionId(), String.valueOf(table.roundId()), table.phase(), table.shoeNo()),
-				() -> shared(game, table));
+		Shared shared = views.get(game.gameType(), table.viewKey(), () -> shared(game, table));
 		int cardsLeft = Math.max(0, shared.shoeSize() - table.shoePos());
 		int watchers = notifier.watchers(game.gameType());
 		if (table.roundId() == null) {
@@ -183,7 +171,7 @@ public class LiveTableService {
 		String hash = RequestHash.of(ACTION_BET, "game=" + gameType, "roundId=" + request.roundId(),
 				"bets=" + stakes.stream().map(s -> s.target() + ":" + s.stake()).collect(Collectors.joining(",")));
 
-		long balance = users.lockBalance(userId).orElseThrow(ChipService::userNotFound);
+		long balance = support.lockBalance(userId);
 		var replayed = requests.replay(userId, request.requestId(), ACTION_BET, hash, PlaceResponse.class);
 		if (replayed.isPresent()) {
 			return replayed.get();
@@ -191,7 +179,7 @@ public class LiveTableService {
 		sessions.requireNotSeatedInSevenPoker(userId);
 		LiveTableRepository.Table table = tables.lockShared(gameType);
 		requireOpen(table, request.roundId());
-		long seat = tables.seat(table.sessionId(), userId).orElseGet(() -> tables.addSeat(table.sessionId(), userId));
+		long seat = support.seat(table.sessionId(), userId);
 		if (!tables.bets(request.roundId(), seat).isEmpty()) {
 			throw ApiException.conflict("ALREADY_BET", "이번 판에 이미 걸었어요. 바꾸려면 취소하고 다시 걸어 주세요.");
 		}
@@ -202,9 +190,7 @@ public class LiveTableService {
 		long actionRequestId = requests.begin(userId, request.requestId(), ACTION_BET, hash);
 		for (LiveTableRules.Stake stake : stakes) {
 			long betId = tables.insertBet(request.roundId(), seat, stake.target(), stake.stake());
-			balance -= stake.stake();
-			users.updateBalance(userId, balance);
-			transactions.insert(userId, actionRequestId, betId, ChipTransactionType.BET_DEBIT, -stake.stake(), balance);
+			balance = support.debit(userId, actionRequestId, betId, stake.stake(), balance);
 		}
 		PlaceResponse response = new PlaceResponse(request.requestId(), request.roundId(),
 				stakes.stream().map(s -> new BetRequest(game.spotOf(s.target()), s.stake())).toList(), balance);
@@ -221,7 +207,7 @@ public class LiveTableService {
 			throw ApiException.badRequest("INVALID_REQUEST", "requestId, roundId가 필요합니다.");
 		}
 		String hash = RequestHash.of(ACTION_CANCEL, "game=" + gameType, "roundId=" + request.roundId());
-		long balance = users.lockBalance(userId).orElseThrow(ChipService::userNotFound);
+		long balance = support.lockBalance(userId);
 		var replayed = requests.replay(userId, request.requestId(), ACTION_CANCEL, hash, PlaceResponse.class);
 		if (replayed.isPresent()) {
 			return replayed.get();
@@ -236,9 +222,7 @@ public class LiveTableService {
 		long actionRequestId = requests.begin(userId, request.requestId(), ACTION_CANCEL, hash);
 		for (LiveTableRepository.Bet bet : mine) {
 			tables.refundBet(bet.id());
-			balance += bet.stake();
-			users.updateBalance(userId, balance);
-			transactions.insert(userId, actionRequestId, bet.id(), ChipTransactionType.REFUND, bet.stake(), balance);
+			balance = support.credit(userId, actionRequestId, bet.id(), ChipTransactionType.REFUND, bet.stake(), balance);
 		}
 		PlaceResponse response = new PlaceResponse(request.requestId(), request.roundId(),
 				mine.stream().map(b -> new BetRequest(game.spotOf(b.target()), b.stake())).toList(), balance);
@@ -279,10 +263,7 @@ public class LiveTableService {
 		if (!"CLOSING".equals(peek.phase())) {
 			return;
 		}
-		Map<Long, Long> balances = new HashMap<>();
-		for (long userId : tables.bettorIds(peek.roundId())) {
-			balances.put(userId, users.lockBalance(userId).orElseThrow(ChipService::userNotFound));
-		}
+		Map<Long, Long> balances = support.lockUsers(tables.bettorIds(peek.roundId()));
 		LiveTableRepository.Table table = tables.lock(gameType);
 		if (!"CLOSING".equals(table.phase())) {
 			return;
@@ -300,8 +281,7 @@ public class LiveTableService {
 		}
 		for (var entry : byUser.entrySet()) {
 			long userId = entry.getKey();
-			long balance = balances.containsKey(userId) ? balances.get(userId)
-					: users.lockBalance(userId).orElseThrow(ChipService::userNotFound);
+			long balance = balances.containsKey(userId) ? balances.get(userId) : support.lockBalance(userId);
 			long actionRequestId = requests.begin(userId, UUID.randomUUID(), ACTION_SETTLE,
 					RequestHash.of(ACTION_SETTLE, "game=" + gameType, "roundId=" + roundId));
 			long paid = 0;
@@ -309,10 +289,8 @@ public class LiveTableService {
 				LiveTableRules.Payout payout = game.payout(bet.target(), bet.stake(), result);
 				tables.settleBet(bet.id(), payout.outcome(), payout.amount());
 				if (payout.amount() > 0) {
-					balance += payout.amount();
 					paid += payout.amount();
-					users.updateBalance(userId, balance);
-					transactions.insert(userId, actionRequestId, bet.id(), ChipTransactionType.SETTLEMENT,
+					balance = support.credit(userId, actionRequestId, bet.id(), ChipTransactionType.SETTLEMENT,
 							payout.amount(), balance);
 				}
 			}
@@ -331,15 +309,12 @@ public class LiveTableService {
 	public void advance(String gameType, int watchers) {
 		LiveTableRules<?> game = rules(gameType);
 		LiveTableRepository.Table table = tables.lock(gameType);
-		boolean showingDone = "SHOWING".equals(table.phase()) && table.due();
-		if (!showingDone && !"IDLE".equals(table.phase())) {
-			return;
+		PhasedTable.Next next = table.next(watchers);
+		if (next == PhasedTable.Next.REST) {
+			tables.setPhase(gameType, "IDLE", table.roundId(), null);
+			notifier.phaseChanged(gameType);
 		}
-		if (watchers <= 0) {
-			if (showingDone) {
-				tables.setPhase(gameType, "IDLE", table.roundId(), null);
-				notifier.phaseChanged(gameType);
-			}
+		if (next != PhasedTable.Next.OPEN) {
 			return;
 		}
 		int size = tables.shoeSize(gameType);

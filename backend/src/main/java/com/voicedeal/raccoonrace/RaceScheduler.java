@@ -27,38 +27,17 @@ public class RaceScheduler {
 	private final RaceRepository race;
 	private final LiveTableNotifier notifier;
 	private final PhaseClock clock = new PhaseClock();
+	private final PhaseClock.Step<RaceRepository.Table> step;
 
 	public RaceScheduler(RaceService service, RaceRepository race, LiveTableNotifier notifier) {
 		this.service = service;
 		this.race = race;
 		this.notifier = notifier;
+		this.step = PhaseClock.rounds(service::start, service::finish, service::advance);
 	}
 
 	@Scheduled(fixedDelay = 250)
 	public void tick() {
-		int watchers = notifier.watchers(RaceService.GAME);
-		if (!clock.due(RaceService.GAME, watchers)) {
-			return;
-		}
-		try {
-			RaceRepository.Table table = race.find();
-			boolean acted = true;
-			if ("BETTING".equals(table.phase()) && table.due()) {
-				service.start();
-			}
-			else if ("RUNNING".equals(table.phase()) && table.due()) {
-				service.finish();
-			}
-			else if (("SHOWING".equals(table.phase()) && table.due()) || ("IDLE".equals(table.phase()) && watchers > 0)) {
-				service.advance(watchers);
-			}
-			else {
-				acted = false;
-			}
-			clock.seen(RaceService.GAME, table.phase(), table.remaining(), acted);
-		} catch (RuntimeException e) {
-			clock.forget(RaceService.GAME);
-			log.error("raccoon race tick failed", e);
-		}
+		clock.tick(RaceService.GAME, notifier.watchers(RaceService.GAME), race::find, step, log);
 	}
 }

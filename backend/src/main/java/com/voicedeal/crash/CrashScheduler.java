@@ -27,38 +27,17 @@ public class CrashScheduler {
 	private final CrashRepository crash;
 	private final LiveTableNotifier notifier;
 	private final PhaseClock clock = new PhaseClock();
+	private final PhaseClock.Step<CrashRepository.Table> step;
 
 	public CrashScheduler(CrashService service, CrashRepository crash, LiveTableNotifier notifier) {
 		this.service = service;
 		this.crash = crash;
 		this.notifier = notifier;
+		this.step = PhaseClock.rounds(service::start, service::crash, service::advance);
 	}
 
 	@Scheduled(fixedDelay = 200)
 	public void tick() {
-		int watchers = notifier.watchers(CrashService.GAME);
-		if (!clock.due(CrashService.GAME, watchers)) {
-			return;
-		}
-		try {
-			CrashRepository.Table table = crash.find();
-			boolean acted = true;
-			if ("BETTING".equals(table.phase()) && table.due()) {
-				service.start();
-			}
-			else if ("RUNNING".equals(table.phase()) && table.due()) {
-				service.crash();
-			}
-			else if (("SHOWING".equals(table.phase()) && table.due()) || ("IDLE".equals(table.phase()) && watchers > 0)) {
-				service.advance(watchers);
-			}
-			else {
-				acted = false;
-			}
-			clock.seen(CrashService.GAME, table.phase(), table.remaining(), acted);
-		} catch (RuntimeException e) {
-			clock.forget(CrashService.GAME);
-			log.error("crash tick failed", e);
-		}
+		clock.tick(CrashService.GAME, notifier.watchers(CrashService.GAME), crash::find, step, log);
 	}
 }

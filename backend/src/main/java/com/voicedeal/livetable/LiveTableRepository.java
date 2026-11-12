@@ -20,11 +20,14 @@ public class LiveTableRepository {
 	 * serverNow는 읽은 순간의 DB 시각, remaining은 끝 시각까지 남은 초(끝 시각이 없으면 null)다.
 	 */
 	public record Table(String gameType, long sessionId, String phase, Long roundId, OffsetDateTime phaseEndsAt,
-			int shoeNo, int shoePos, boolean open, boolean due, OffsetDateTime serverNow, Double remaining) {
-	}
+			int shoeNo, int shoePos, boolean open, boolean due, OffsetDateTime serverNow, Double remaining)
+			implements PhasedTable {
 
-	/** 조회 한 번에 읽는 테이블 상태와 그 사람 잔액(없는 사용자면 null). */
-	public record ViewState(Table table, Long balance) {
+		/** 슈 크기는 새 슈(shoe_no)마다 바뀌므로 열쇠에 넣는다. */
+		@Override
+		public List<Object> viewKey() {
+			return List.of(sessionId, String.valueOf(roundId), phase, shoeNo);
+		}
 	}
 
 	public record Bet(long id, long userId, long sessionPlayerId, String target, long stake, String status,
@@ -66,11 +69,11 @@ public class LiveTableRepository {
 	}
 
 	/** 조회용: 테이블 상태·DB 시각·잔액을 한 번에 읽는다. */
-	public Optional<ViewState> viewState(String gameType, long userId) {
+	public Optional<PhasedTable.ViewState<Table>> viewState(String gameType, long userId) {
 		return jdbc.sql(SELECT_TABLE + ", (SELECT chip_balance FROM users WHERE id = :userId) AS balance" + FROM_TABLE)
 				.param("gameType", gameType)
 				.param("userId", userId)
-				.query((rs, n) -> new ViewState(table(rs), rs.getObject("balance", Long.class)))
+				.query((rs, n) -> new PhasedTable.ViewState<>(table(rs), rs.getObject("balance", Long.class)))
 				.optional();
 	}
 
@@ -273,9 +276,5 @@ public class LiveTableRepository {
 				.param("roundId", roundId)
 				.query((rs, n) -> new Total(rs.getString("target"), rs.getLong("amount"), rs.getInt("players")))
 				.list();
-	}
-
-	public OffsetDateTime now() {
-		return jdbc.sql("SELECT now()").query(OffsetDateTime.class).single();
 	}
 }

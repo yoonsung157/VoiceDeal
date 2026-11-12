@@ -35,13 +35,7 @@ public class LiveTableScheduler {
 	@Scheduled(fixedDelay = 1000)
 	public void tick() {
 		for (String game : service.games()) {
-			int watchers = notifier.watchers(game);
-			if (!clock.due(game, watchers)) {
-				continue;
-			}
-			try {
-				LiveTableRepository.Table table = tables.find(game).orElseThrow();
-				boolean acted = true;
+			clock.tick(game, notifier.watchers(game), () -> tables.find(game).orElseThrow(), (table, watchers) -> {
 				if ("BETTING".equals(table.phase()) && table.due()) {
 					service.close(game);
 					service.settle(game);
@@ -49,17 +43,14 @@ public class LiveTableScheduler {
 				else if ("CLOSING".equals(table.phase())) {
 					service.settle(game);
 				}
-				else if (("SHOWING".equals(table.phase()) && table.due()) || ("IDLE".equals(table.phase()) && watchers > 0)) {
+				else if (table.readyToAdvance(watchers)) {
 					service.advance(game, watchers);
 				}
 				else {
-					acted = false;
+					return false;
 				}
-				clock.seen(game, table.phase(), table.remaining(), acted);
-			} catch (RuntimeException e) {
-				clock.forget(game);
-				log.error("live table tick failed for {}", game, e);
-			}
+				return true;
+			}, log);
 		}
 	}
 
