@@ -1,5 +1,15 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { ApiError, CHIPS_CHANGED, UncertainError, call, chargedText, chipsHeld, getBalance, holdChips, isObject, json, topUp } from './client';
+import { ApiError, CHIPS_CHANGED, UncertainError, balanceMayHaveChanged, call, chargedText, chipsHeld, getBalance, holdChips, isObject, json, topUp } from './client';
+
+it('조회는 응답 잔액이 지난번과 다를 때만 상단 잔액을 다시 읽게 하고, 상태를 바꾸는 요청은 늘 읽게 한다', () => {
+  // 2026-11-11 점검 ㉑: 공유 테이블·포커가 알림마다 조회할 때마다 잔액도 다시 읽던 것.
+  expect(balanceMayHaveChanged('GET', { balance: 5000 })).toBe(true);
+  expect(balanceMayHaveChanged('GET', { balance: 5000 })).toBe(false);
+  expect(balanceMayHaveChanged('GET', { balance: 4000 })).toBe(true);
+  expect(balanceMayHaveChanged('POST', { balance: 4000 })).toBe(true);
+  expect(balanceMayHaveChanged('GET', { roundId: 3 })).toBe(true);
+  expect(balanceMayHaveChanged('GET', { balance: 4000 })).toBe(false);
+});
 
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const anything = (b: unknown): b is unknown => isObject(b);

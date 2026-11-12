@@ -57,8 +57,23 @@ export async function call<T>(path: string, init: RequestInit, check: (body: unk
   }
   if (!check(body)) { recordClientError(`API 응답 모양 다름 ${path}`); throw new UncertainError('예상하지 않은 응답'); }
   // 게임·충전·세븐 포커 재조회 뒤에는 잔액이 바뀌었을 수 있어 상단 잔액이 다시 읽게 알린다. 채팅은 칩과 관계없어 뺀다.
-  if (path !== BALANCE_PATH && !path.startsWith(CHAT_PATH) && typeof window !== 'undefined') window.dispatchEvent(new Event(CHIPS_CHANGED));
+  if (path !== BALANCE_PATH && !path.startsWith(CHAT_PATH) && typeof window !== 'undefined'
+    && balanceMayHaveChanged((init.method ?? 'GET').toUpperCase(), body)) window.dispatchEvent(new Event(CHIPS_CHANGED));
   return body;
+}
+
+let lastSeenBalance: number | undefined;
+/**
+ * 상단 잔액을 다시 읽을지. 상태를 바꾸는 요청은 늘 읽는다. 조회(GET)는 응답에 잔액이 들어 있으면 지난번과 다를 때만 읽는다.
+ * 예전에는 공유 테이블·포커 화면이 알림마다 다시 조회할 때마다 잔액도 다시 읽어 요청이 두 배가 됐다(2026-11-11 점검 ㉑).
+ * 잔액이 없는 조회는 예전처럼 읽는다(서버가 판을 정산해 바뀐 잔액을 놓치지 않게).
+ */
+export function balanceMayHaveChanged(method: string, body: unknown): boolean {
+  const balance = isObject(body) && isNumber(body.balance) ? body.balance : undefined;
+  if (method !== 'GET' || balance === undefined) { if (balance !== undefined) lastSeenBalance = balance; return true; }
+  if (balance === lastSeenBalance) return false;
+  lastSeenBalance = balance;
+  return true;
 }
 
 let chipHolds = 0;
