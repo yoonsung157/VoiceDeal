@@ -1751,3 +1751,22 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 /* 상단 잔액 옆 충전 단추: 보이는 크기는 그대로, 누르는 곳만 넓힌다. */
 .wallet-badge .charge { position: relative; }
 .wallet-badge .charge::after { content: ''; position: absolute; inset: -8px -6px; }
+
+/* 마이페이지: 넓은 화면은 계정(왼쪽)과 문의(오른쪽)를 나란히(2026-11-12 화면 점검 ⑩). */
+@media (min-width: 1000px) {
+  .my-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 24px; align-items: start; }
+  .my-page > .account-panel { max-width: none; margin-top: 16px; }
+}
+
+/* 상점이 너무 길어(PC 약 4,600px·휴대폰 약 5,800px) 상품 칸을 촘촘하게 한다. 옆 분류 목록으로 바로 옮겨 가는 방식(사용자 지시)은 그대로(2026-11-12 화면 점검 ⑪). */
+.shop-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.shop-grid li { padding: 12px; gap: 8px; }
+.shop-preview { min-height: 104px; }
+.shop-preview .dealer-image, .shop-preview .avatar-image { width: 96px; height: 96px; }
+.shop-section { margin-top: 20px; }
+@media (max-width: 720px) {
+  .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .shop-grid li { padding: 8px; gap: 6px; }
+  .shop-preview { min-height: 84px; }
+  .shop-preview .dealer-image, .shop-preview .avatar-image { width: 76px; height: 76px; }
+}
