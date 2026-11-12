@@ -35,6 +35,7 @@
 
 ### 목록
 
+- 2026-11-12 KST, OneDrive 기본 클론: 기술 3 작업 폴더 정리 스크립트. 폴더 `C:/Users/yoons/vd-worktrees/worktree-cleanup`, 브랜치 `codex/worktree-cleanup`. 고칠 곳: 새 `scripts/remove-worktree.ps1`, PROJECT.md "커밋 및 브랜치 규칙"·"작업 중인 세션"의 끝날 때 안내.
 - 2026-11-12 KST, OneDrive 기본 클론: 운영 배포 중(`main` `29deda8`, 공지 띠 V46·음성 화면 이동). 배포용 깨끗한 폴더 `C:/Users/yoons/vd-worktrees/deploy-29deda8`(분리 HEAD), 브랜치 없음.
 - 2026-11-12 KST, OneDrive 기본 클론: 상점 닉네임 테두리·색깔에 연보라·청보라 계열 추가(V47). 폴더 `C:/Users/yoons/vd-worktrees/lavender-colors`, 브랜치 `codex/lavender-colors`. 고칠 곳: 새 마이그레이션 V47, `R__shop_prices.sql`, `styles.css` 닉네임 테두리·색 부분, 상점 테스트.
 
