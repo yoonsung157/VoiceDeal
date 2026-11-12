@@ -12,7 +12,6 @@
 - 진행 중·확인 남음: 한국어 PTT — "타이"가 어떻게 받아 적히는지 사용자에게 받아 고치기(다음 할 일 1번), 게임별 대표 명령 실제 마이크 확인(2번). 배포 스크립트 안전장치는 2026-11-02 실제 배포에서 동작을 확인했다(origin/main 불일치 차단, 서버 잠금 후 정상 배포).
 - 디자인 기준: 프론트 색은 Figma `https://www.figma.com/design/XuRns38cZ3eJ1r00q3O6JQ`의 Cyber Neon 테마와 같게 유지한다(구조는 달라도 됨). 색 값은 `frontend/src/app/styles.css` 상단 변수에 있다.
 - 작업 위치: PC마다 기본 클론이 다르다. 한 PC는 `C:/Users/yoons/code/VoiceDeal`(OneDrive 밖), 다른 PC는 `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`(OneDrive가 `backend/target`을 잠가 `mvnw clean`이 실패할 수 있음). 세션 전용 작업 폴더는 `C:/Users/yoons/vd-worktrees/<작업 이름>`에 만든다. Java 21은 기본 클론의 `.tools/jdk21`(Git 제외)에 있고, 작업 폴더에서는 `JAVA_HOME`을 그쪽으로 지정한다(배포 스크립트는 자동으로 찾음). 로컬 DB는 PC마다 따로다.
-- **주의 — OneDrive 클론 PC의 로컬 개발 DB(2026-11-02)**: `voicedeal` DB의 기본 스키마에 지운 옛 브랜치의 마이그레이션(V1, V2 add user login, V3 create spring session)과 시험 사용자 1명(`local_tester`)이 있어 `main` 백엔드를 그대로 띄우면 Flyway 검증이 실패한다. 대신 다른 스키마를 쓰는 실행 설정 `backend-scratch`(8081, `vd_local_check` 스키마)·`frontend-scratch`(5174, `VOICEDEAL_API_TARGET`)가 `.claude/launch.json`(Git 제외)에 있다. 테스트(`voicedeal_test` 임시 스키마)와 운영에는 영향 없다. 정리는 사용자 확인 후: 필요하면 `pg_dump`로 백업한 뒤 관리 계정(`voicedeal_admin`)으로 `DROP DATABASE voicedeal; CREATE DATABASE voicedeal OWNER voicedeal;` 실행, 이후 백엔드를 띄우면 모든 마이그레이션이 새로 적용된다.
 - 운영: https://15-165-249-211.sslip.io (2026-11-07부터 **EC2 서울** `ap-northeast-2` t4g.small 2GB ARM, 탄력적 IP 15.165.249.211, Ubuntu 24.04, AWS 계정 VoiceDeal2). 옛 주소 https://13-54-18-102.sslip.io(Lightsail 시드니)는 새 주소로 넘긴다(앱·백업 꺼 둠, 며칠 뒤 삭제 예정). `yoonsung157`(id 1)이 ADMIN. 배포는 사용자 요청 시에만, 커밋 안 된 변경이 없는 최신 `main`에서 `scripts/deploy-lightsail.ps1 deploy`(README 배포 절). DB 마이그레이션이 든 배포는 먼저 서버에서 `sudo /usr/local/bin/voicedeal-backup`으로 백업한다. 설정은 Git 제외 `.env.deploy`, SSH 키는 저장소 밖(`%USERPROFILE%/.ssh/voicedeal-ec2-seoul.pem`). 스크립트·폴더 이름의 "lightsail"은 예전 이름일 뿐 EC2에서도 그대로 쓴다.
 - 검증 명령: 프론트 `npm --prefix frontend run build`·`npm --prefix frontend test`, 백엔드는 `JAVA_HOME`을 Java 21로 지정하고 `local-db.ps1 start`·`test-env` 후 `backend/mvnw.cmd verify`(README 참고). TEST_DB_URL 없이 돌리면 DB 테스트가 건너뛰어진다. 새 마이그레이션을 추가하면 `CoreSchemaMigrationTest`의 `LATEST_VERSION`도 올린다.
 
@@ -28,7 +27,6 @@
 
 ### 목록
 
-- 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 다음에 할 일 3번: 이 PC 로컬 `voicedeal` DB 백업 후 다시 만들기(`voicedeal_test`·운영과 무관) · 폴더 기본 클론 `main`(코드 변경 없음, PROJECT.md만) · 브랜치 `main`
 
 
 ## 사용자 지시 작업 — 최우선
@@ -49,7 +47,7 @@
 
 ## 다음에 할 일 — 항상 3개 유지
 
-갱신일: 2026-11-11. 3번 알림 연결 끊김 상단 표시를 끝내 진행 기록으로 옮기고, 3번에 "현재 상황 요약"의 주의 항목이던 OneDrive 클론 PC 로컬 DB 정리를 넣었다. 그 전에 항목이 바뀐 내역은 진행 기록에 있다. 1번·2번은 코드가 끝나 사용자와 함께하는 실제 마이크 시험만 남았다.
+갱신일: 2026-11-12. 3번 로컬 DB 정리를 끝내 진행 기록으로 옮기고, 3번에 배포·작업 폴더 정리 때 거듭 본 `.git/worktrees` 옛 기록 정리를 넣었다. 그 전에 항목이 바뀐 내역은 진행 기록에 있다. 1번·2번은 코드가 끝나 사용자와 함께하는 실제 마이크 시험만 남았다.
 
 ### 1. 한국어 PTT 음성 시제품 조기 검증
 
@@ -70,14 +68,14 @@
 - 완료 기준: 운영 화면 코드에 동의 체크·가짜 응답이 없고, 미지원 브라우저 안내가 보이며, 실제 Chrome에서 게임별 대표 명령 하나씩 인식되는지 확인(마이크 시험은 사용자와 함께).
 - 선행 조건: 사용자와 함께하는 실제 마이크 시험.
 
-### 3. OneDrive 클론 PC의 기본 로컬 DB 정리
+### 3. 기본 클론 `.git/worktrees`에 남은 옛 작업 폴더 기록 정리
 
-- 상태: 미착수(2026-11-11 넣음). 사용자 확인이 있어야 시작한다.
-- 목적: 이 PC의 로컬 `voicedeal` DB 기본 스키마에 지운 옛 브랜치의 마이그레이션 기록(V1·V2·V3)이 남아 `main` 백엔드가 Flyway 검증(V2·V3 체크섬 불일치)에서 멈춘다. 그래서 세션마다 `backend-scratch`나 따로 만든 스키마로 우회하고 있다("현재 상황 요약"의 주의 항목, 2026-11-11 서버 회복 작업에서도 다시 확인).
-- 수행 내용: 사용자 확인 뒤 `pg_dump`로 지금 DB를 백업하고, 관리 계정(`voicedeal_admin`)으로 `voicedeal` DB를 지우고 다시 만든 다음 `main` 백엔드를 띄워 V1~최신 마이그레이션이 새로 적용되는지 본다. 시험 사용자(`local_tester`)는 사라지므로 필요하면 새 시험 계정을 만든다.
-- 산출물: 백업 파일 위치 기록, "현재 상황 요약"의 주의 항목 삭제, 진행 기록.
-- 완료 기준: 이 PC에서 기본 `backend` 실행 설정으로 `main` 백엔드가 뜨고 `/api/health`가 UP이다.
-- 선행 조건: 사용자 확인(로컬 DB를 지우는 작업). 운영·테스트 DB와는 무관하다.
+- 상태: 미착수(2026-11-12 넣음).
+- 목적: OneDrive 기본 클론에서 작업 폴더를 지울 때마다 `.git/worktrees/<이름>` 기록 폴더가 "Permission denied"로 지워지지 않고 남는다(2026-11-12 기준 45개, `git worktree list`에는 안 나옴). 지금은 작업에 지장이 없지만 계속 쌓이고, 같은 이름으로 작업 폴더를 다시 만들 때 막힐 수 있다.
+- 수행 내용: 왜 지워지지 않는지(OneDrive 동기화 잠금·읽기 전용 속성·열린 프로세스) 확인하고, 다른 세션이 쓰는 작업 폴더 기록은 건드리지 않은 채 목록에 없는 기록만 지운다. 원인이 OneDrive라면 앞으로 지울 때 쓸 방법을 README·작업 규칙에 적는다.
+- 산출물: 정리 결과와 원인 기록, 필요하면 작업 규칙 보완.
+- 완료 기준: `.git/worktrees`에 지금 쓰는 작업 폴더 기록만 남고, 새 작업 폴더를 지우면 기록도 함께 지워진다.
+- 선행 조건: 없음. 지우기 전 `git worktree list`와 "작업 중인 세션" 목록을 대조한다.
 
 ## 나중에 할 일
 
@@ -747,6 +745,7 @@ VoiceDeal/
 
 ### 2026-11-12
 
+- 다음 할 일 3번(사용자 "3번 ㄱㄱ"): OneDrive 클론 PC의 로컬 `voicedeal` DB를 정리했다. 지운 옛 브랜치의 마이그레이션 기록(V1·V2·V3)과 시험 사용자 1명, 미리보기 스키마(`vd_dealer_preview_20261102`)가 남아 `main` 백엔드가 Flyway 검증에서 멈추던 DB다. 접속이 없는 것을 확인한 뒤 `pg_dump`로 백업(`%USERPROFILE%/.voicedeal/backups/voicedeal-local-20261112-before-reset.dump`, 표 데이터 28개, `pg_restore -l`로 읽힘 확인)하고, 관리 계정으로 DB를 지우고 `voicedeal` 소유로 다시 만들었다. 기본 `backend` 실행 설정으로 띄우자 V1~V44가 모두 새로 적용되고 `/api/health` UP. 테스트 DB(`voicedeal_test`)와 그 안의 점검용 스키마, 운영은 건드리지 않았다. 이제 이 PC에서도 `backend-scratch` 없이 기본 실행 설정을 쓸 수 있다(로컬 회원은 없으니 새로 가입).
 - 서버 반영(사용자 "setup과 배포 진행", EC2 서울): 점검 ⑲·⑳을 위해 `setup` 다시 실행 — ufw 켜짐(OpenSSH·80/tcp·443/tcp·443/udp만, IPv4·IPv6), Caddy 설정 검증 통과, 새 `voicedeal-backup`(원본 해시 올리기)·`voicedeal-restore-test`(해시 대조) 설치. 운영 주소에서 `X-Frame-Options: DENY`·`Content-Security-Policy: frame-ancestors 'none'` 헤더와 health UP, 서버에서 voicedeal·caddy·postgresql active 확인. 앱은 다른 세션의 `a4eafb4` 배포에 낮음 ⑪~⑰ 수정이 이미 들어가 다시 배포하지 않았다(그 뒤 바뀐 코드 없음). 새 백업 해시는 다음 03:00 백업부터 생기고, 복원 시험 첫 실행(`sudo voicedeal-restore-test --drive`)은 아직 하지 않았다.
 
 - 사용자 지시("Deploy", 함께 올릴지 물음에 "같이 배포")로 `main` `a4eafb4`를 EC2 서울에 운영 배포했다. 들어간 것: 흐릿한 큰 카드 배경, 그리고 다른 세션이 합쳐 둔 미배포 수정 7개(관리자 자기 잔액 막기 `ee0734a`, 금액 상한 넘침 막기 `1e3e8e0`, 다이사이 재전송 `e1372c3`, 오류 신고 사진 제한 `5b95639`, 음성 "이요" 숫자 오인식 `932ab14`, 친구 초대 게임 중 알림 `41ecc35`, 결과 모르는 요청 같은 ID `d5336dc`). 마이그레이션 없음. 배포 스크립트가 배포 전 DB 덤프 `predeploy-20261112T010413Z.dump`를 만들었고 프론트 664개·백엔드 테스트 통과, health UP·공개 health 200, 로그인 없이 `/api/me` 401, 운영 화면 파일 `index-Ds4SenQv.js`·`index-CVhzH1bh.css`(카드 배경 SVG 포함), 브라우저에서 카드 배경 표시 확인.
