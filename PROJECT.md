@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-12 09:49 · OneDrive 클론 PC · 점검 낮음 프론트 묶음(⑫ 불확실한 요청 재전송·⑯ "오백이요"·⑰ 친구 초대 바로 넘어감) · `C:/Users/yoons/vd-worktrees/low-frontend` · `codex/low-frontend` · `frontend/src/shared/koreanNumber.ts`·`features/friends/FriendPulse.tsx`·포커 로비 훅·크래시/공유 테이블/경주 훅·관리자 메시지
 
 
 ## 사용자 지시 작업 — 최우선
