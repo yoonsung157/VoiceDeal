@@ -1660,6 +1660,13 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
     linear-gradient(90deg, #ff5f6d, #ffc371, #f9f871, #5ff59b, #4fc3ff, #b57bff, #ff5f6d) border-box;
   background-size: 100% 100%, 300% 100%; animation: name-rainbow 4s linear infinite; }
 @keyframes name-rainbow { to { background-position: 0 0, 300% 0; } }
+/* 연보라·청보라 계열 테두리(2026-11-12, V47). 트와일라잇은 연보라→하늘색이 천천히 흐른다. */
+.name-tag[data-name-frame="FRAME_LAVENDER"] { border-color: #c4b0ff; background: rgb(196 176 255 / .12); }
+.name-tag[data-name-frame="FRAME_PERIWINKLE"] { border-color: #9aa8ff; background: rgb(154 168 255 / .12); box-shadow: 0 0 6px rgb(154 168 255 / .5); }
+.name-tag[data-name-frame="FRAME_TWILIGHT"] {
+  background: linear-gradient(rgb(18 20 28), rgb(18 20 28)) padding-box,
+    linear-gradient(90deg, #e2c6ff, #a38cff, #6fb6ff, #a38cff, #e2c6ff) border-box;
+  background-size: 100% 100%, 300% 100%; box-shadow: 0 0 6px rgb(169 166 255 / .45); animation: name-rainbow 6s linear infinite; }
 /* 닉네임 색깔(상점 상품). 테두리 안쪽 글자에만 입혀 테두리와 따로 고를 수 있다. */
 .name-text[data-name-color="COLOR_CYAN"] { color: #5ff3ff; }
 .name-text[data-name-color="COLOR_LIME"] { color: #a3f75b; }
@@ -1669,7 +1676,12 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
   background-image: linear-gradient(90deg, #ff5f6d, #ffc371, #f9f871, #5ff59b, #4fc3ff, #b57bff, #ff5f6d); background-size: 300% 100%;
   animation: name-text-rainbow 4s linear infinite; }
 @keyframes name-text-rainbow { to { background-position: 300% 0; } }
-@media (prefers-reduced-motion: reduce) { .name-tag[data-name-frame="FRAME_RAINBOW"], .name-text[data-name-color="COLOR_RAINBOW"] { animation: none; } }
+.name-text[data-name-color="COLOR_LAVENDER"] { color: #cdb9ff; }
+.name-text[data-name-color="COLOR_PERIWINKLE"] { color: #a6b3ff; }
+.name-text[data-name-color="COLOR_TWILIGHT"] { color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(90deg, #ead6ff, #b9a6ff, #86c6ff, #b9a6ff, #ead6ff); background-size: 300% 100%;
+  animation: name-text-rainbow 6s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .name-tag[data-name-frame="FRAME_RAINBOW"], .name-text[data-name-color="COLOR_RAINBOW"], .name-tag[data-name-frame="FRAME_TWILIGHT"], .name-text[data-name-color="COLOR_TWILIGHT"] { animation: none; } }
 .shop-preview .name-tag { font-size: 1.15rem; font-weight: 700; }
 
 /* 바카라(스퀴즈)·드래곤타이거(스퀴즈): 내가 직접 조이는 카드(2026-11-04). 뒷면은 착용한 카드 뒷면 무늬를 쓰고, 앞면은 보이는 영역만 겹친다.
