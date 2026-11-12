@@ -27,7 +27,6 @@
 
 ### 목록
 
-- 2026-11-12 · OneDrive 클론 PC · **배포 중** — 사용자 "배포": 점검 ㉑(잔액 다시 읽기 줄이기·포커 알림 ping·방 보기 잠금·하이로우 선언 중 나가기) 포함 지금 `main` 운영 배포(마이그레이션 없음) · 기본 클론 `main`
 - 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 다음에 할 일 3번: 백엔드 테스트 로그의 `spring_session` 오류 없애기 · `C:/Users/yoons/vd-worktrees/session-cleanup-test` · `codex/session-cleanup-test` · `backend/src/test/`·`backend/pom.xml`(테스트 설정)
 
 
@@ -744,6 +743,8 @@ VoiceDeal/
 최신 날짜를 위에 추가한다. 각 항목의 "운영 미배포"는 그 항목을 쓸 때의 상태다. 지금 배포 상태는 "현재 상황 요약"을 본다.
 
 ### 2026-11-12
+
+- 운영 배포(사용자 "배포", `main` `7e4306e`, EC2 서울): 점검 ㉑ 수정(조회 응답 잔액이 같으면 상단 잔액 다시 읽지 않기·포커 알림 30초 ping·포커 방 보기의 자리 비움 잠금·하이로우 선언 중 나가기)과 그 사이 합쳐진 문서 변경. 마이그레이션 없음. 배포 스크립트가 교체 전 `predeploy-20261112T012407Z.dump`를 남겼고 프론트 테스트·백엔드 테스트 통과, 서버·공개 health UP, 앱 재시작 뒤 3분 동안 ERROR 로그 0건. 2026-11-11 전체 점검의 수정은 모두 운영에 들어갔다(남은 운영 확인: `sudo voicedeal-restore-test --drive` 첫 실행).
 
 - 다음 할 일 3번(사용자 "3번 ㄱㄱ"): 기본 클론 `.git/worktrees`에 쌓인 옛 작업 폴더 기록 45개를 지웠다(`git worktree list`·"작업 중인 세션"과 대조, 그 사이 끝난 ㉑ 세션 기록 포함). 남은 기록은 `ORIG_HEAD`와 `logs`·`refs` 폴더였고, 폴더에 OneDrive가 붙인 읽기 전용 속성 때문에 git·Git Bash `rm`은 "Permission denied"로 실패하고 PowerShell `Remove-Item -Force`는 지운다. 새로 만든 시험 작업 폴더는 `git worktree remove`로 기록까지 지워졌다(동기화 전이라 속성이 없음). 지우는 방법을 "커밋 및 브랜치 규칙"에 적었다. 함께 본 것: 상위 `OneDrive` 폴더에 Codex 샌드박스가 둔 권한(Everyone 하위 항목 삭제 거부, `CodexSandboxUsers` 읽기)이 있다. 이번 원인은 아니어서 바꾸지 않았다. `vd-worktrees/deploy-075f342`는 git 작업 폴더가 아닌 옛 폴더라 그대로 두었다.
 - 2026-11-11 지시 "전체코드 한번 세세하게 확인하고 고칠부분 찾아봐"의 목록(①~㉑)을 모두 마쳐 "사용자 지시 작업"에서 지웠다. 각 항목은 이 날짜와 2026-11-11 진행 기록에 있다. 사용자 결정으로 고치지 않은 것: 음성 "뱅커에만 천"이 "만천"(11,000)으로 읽히는 문제(2026-11-11). 남은 운영 확인: 서버 `sudo voicedeal-restore-test --drive` 첫 실행.
