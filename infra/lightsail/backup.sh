@@ -43,12 +43,17 @@ fi
 
 # 복원: openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:<비밀문구 파일> -in <파일>.enc -out <파일>.dump
 encrypted=$(mktemp)
-trap 'rm -f "$encrypted"' EXIT
+checksum=$(mktemp)
+trap 'rm -f "$encrypted" "$checksum"' EXIT
 openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass "file:$pass_file" -in "$file" -out "$encrypted"
+# 이 암호화(CBC)는 파일이 바뀌어도 알아채지 못한다. 원본 덤프의 SHA-256을 함께 올려 복원 시험(restore-test)이
+# 풀어 낸 덤프와 맞춰 본다(2026-11-11 점검 ⑳). 해시는 덤프 내용을 드러내지 않는다.
+sha256sum "$file" | cut -d' ' -f1 > "$checksum"
 # 여기부터는 올리기 실패를 아래에서 직접 기록한다.
 trap - ERR
 if rclone --config "$rclone_conf" copyto "$encrypted" "$remote/$name.enc" \
-	&& rclone --config "$rclone_conf" delete --min-age 30d --include 'voicedeal-*.dump.enc' "$remote"; then
+	&& rclone --config "$rclone_conf" copyto "$checksum" "$remote/$name.sha256" \
+	&& rclone --config "$rclone_conf" delete --min-age 30d --include 'voicedeal-*.dump.enc' --include 'voicedeal-*.dump.sha256' "$remote"; then
 	echo "Drive 보관 완료: $remote/$name.enc"
 	write_status OK "$name.enc"
 else

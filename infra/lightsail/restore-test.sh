@@ -23,6 +23,16 @@ if [[ ${1:-} == --drive ]]; then
 	[[ -n $latest ]] || { echo "Drive에 백업이 없습니다." >&2; exit 1; }
 	rclone --config "$rclone_conf" copyto "$remote/$latest" "$work/backup.enc"
 	openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$pass_file" -in "$work/backup.enc" -out "$work/backup.dump"
+	# 함께 올린 원본 해시가 있으면 풀어 낸 덤프와 맞춰 본다(바뀐 파일을 믿지 않게, 2026-11-11 점검 ⑳). 예전 백업에는 없다.
+	sum_name="${latest%.enc}.sha256"
+	if rclone --config "$rclone_conf" copyto "$remote/$sum_name" "$work/backup.sha256" 2>/dev/null; then
+		expected=$(tr -d '[:space:]' < "$work/backup.sha256")
+		actual=$(sha256sum "$work/backup.dump" | cut -d' ' -f1)
+		[[ $expected == "$actual" ]] || { echo "해시가 맞지 않습니다: Drive 사본이 바뀌었거나 깨졌습니다 ($latest)" >&2; exit 1; }
+		echo "해시 확인: 원본과 같음"
+	else
+		echo "해시 파일이 없는 예전 백업이라 해시 확인은 건너뜀"
+	fi
 	source="Drive $latest"
 else
 	latest=$(ls -1t "$dir"/voicedeal-*.dump 2>/dev/null | head -n 1 || true)
