@@ -30,9 +30,9 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.DevHeaderAuthenticationFilter;
-import com.voicedeal.sevenpoker.SevenPokerService.ChoiceRequest;
-import com.voicedeal.sevenpoker.SevenPokerService.CreateRoomRequest;
-import com.voicedeal.sevenpoker.SevenPokerService.RoomRequest;
+import com.voicedeal.sevenpoker.StudPokerService.ChoiceRequest;
+import com.voicedeal.poker.PokerRoomService.CreateRoomRequest;
+import com.voicedeal.poker.PokerRoomService.RoomRequest;
 import com.voicedeal.user.UserService;
 
 /**

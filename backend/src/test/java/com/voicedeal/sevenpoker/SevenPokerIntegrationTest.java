@@ -42,12 +42,12 @@ import com.voicedeal.blackjack.BlackjackService;
 import com.voicedeal.card.Card;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.DevHeaderAuthenticationFilter;
-import com.voicedeal.sevenpoker.SevenPokerService.ActionRequest;
-import com.voicedeal.sevenpoker.SevenPokerService.ChoiceRequest;
-import com.voicedeal.sevenpoker.SevenPokerService.CreateRoomRequest;
+import com.voicedeal.sevenpoker.StudPokerService.ActionRequest;
+import com.voicedeal.sevenpoker.StudPokerService.ChoiceRequest;
+import com.voicedeal.poker.PokerRoomService.CreateRoomRequest;
 import com.voicedeal.sevenpoker.SevenPokerService.HandView;
 import com.voicedeal.sevenpoker.SevenPokerService.PlayerView;
-import com.voicedeal.sevenpoker.SevenPokerService.RoomRequest;
+import com.voicedeal.poker.PokerRoomService.RoomRequest;
 import com.voicedeal.sevenpoker.SevenPokerService.RoomView;
 import com.voicedeal.user.UserService;
 

@@ -11,6 +11,7 @@ import java.util.TreeSet;
 
 import com.voicedeal.card.Card;
 import com.voicedeal.card.CardSource;
+import com.voicedeal.poker.PokerRound;
 
 /**
  * 세븐 포커와 하이로우가 같이 쓰는 한 판의 진행(백엔드 점검 3-2). 좌석은 0부터 차례 순서다.
@@ -20,7 +21,7 @@ import com.voicedeal.card.CardSource;
  * 숨은 카드는 {@link #downCardsFor}로만 꺼내 본인 외에는 새지 않게 한다.
  * 베팅이 끝난 뒤(정산·선언)와 정산 방식만 게임마다 다르다({@link #finishBetting}, {@link #settleHands}).
  */
-public abstract class StudRound {
+public abstract class StudRound implements PokerRound {
 
 	public enum Phase {
 		/** 모두 버릴 카드와 공개할 카드를 고르는 중이다. */

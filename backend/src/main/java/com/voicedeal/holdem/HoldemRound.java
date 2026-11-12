@@ -10,6 +10,7 @@ import com.voicedeal.card.Card;
 import com.voicedeal.card.CardSource;
 import com.voicedeal.card.Rank;
 import com.voicedeal.card.Suit;
+import com.voicedeal.poker.PokerRound;
 import com.voicedeal.poker.StandardHand;
 
 /**
@@ -18,7 +19,7 @@ import com.voicedeal.poker.StandardHand;
  * 카드는 행동마다 공급원에서 받으며, 남은 덱을 어떻게 보관할지는 API 계층이 정한다.
  * 숨은 카드는 {@link #holeCardsFor}로만 꺼내 본인 외에는 새지 않게 한다.
  */
-public final class HoldemRound {
+public final class HoldemRound implements PokerRound {
 
 	public enum Phase {
 		BETTING, SETTLED
