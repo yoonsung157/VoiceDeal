@@ -272,6 +272,8 @@ cd backend
 
 `test-db`는 처음 한 번 테스트 DB를 만들며 기존 DB는 그대로 둡니다. `test-env`는 `env`와 마찬가지로 현재 PowerShell 프로세스에만 환경변수를 설정합니다.
 
+새 통합 테스트는 임시 스키마를 직접 만들지 않고 `support/TestSchema`를 씁니다. `TestSchema.create("약어")`로 `vd_<약어>_<32자리>` 이름을 만들고, `@DynamicPropertySource`에서 `register(registry)`(접속·Flyway·예약 작업 끄기), 끝날 때 `drop()`을 부릅니다. 앱 전체를 한 스키마에 같이 띄워도 되면 `PostgresIntegrationTest`를 상속합니다.
+
 작업용 Java와 Maven 다운로드·캐시는 `.tools/`에 둘 수 있으며 Git에 포함하지 않습니다. 이 폴더는 재현에 필수인 소스가 아니므로 다른 환경에서는 Java 21을 별도로 준비합니다.
 
 ## 배포 — AWS EC2 (서울)
