@@ -14,8 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.voicedeal.blackjack.BlackjackSettlement.HandResult;
 import com.voicedeal.card.Card;
 import com.voicedeal.card.CardStack;
+import com.voicedeal.chip.ChipLedger;
 import com.voicedeal.chip.ChipService;
-import com.voicedeal.chip.ChipTransactionRepository;
 import com.voicedeal.chip.ChipTransactionType;
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.IdempotentRequests;
@@ -77,20 +77,23 @@ public class BlackjackService {
 	private final IdempotentRequests requests;
 	private final GameSessionRepository sessions;
 	private final BlackjackRepository blackjack;
-	private final ChipTransactionRepository transactions;
+	private final ChipLedger ledger;
 	private final BlackjackShoeFactory shoes;
 	private final ObjectMapper mapper;
+	/** game_rounds.rules_snapshot. 바뀌지 않으므로 서비스가 뜰 때 한 번 만든다. */
+	private final String rulesSnapshot;
 
 	public BlackjackService(UserRepository users, IdempotentRequests requests, GameSessionRepository sessions,
-			BlackjackRepository blackjack, ChipTransactionRepository transactions, BlackjackShoeFactory shoes,
+			BlackjackRepository blackjack, ChipLedger ledger, BlackjackShoeFactory shoes,
 			ObjectMapper mapper) {
 		this.users = users;
 		this.requests = requests;
 		this.sessions = sessions;
 		this.blackjack = blackjack;
-		this.transactions = transactions;
+		this.ledger = ledger;
 		this.shoes = shoes;
 		this.mapper = mapper;
+		this.rulesSnapshot = rulesSnapshot(mapper);
 	}
 
 	/** 오래 방치된 판을 먼저 끝내야 하므로 조회도 사용자 행을 잠근다. */
@@ -141,7 +144,7 @@ public class BlackjackService {
 
 		long actionRequestId = requests.begin(userId, request.requestId(), ACTION_START, hash);
 		int roundNo = lastRoundNo + 1;
-		long roundId = sessions.createRound(seat.sessionId(), roundNo, rulesSnapshot());
+		long roundId = sessions.createRound(seat.sessionId(), roundNo, rulesSnapshot);
 		balance = debit(userId, actionRequestId, roundId, seat.sessionPlayerId(), "HAND_1", stake, balance);
 
 		CardStack shoe = new CardStack(shoes.newShoe());
@@ -271,10 +274,7 @@ public class BlackjackService {
 	private long debit(long userId, long actionRequestId, long roundId, long sessionPlayerId, String target,
 			long amount, long balance) {
 		long betId = blackjack.insertBet(roundId, sessionPlayerId, target, amount);
-		long after = balance - amount;
-		users.updateBalance(userId, after);
-		transactions.insert(userId, actionRequestId, betId, ChipTransactionType.BET_DEBIT, -amount, after);
-		return after;
+		return ledger.debit(userId, balance, amount, actionRequestId, betId, ChipTransactionType.BET_DEBIT);
 	}
 
 	/**
@@ -290,6 +290,7 @@ public class BlackjackService {
 			outcomes.put("HAND_" + (i + 1), outcome);
 			outcomes.put("DOUBLE_" + (i + 1), outcome);
 		}
+		List<ChipLedger.Move> payouts = new ArrayList<>();
 		for (var entry : bets.entrySet()) {
 			BlackjackRepository.Bet bet = entry.getValue();
 			long payout;
@@ -304,14 +305,11 @@ public class BlackjackService {
 				outcome = handOutcome == HandOutcome.BLACKJACK ? "WIN" : handOutcome.name();
 			}
 			blackjack.settleBet(bet.id(), outcome, payout);
-			if (payout > 0) {
-				balance += payout;
-				users.updateBalance(userId, balance);
-				transactions.insert(userId, actionRequestId, bet.id(), ChipTransactionType.SETTLEMENT, payout, balance);
-			}
+			payouts.add(ChipLedger.Move.credit(bet.id(), ChipTransactionType.SETTLEMENT, payout));
 		}
 		sessions.settleRound(roundId);
-		return balance;
+		// 손마다 SETTLEMENT 한 줄(지급 0은 건너뜀), 잔액 쓰기는 한 번.
+		return ledger.apply(userId, balance, actionRequestId, payouts);
 	}
 
 	static RoundView view(UUID requestId, long roundId, int roundNo, long version, BlackjackRound round,
@@ -367,7 +365,7 @@ public class BlackjackService {
 		}
 	}
 
-	private String rulesSnapshot() {
+	private static String rulesSnapshot(ObjectMapper mapper) {
 		Map<String, Object> rules = new LinkedHashMap<>();
 		rules.put("gameType", GAME_TYPE);
 		rules.put("rulesVersion", RULES_VERSION);
