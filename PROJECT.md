@@ -31,6 +31,7 @@
 - 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 백엔드 점검 묶음 B(포커 왕복 줄이기)·D(포커 중복 합치기) · `C:/Users/yoons/vd-worktrees/poker-perf` · `codex/poker-perf` · `backend/.../sevenpoker/`·`holdem/`·`hilo/`와 그 테스트만
 - 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 백엔드 점검 묶음 C(2-1 알림 모아 보내기·2-8 공유 테이블 조회·주기 조회)와 3-5(크래시·경주 중복) · `C:/Users/yoons/vd-worktrees/shared-table-perf` · `codex/shared-table-perf` · `backend/.../livetable/`·`crash/`·`raccoonrace/`·`BaccaratTableRules`·`DragonTigerTableRules`와 그 테스트
 - 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 백엔드 점검 묶음 E(1인 게임 칩 이동 한 곳으로, 2-9 1인 게임 부분) · `C:/Users/yoons/vd-worktrees/chip-moves` · `codex/chip-moves` · `chip/ChipService`·`ChipTransactionRepository`·`IdleRounds`, `roulette/`·`slot/`·`sicbo/`·`raccoonhunt/`·`squeeze/`·`blackjack/`·`videopoker/`·`ultimateholdem/`(포커·공유 테이블·`GameSessionRepository`·DB 마이그레이션은 건드리지 않음)
+- 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 다음에 할 일 2번: 끊긴 테스트가 남긴 임시 스키마 자동 정리 · `C:/Users/yoons/vd-worktrees/stale-test-schemas` · `codex/stale-test-schemas` · `backend/src/test/java/com/voicedeal/support/`(새 도우미)·스키마를 만드는 통합 테스트들의 시작 부분
 
 ## 사용자 지시 작업 — 최우선
 
