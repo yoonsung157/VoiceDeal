@@ -1,5 +1,6 @@
 package com.voicedeal.game;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.context.annotation.Profile;
@@ -129,21 +130,37 @@ public class GameSessionRepository {
 	 * 판 사이에 다른 게임을 시작해 두면 다음 판 도중 잔액이 엔진과 어긋날 수 있기 때문이다.
 	 */
 	public void requireNotSeatedInSevenPoker(long userId) {
-		if (findOpenSeat(userId, "SEVEN_POKER").isPresent()) {
+		List<String> seated = pokerGamesSeatedAt(userId);
+		if (seated.contains("SEVEN_POKER")) {
 			throw ApiException.conflict("SEATED_IN_SEVEN_POKER", "세븐 포커 방에 앉아 있는 동안에는 다른 게임을 시작할 수 없습니다.");
 		}
-		if (findOpenSeat(userId, "HOLDEM").isPresent()) {
+		if (seated.contains("HOLDEM")) {
 			throw ApiException.conflict("SEATED_IN_HOLDEM", "홀덤 방에 앉아 있는 동안에는 다른 게임을 시작할 수 없습니다.");
 		}
-		if (findOpenSeat(userId, "HILO").isPresent()) {
+		if (seated.contains("HILO")) {
 			throw ApiException.conflict("SEATED_IN_HILO", "하이로우 방에 앉아 있는 동안에는 다른 게임을 시작할 수 없습니다.");
 		}
 	}
 
+	/**
+	 * 사용자가 앉아 있는 포커 게임 종류. 예전에는 게임마다 한 번씩 세 번 조회했는데, 모든 1인 게임 베팅이 이것을 부르므로
+	 * 한 번으로 줄였다(2026-11-12 백엔드 점검 2-9).
+	 */
+	private List<String> pokerGamesSeatedAt(long userId) {
+		return jdbc.sql("""
+				SELECT DISTINCT s.game_type
+				FROM game_sessions s JOIN session_players sp ON sp.session_id = s.id
+				WHERE sp.user_id = :userId AND sp.left_at IS NULL AND s.status = 'OPEN'
+				  AND s.game_type IN ('SEVEN_POKER', 'HOLDEM', 'HILO')
+				""")
+				.param("userId", userId)
+				.query(String.class)
+				.list();
+	}
+
 	/** 세븐 포커·홀덤·하이로우 방에 앉아 있는지. 포커 칩은 잔액에서 바로 나가므로 잔액을 바꾸는 다른 기능이 이 값을 확인한다. */
 	public boolean seatedAtPokerTable(long userId) {
-		return findOpenSeat(userId, "SEVEN_POKER").isPresent() || findOpenSeat(userId, "HOLDEM").isPresent()
-				|| findOpenSeat(userId, "HILO").isPresent();
+		return !pokerGamesSeatedAt(userId).isEmpty();
 	}
 
 	/** 접수됐지만 정산되지 않은 베팅이 있으면 무료 충전을 막는다. */
