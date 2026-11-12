@@ -27,6 +27,7 @@
 - 배포는 한 번에 한 세션만 한다(배포 스크립트의 서버 잠금이 막는다). 배포하는 동안 자기 줄에 "배포 중"을 적는다.
 
 ### 목록
+- 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 다음에 할 일 3번: "현재 상황 요약" 짧게 다듬기 · `C:/Users/yoons/vd-worktrees/summary-trim` · `codex/summary-trim` · `PROJECT.md`(현재 상황 요약·작업 및 문서 관리 원칙)·`docs/진행기록.md` · **끝날 때까지 다른 세션은 현재 상황 요약을 고치지 말아 주세요**
 
 ## 사용자 지시 작업 — 최우선
 
