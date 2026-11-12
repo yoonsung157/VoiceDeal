@@ -30,6 +30,7 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 
 import com.voicedeal.common.ApiException;
 import com.voicedeal.common.DevHeaderAuthenticationFilter;
+import com.voicedeal.sevenpoker.SevenPokerService.ChoiceRequest;
 import com.voicedeal.sevenpoker.SevenPokerService.CreateRoomRequest;
 import com.voicedeal.sevenpoker.SevenPokerService.RoomRequest;
 import com.voicedeal.user.UserService;
@@ -119,9 +120,16 @@ class SevenPokerSocketIntegrationTest {
 			room.assertQuiet();
 
 			// 판 시작은 한 트랜잭션에서 여러 번 바뀌어도 알림은 한 번이다.
-			poker.start(host, roomId, new RoomRequest(UUID.randomUUID()));
+			long roundId = poker.start(host, roomId, new RoomRequest(UUID.randomUUID())).hand().roundId();
 			room.next();
 			room.assertQuiet();
+			// 판 시작은 로비에 보이는 값(진행 중)이 바뀌므로 로비에도 간다.
+			assertThat(lobby.next()).isEqualTo("{\"type\":\"rooms-changed\"}");
+
+			// 초이스처럼 방 안만 바뀌면 그 방에만 보내고 로비에는 보내지 않는다(백엔드 점검 2-3).
+			poker.choose(host, roundId, new ChoiceRequest(UUID.randomUUID(), 0, 1));
+			assertThat(room.next()).isEqualTo("{\"type\":\"room-changed\",\"roomId\":" + roomId + "}");
+			lobby.assertQuiet();
 		} finally {
 			roomSession.close();
 			lobbySession.close();

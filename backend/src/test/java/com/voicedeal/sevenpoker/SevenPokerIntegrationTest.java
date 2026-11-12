@@ -290,6 +290,36 @@ class SevenPokerIntegrationTest {
 		assertThat(player(poker.room(host, roomId).hand(), 2).downCards()).isEmpty();
 	}
 
+	/** 쓰기 응답은 DB를 다시 읽지 않고 손에 있는 판으로 만들지만, 다시 조회한 것과 같아야 한다(백엔드 점검 2-2). */
+	@Test
+	void writeResponsesMatchAFreshRead() {
+		long host = newUser();
+		long guest = newUser();
+		long roomId = create(host);
+		join(guest, roomId);
+		decks.next.add(Cards.list(BASIC));
+		RoomView started = poker.start(host, roomId, new RoomRequest(UUID.randomUUID()));
+		assertSameAsFreshRead(started, host, roomId);
+		long roundId = started.hand().roundId();
+
+		assertSameAsFreshRead(poker.choose(host, roundId, new ChoiceRequest(UUID.randomUUID(), 0, 3)), host, roomId);
+		assertSameAsFreshRead(poker.choose(guest, roundId, new ChoiceRequest(UUID.randomUUID(), 0, 3)), guest, roomId);
+		assertSameAsFreshRead(act(guest, roomId, SevenPokerAction.BBING), guest, roomId);
+		RoomView settled = act(host, roomId, SevenPokerAction.DIE);
+		assertThat(settled.hand().phase()).isEqualTo(SevenPokerRound.Phase.SETTLED);
+		assertThat(settled.hand().deadlineAt()).isNull();
+		assertSameAsFreshRead(settled, host, roomId);
+	}
+
+	private void assertSameAsFreshRead(RoomView response, long userId, long roomId) {
+		RoomView fresh = poker.room(userId, roomId);
+		assertThat(response.hand()).isEqualTo(fresh.hand());
+		assertThat(response.seats()).isEqualTo(fresh.seats());
+		assertThat(response.hostUserId()).isEqualTo(fresh.hostUserId());
+		assertThat(response.nextHandAt()).isEqualTo(fresh.nextHandAt());
+		assertThat(response.balance()).isEqualTo(fresh.balance());
+	}
+
 	@Test
 	void sameRequestReplaysAndStaleOrWrongTurnIsRejected() {
 		long host = newUser();

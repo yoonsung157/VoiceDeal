@@ -109,20 +109,29 @@ public class HoldemService {
 	record Stored(HoldemRound.State round, List<Card> deck, List<Player> players, Set<Integer> timedOut) {
 	}
 
-	/** 한 요청 안에서 다루는 판. */
+	/**
+	 * 한 요청 안에서 다루는 판. row(상태·버전)와 deadline은 이 요청에서 저장한 대로 따라가므로, 응답을 만들 때 DB에서 다시 읽지 않는다.
+	 */
 	private static final class Hand {
-		final GameSessionRepository.Round row;
+		GameSessionRepository.Round row;
+		Instant deadline;
 		final List<Player> players;
 		final HoldemRound round;
 		final CardStack deck;
 		final Set<Integer> timedOut;
 
-		Hand(GameSessionRepository.Round row, Stored stored) {
+		Hand(GameSessionRepository.Round row, Stored stored, Instant deadline) {
 			this.row = row;
+			this.deadline = deadline;
 			this.players = stored.players();
 			this.round = HoldemRound.restore(stored.round());
 			this.deck = new CardStack(stored.deck());
 			this.timedOut = new TreeSet<>(stored.timedOut());
+		}
+
+		/** game_rounds의 버전을 하나 올린 것(bumpVersion·settleRound)을 따라간다. */
+		void bumped(String status) {
+			row = new GameSessionRepository.Round(row.id(), row.sessionId(), row.roundNo(), status, row.version() + 1);
 		}
 
 		int seatOf(long userId) {
@@ -170,21 +179,24 @@ public class HoldemService {
 		Room room = holdem.findRoom(roomId).orElseThrow(HoldemService::roomNotFound);
 		List<SeatRow> seats = holdem.seats(roomId);
 		// 자리 비움을 풀 때만 방을 잠그고 다시 확인한다(다음 판 시작과 겹치지 않게, 2026-11-11 점검 ㉑).
+		boolean awayCleared = false;
 		if (seats.stream().anyMatch(seat -> seat.userId() == userId && seat.away())) {
 			room = holdem.lockRoom(roomId).orElseThrow(HoldemService::roomNotFound);
 			seats = holdem.seats(roomId);
-			seats.stream()
-					.filter(seat -> seat.userId() == userId && seat.away())
-					.forEach(seat -> {
-						holdem.setAway(seat.sessionPlayerId(), false);
-						notifier.roomChanged(roomId);
-					});
+			for (SeatRow seat : seats) {
+				if (seat.userId() == userId && seat.away()) {
+					holdem.setAway(seat.sessionPlayerId(), false);
+					notifier.handChanged(roomId);
+					awayCleared = true;
+				}
+			}
 		}
 		// 앉은 사람이 방 화면을 열면 활동으로 센다(오래 활동 없는 방 정리 기준).
 		if (seats.stream().anyMatch(seat -> seat.userId() == userId)) {
 			holdem.touch(roomId);
 		}
-		return view(null, room, userId);
+		// 자리 비움을 풀었으면 방·좌석을 다시 읽고, 아니면 방금 읽은 것으로 화면을 만든다.
+		return awayCleared ? view(null, room, userId, null) : view(null, room, seats, userId, null);
 	}
 
 	// --- 방 ---
@@ -207,7 +219,7 @@ public class HoldemService {
 		long roomId = holdem.createRoom(name, userId);
 		holdem.addSeat(roomId, userId, 1);
 		notifier.roomChanged(roomId);
-		RoomView response = view(request.requestId(), holdem.findRoom(roomId).orElseThrow(), userId);
+		RoomView response = view(request.requestId(), holdem.findRoom(roomId).orElseThrow(), userId, null);
 		requests.complete(actionRequestId, response);
 		return response;
 	}
@@ -241,7 +253,7 @@ public class HoldemService {
 			holdem.scheduleNextHand(roomId, NEXT_HAND_SECONDS);
 		}
 		notifier.roomChanged(roomId);
-		RoomView response = view(request.requestId(), room, userId);
+		RoomView response = view(request.requestId(), room, userId, null);
 		requests.complete(actionRequestId, response);
 		return response;
 	}
@@ -260,7 +272,8 @@ public class HoldemService {
 		if (replayed.isPresent()) {
 			return replayed.get();
 		}
-		SeatRow mine = holdem.seats(roomId).stream()
+		List<SeatRow> seats = holdem.seats(roomId);
+		SeatRow mine = seats.stream()
 				.filter(seat -> seat.userId() == userId)
 				.findFirst()
 				.orElseThrow(() -> ApiException.conflict("NOT_SEATED", "이 방에 앉아 있지 않습니다."));
@@ -276,10 +289,10 @@ public class HoldemService {
 			}
 		}
 		else {
-			removeSeat(room, mine);
+			removeSeat(room, mine, new ArrayList<>(seats));
 		}
-		notifier.roomChanged(roomId);
-		RoomView response = view(request.requestId(), holdem.findRoom(roomId).orElse(room), userId);
+		notifier.handChanged(roomId);
+		RoomView response = view(request.requestId(), holdem.findRoom(roomId).orElse(room), userId, hand);
 		requests.complete(actionRequestId, response);
 		return response;
 	}
@@ -303,11 +316,11 @@ public class HoldemService {
 		}
 
 		long actionRequestId = requests.begin(userId, request.requestId(), ACTION_START, hash);
-		if (!startHand(room)) {
+		Hand hand = startHand(room);
+		if (hand == null) {
 			throw ApiException.conflict("NOT_ENOUGH_PLAYERS", "칩이 있는 사람이 2명 이상 앉아 있어야 시작할 수 있습니다.");
 		}
-		notifier.roomChanged(roomId);
-		RoomView response = view(request.requestId(), holdem.findRoom(roomId).orElse(room), userId);
+		RoomView response = view(request.requestId(), holdem.findRoom(roomId).orElse(room), userId, hand);
 		requests.complete(actionRequestId, response);
 		return response;
 	}
@@ -356,8 +369,8 @@ public class HoldemService {
 		hand.timedOut.remove(seat);
 		hand.round.act(seat, action, raiseTo, hand.deck);
 		afterChange(room, hand, HoldemRules.BET_SECONDS);
-		notifier.roomChanged(room.id());
-		RoomView response = view(request.requestId(), room, userId);
+		notifier.handChanged(room.id());
+		RoomView response = view(request.requestId(), room, userId, hand);
 		requests.complete(actionRequestId, response);
 		return response;
 	}
@@ -380,7 +393,7 @@ public class HoldemService {
 		hand.timedOut.add(hand.round.actor());
 		hand.round.timeout(hand.deck);
 		afterChange(room, hand, HoldemRules.BET_SECONDS);
-		notifier.roomChanged(room.id());
+		notifier.handChanged(room.id());
 	}
 
 	/** 예약 시각이 지난 방의 다음 판을 시작한다. 사람이 모자라면 예약만 지운다. */
@@ -394,7 +407,7 @@ public class HoldemService {
 		if (sessions.inProgressRoundId(roomId).isEmpty()) {
 			startHand(room);
 		}
-		notifier.roomChanged(roomId);
+		notifier.handChanged(roomId);
 	}
 
 	/**
@@ -407,8 +420,9 @@ public class HoldemService {
 		if (room == null || !holdem.isIdle(roomId, SevenPokerRules.IDLE_ROOM_MINUTES)) {
 			return;
 		}
-		for (SeatRow seat : holdem.seats(roomId)) {
-			removeSeat(room, seat);
+		List<SeatRow> seats = new ArrayList<>(holdem.seats(roomId));
+		for (SeatRow seat : List.copyOf(seats)) {
+			room = removeSeat(room, seat, seats);
 		}
 		holdem.closeRoom(roomId);
 		notifier.roomChanged(roomId);
@@ -420,27 +434,26 @@ public class HoldemService {
 	 * 자리 비움·나가기 예약·칩이 없는 사람을 먼저 일으킨 뒤 남은 사람이 2명 이상이면 판을 연다.
 	 * 버튼을 다음 사람에게 넘기고, 블라인드는 서버가 만든 HOLDEM_BLIND 요청으로 낸다. 모두 이 판의 베팅 행을 하나씩 갖는다.
 	 */
-	private boolean startHand(Room room) {
-		for (SeatRow seat : holdem.seats(room.id())) {
+	private Hand startHand(Room room) {
+		List<SeatRow> seats = new ArrayList<>(holdem.seats(room.id()));
+		for (SeatRow seat : List.copyOf(seats)) {
 			if (seat.away() || seat.leaveAfterHand()) {
-				removeSeat(room, seat);
+				room = removeSeat(room, seat, seats);
 			}
 		}
-		List<SeatRow> seats = holdem.seats(room.id());
 		Map<Long, Long> balances = lockUsers(seats.stream().map(SeatRow::userId).toList());
-		for (SeatRow seat : seats) {
+		for (SeatRow seat : List.copyOf(seats)) {
 			if (balances.get(seat.userId()) <= 0) {
-				removeSeat(room, seat);
+				room = removeSeat(room, seat, seats);
 			}
 		}
-		seats = holdem.seats(room.id());
 		if (seats.size() < HoldemRules.MIN_SEATS) {
 			holdem.scheduleNextHand(room.id(), null);
-			return false;
+			return null;
 		}
 
-		// 버튼은 지난 버튼 다음 좌석 번호의 사람(처음이면 첫 사람)에게 간다.
-		Integer previous = holdem.findRoom(room.id()).map(Room::buttonSeatNo).orElse(null);
+		// 버튼은 지난 버튼 다음 좌석 번호의 사람(처음이면 첫 사람)에게 간다. 버튼은 판을 열 때만 바뀌므로 잠근 방의 값이 최신이다.
+		Integer previous = room.buttonSeatNo();
 		int button = 0;
 		if (previous != null) {
 			for (int i = 0; i < seats.size(); i++) {
@@ -480,14 +493,15 @@ public class HoldemService {
 			}
 		}
 		Hand hand = new Hand(new GameSessionRepository.Round(roundId, room.id(), roundNo, "IN_PROGRESS", 0),
-				new Stored(round.state(), deck.remaining(), players, Set.of()));
-		holdem.insertRound(roundId, round.phase(), json(hand), HoldemRules.BET_SECONDS);
+				new Stored(round.state(), deck.remaining(), players, Set.of()), null);
+		hand.deadline = holdem.insertRound(roundId, round.phase(), json(hand), HoldemRules.BET_SECONDS);
 		holdem.scheduleNextHand(room.id(), null);
+		notifier.roomChanged(room.id());
 		// 블라인드만으로 모두 올인이면 바로 끝난다.
 		if (round.phase() == HoldemRound.Phase.SETTLED) {
-			settle(room, hand);
+			settle(room, hand, seats);
 		}
-		return true;
+		return hand;
 	}
 
 	/**
@@ -495,8 +509,9 @@ public class HoldemService {
 	 * 아니면 상태를 저장하고 판 버전을 올린다.
 	 */
 	private void afterChange(Room room, Hand hand, Integer resetSeconds) {
+		List<SeatRow> seats = holdem.seats(room.id());
 		Set<Long> leaving = new TreeSet<>();
-		for (SeatRow seat : holdem.seats(room.id())) {
+		for (SeatRow seat : seats) {
 			if (seat.leaveAfterHand()) {
 				leaving.add(seat.sessionPlayerId());
 			}
@@ -507,18 +522,19 @@ public class HoldemService {
 			round.act(round.actor(), HoldemAction.FOLD, 0, hand.deck);
 		}
 		if (round.phase() == HoldemRound.Phase.SETTLED) {
-			settle(room, hand);
+			settle(room, hand, seats);
 			return;
 		}
-		holdem.updateRound(hand.row.id(), round.phase(), json(hand), resetSeconds);
+		hand.deadline = holdem.updateRound(hand.row.id(), round.phase(), json(hand), resetSeconds);
 		sessions.bumpVersion(hand.row.id());
+		hand.bumped("IN_PROGRESS");
 	}
 
 	/**
 	 * 받지 않은 베팅 반환(POT_RETURN)과 팟 지급(SETTLEMENT)을 사용자마다 서버가 만든 정산 요청에 기록한다.
 	 * 지급 0은 거래를 만들지 않는다. 판이 끝나면 나가기 예약자는 일어나고, 시간 초과된 사람은 자리 비움이 된다.
 	 */
-	private void settle(Room room, Hand hand) {
+	private void settle(Room room, Hand hand, List<SeatRow> seats) {
 		long roundId = hand.row.id();
 		HoldemRound round = hand.round;
 		HoldemPots settlement = round.settlement();
@@ -539,18 +555,19 @@ public class HoldemService {
 			if (payout > 0) {
 				long actionRequestId = requests.begin(player.userId(), UUID.randomUUID(), ACTION_SETTLE,
 						RequestHash.of(ACTION_SETTLE, "round=" + roundId));
+				// 잔액은 마지막 값으로 한 번만 쓰고, 거래 두 줄의 balance_after는 단계마다의 값을 남긴다.
+				long afterReturn = returned > 0 ? balance + returned : balance;
+				long afterPayout = payout > returned ? afterReturn + payout - returned : afterReturn;
+				users.updateBalance(player.userId(), afterPayout);
 				if (returned > 0) {
-					balance += returned;
-					users.updateBalance(player.userId(), balance);
 					transactions.insert(player.userId(), actionRequestId, bet.id(), ChipTransactionType.POT_RETURN,
-							returned, balance);
+							returned, afterReturn);
 				}
 				if (payout > returned) {
-					balance += payout - returned;
-					users.updateBalance(player.userId(), balance);
 					transactions.insert(player.userId(), actionRequestId, bet.id(), ChipTransactionType.SETTLEMENT,
-							payout - returned, balance);
+							payout - returned, afterPayout);
 				}
+				balance = afterPayout;
 				requests.complete(actionRequestId, Map.of("roundId", roundId, "payout", payout));
 			}
 			if (balance != round.stack(seat)) {
@@ -567,9 +584,11 @@ public class HoldemService {
 			}
 		}
 		sessions.settleRound(roundId);
-		holdem.updateRound(roundId, round.phase(), json(hand), null);
+		hand.bumped("SETTLED");
+		hand.deadline = holdem.updateRound(roundId, round.phase(), json(hand), null);
 
-		for (SeatRow seat : holdem.seats(room.id())) {
+		List<SeatRow> remaining = new ArrayList<>(seats);
+		for (SeatRow seat : seats) {
 			int engineSeat = -1;
 			for (int i = 0; i < hand.players.size(); i++) {
 				if (hand.players.get(i).sessionPlayerId() == seat.sessionPlayerId()) {
@@ -577,34 +596,39 @@ public class HoldemService {
 				}
 			}
 			if (seat.leaveAfterHand()) {
-				removeSeat(room, seat);
+				room = removeSeat(room, seat, remaining);
 			}
 			else if (hand.timedOut.contains(engineSeat)) {
 				holdem.setAway(seat.sessionPlayerId(), true);
 			}
 		}
-		holdem.scheduleNextHand(room.id(),
-				holdem.seats(room.id()).size() >= HoldemRules.MIN_SEATS ? NEXT_HAND_SECONDS : null);
+		holdem.scheduleNextHand(room.id(), remaining.size() >= HoldemRules.MIN_SEATS ? NEXT_HAND_SECONDS : null);
+		notifier.roomChanged(room.id());
 	}
 
-	/** 자리를 비우고, 방장이면 가장 먼저 앉은 사람에게 넘기며, 아무도 없으면 방을 닫는다. */
-	private void removeSeat(Room room, SeatRow seat) {
+	/**
+	 * 자리를 비우고, 방장이면 가장 먼저 앉은 사람에게 넘기며, 아무도 없으면 방을 닫는다.
+	 * seats는 방 잠금을 잡은 뒤 읽은 지금 앉은 좌석이고 여기서 뺀다. 방장이 바뀌면 바뀐 방을 돌려준다(다시 읽지 않기 위해).
+	 */
+	private Room removeSeat(Room room, SeatRow seat, List<SeatRow> seats) {
 		holdem.leaveSeat(seat.sessionPlayerId());
-		List<SeatRow> remaining = holdem.seats(room.id());
-		if (remaining.isEmpty()) {
+		seats.removeIf(other -> other.sessionPlayerId() == seat.sessionPlayerId());
+		notifier.roomChanged(room.id());
+		if (seats.isEmpty()) {
 			holdem.closeRoom(room.id());
-			return;
+			return room;
 		}
-		long host = holdem.findRoom(room.id()).map(Room::hostUserId).orElse(room.hostUserId());
-		if (host == seat.userId()) {
-			SeatRow earliest = remaining.stream()
+		if (room.hostUserId() == seat.userId()) {
+			SeatRow earliest = seats.stream()
 					.min((a, b) -> Long.compare(a.sessionPlayerId(), b.sessionPlayerId()))
 					.orElseThrow();
 			holdem.setHost(room.id(), earliest.userId());
+			room = new Room(room.id(), room.name(), earliest.userId(), room.nextHandAt(), room.buttonSeatNo());
 		}
-		if (remaining.size() < HoldemRules.MIN_SEATS) {
+		if (seats.size() < HoldemRules.MIN_SEATS) {
 			holdem.scheduleNextHand(room.id(), null);
 		}
+		return room;
 	}
 
 	private void debit(long userId, long actionRequestId, long betId, long amount, long balance) {
@@ -666,9 +690,13 @@ public class HoldemService {
 
 	// --- 화면 정보 ---
 
-	private RoomView view(UUID requestId, Room room, long viewerId) {
-		Room current = holdem.findRoom(room.id()).orElse(room);
-		List<SeatRow> seats = holdem.seats(room.id());
+	/** hand는 이 요청에서 다룬 가장 최근 판이다. null이면 DB에서 가장 최근 판을 읽는다. */
+	private RoomView view(UUID requestId, Room room, long viewerId, Hand hand) {
+		return view(requestId, holdem.findRoom(room.id()).orElse(room), holdem.seats(room.id()), viewerId, hand);
+	}
+
+	/** current·seats는 방금 읽은 방과 지금 앉은 좌석이다. */
+	private RoomView view(UUID requestId, Room current, List<SeatRow> seats, long viewerId, Hand hand) {
 		List<SeatView> seatViews = seats.stream()
 				.map(seat -> new SeatView(seat.seatNo(), seat.userId(), seat.nickname(),
 						seat.userId() == current.hostUserId(), seat.away(), seat.leaveAfterHand(), seat.avatar(), seat.nameFrame(), seat.nameColor()))
@@ -678,13 +706,16 @@ public class HoldemService {
 				.map(SeatRow::seatNo)
 				.findFirst()
 				.orElse(null);
-		HandView hand = sessions.latestRoundId(room.id())
-				.flatMap(sessions::findRound)
-				.map(row -> handView(load(row), viewerId))
-				.orElse(null);
+		Hand latest = hand != null ? hand
+				: holdem.latestRound(current.id())
+						.map(found -> new Hand(
+								new GameSessionRepository.Round(found.id(), current.id(), found.roundNo(), found.status(),
+										found.version()),
+								mapper.readValue(found.state().state(), Stored.class), found.state().deadline()))
+						.orElse(null);
 		long balance = users.findBalance(viewerId).orElseThrow(ChipService::userNotFound);
-		return new RoomView(requestId, room.id(), current.name(), current.hostUserId(), mySeatNo, seatViews,
-				current.nextHandAt(), hand, balance);
+		return new RoomView(requestId, current.id(), current.name(), current.hostUserId(), mySeatNo, seatViews,
+				current.nextHandAt(), latest == null ? null : handView(latest, viewerId), balance);
 	}
 
 	private HandView handView(Hand hand, long viewerId) {
@@ -721,7 +752,7 @@ public class HoldemService {
 		GameSessionRepository.Round row = hand.row;
 		return new HandView(row.id(), row.roundNo(), row.version(), round.phase(), round.street(),
 				hand.players.get(round.button()).seatNo(), hand.players.get(round.smallBlind()).seatNo(),
-				hand.players.get(round.bigBlind()).seatNo(), actorSeatNo, holdem.deadline(row.id()).orElse(null),
+				hand.players.get(round.bigBlind()).seatNo(), actorSeatNo, hand.deadline,
 				round.pot(), round.currentBet(), round.board(), players, myActions, minRaiseTo, maxRaiseTo,
 				round.showdown(), pots);
 	}
@@ -729,8 +760,8 @@ public class HoldemService {
 	// --- 저장 ---
 
 	private Hand load(GameSessionRepository.Round row) {
-		String json = holdem.roundState(row.id()).orElseThrow(HoldemService::roundNotFound);
-		return new Hand(row, mapper.readValue(json, Stored.class));
+		HoldemRepository.RoundState state = holdem.roundState(row.id()).orElseThrow(HoldemService::roundNotFound);
+		return new Hand(row, mapper.readValue(state.state(), Stored.class), state.deadline());
 	}
 
 	/** 끝난 판은 다시 카드를 받지 않으므로 남은 덱을 저장하지 않는다. */

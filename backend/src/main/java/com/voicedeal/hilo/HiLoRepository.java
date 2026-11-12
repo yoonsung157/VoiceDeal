@@ -29,6 +29,14 @@ public class HiLoRepository {
 	public record Bet(long id, long stake) {
 	}
 
+	/** 판 상태 JSON과 마감 시각(없으면 null). */
+	public record RoundState(String state, Instant deadline) {
+	}
+
+	/** 방의 가장 최근 판과 그 상태. */
+	public record LatestRound(long id, int roundNo, String status, long version, RoundState state) {
+	}
+
 	private final JdbcClient jdbc;
 
 	public HiLoRepository(JdbcClient jdbc) {
@@ -134,9 +142,15 @@ public class HiLoRepository {
 				.list();
 	}
 
-	/** 앉은 사람이 방을 보거나 들어오면 활동으로 센다. */
+	/**
+	 * 앉은 사람이 방을 보거나 들어오면 활동으로 센다. 알림마다 앉은 사람 모두가 조회하므로 1분 안에 고친 적이 있으면 건너뛴다
+	 * (빈 방 정리 기준은 30분이라 1분 늦어도 상관없다).
+	 */
 	public void touch(long roomId) {
-		jdbc.sql("UPDATE hilo_rooms SET last_activity_at = now() WHERE session_id = :id").param("id", roomId).update();
+		jdbc.sql("""
+				UPDATE hilo_rooms SET last_activity_at = now()
+				WHERE session_id = :id AND last_activity_at < now() - interval '1 minute'
+				""").param("id", roomId).update();
 	}
 
 	private static final String IDLE = """
@@ -230,47 +244,69 @@ public class HiLoRepository {
 
 	// --- 판 ---
 
-	public void insertRound(long roundId, HiLoRound.Phase phase, String stateJson, int deadlineSeconds) {
-		jdbc.sql("""
+	/** 새 판의 마감 시각을 돌려준다. */
+	public Instant insertRound(long roundId, HiLoRound.Phase phase, String stateJson, int deadlineSeconds) {
+		return jdbc.sql("""
 				INSERT INTO hilo_rounds (round_id, phase, state, deadline_at)
 				VALUES (:id, :phase, CAST(:state AS jsonb), now() + make_interval(secs => :secs))
+				RETURNING deadline_at
 				""")
 				.param("id", roundId)
 				.param("phase", phase.name())
 				.param("state", stateJson)
 				.param("secs", deadlineSeconds)
-				.update();
+				.query((rs, n) -> Optional.ofNullable(instant(rs.getObject("deadline_at", OffsetDateTime.class))))
+				.single()
+				.orElse(null);
 	}
 
-	/** 끝난 판은 마감 시각을 지운다. resetSeconds가 null이면 마감 시각을 그대로 둔다(초이스 도중). */
-	public void updateRound(long roundId, HiLoRound.Phase phase, String stateJson, Integer resetSeconds) {
-		jdbc.sql("""
+	/**
+	 * 끝난 판은 마감 시각을 지운다. resetSeconds가 null이면 마감 시각을 그대로 둔다(초이스 도중).
+	 * 저장한 뒤의 마감 시각(없으면 null)을 돌려준다.
+	 */
+	public Instant updateRound(long roundId, HiLoRound.Phase phase, String stateJson, Integer resetSeconds) {
+		return jdbc.sql("""
 				UPDATE hilo_rounds SET phase = :phase, state = CAST(:state AS jsonb),
 					deadline_at = CASE
 						WHEN :phase = 'SETTLED' THEN NULL
 						WHEN CAST(:secs AS integer) IS NULL THEN deadline_at
 						ELSE now() + make_interval(secs => CAST(:secs AS integer)) END
 				WHERE round_id = :id
+				RETURNING deadline_at
 				""")
 				.param("phase", phase.name())
 				.param("state", stateJson)
 				.param("secs", resetSeconds, java.sql.Types.INTEGER)
 				.param("id", roundId)
-				.update();
+				.query((rs, n) -> Optional.ofNullable(instant(rs.getObject("deadline_at", OffsetDateTime.class))))
+				.single()
+				.orElse(null);
 	}
 
-	public Optional<String> roundState(long roundId) {
-		return jdbc.sql("SELECT state::text FROM hilo_rounds WHERE round_id = :id")
+	/** 판 상태와 마감 시각을 한 번에 읽는다. */
+	public Optional<RoundState> roundState(long roundId) {
+		return jdbc.sql("SELECT state::text AS state, deadline_at FROM hilo_rounds WHERE round_id = :id")
 				.param("id", roundId)
-				.query(String.class)
+				.query((rs, n) -> roundState(rs))
 				.optional();
 	}
 
-	public Optional<Instant> deadline(long roundId) {
-		return jdbc.sql("SELECT deadline_at FROM hilo_rounds WHERE round_id = :id AND deadline_at IS NOT NULL")
-				.param("id", roundId)
-				.query((rs, n) -> rs.getObject("deadline_at", OffsetDateTime.class).toInstant())
+	/** 방의 가장 최근 판(진행 중이거나 막 끝난 판)을 상태와 함께 한 번에 읽는다. */
+	public Optional<LatestRound> latestRound(long roomId) {
+		return jdbc.sql("""
+				SELECT g.id, g.round_no, g.status, g.version, pr.state::text AS state, pr.deadline_at
+				FROM game_rounds g JOIN hilo_rounds pr ON pr.round_id = g.id
+				WHERE g.session_id = :id
+				ORDER BY g.round_no DESC LIMIT 1
+				""")
+				.param("id", roomId)
+				.query((rs, n) -> new LatestRound(rs.getLong("id"), rs.getInt("round_no"), rs.getString("status"),
+						rs.getLong("version"), roundState(rs)))
 				.optional();
+	}
+
+	private static RoundState roundState(java.sql.ResultSet rs) throws java.sql.SQLException {
+		return new RoundState(rs.getString("state"), instant(rs.getObject("deadline_at", OffsetDateTime.class)));
 	}
 
 	public boolean isDue(long roundId) {

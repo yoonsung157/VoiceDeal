@@ -1,9 +1,8 @@
 package com.voicedeal.sevenpoker;
 
 import java.io.IOException;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
@@ -22,6 +21,9 @@ import org.springframework.web.util.UriComponentsBuilder;
  * 세븐 포커 WebSocket 알림. 연결 주소 {@code /api/seven-poker/ws?roomId=N}은 그 방을, roomId 없이는 로비를 구독한다.
  * 알림에는 카드나 칩을 넣지 않고 "바뀜"만 알린다. 받은 쪽은 HTTP로 최신 상태를 다시 조회한다.
  * 쓰기 트랜잭션 안에서 부르면 커밋된 뒤에만 보내고(롤백되면 보내지 않음), 한 트랜잭션의 같은 방 알림은 한 번만 보낸다.
+ * 로비(방 번호 없이 연결한 사람)에는 로비에 보이는 값(방 생김·닫힘, 인원, 판 시작·끝, 방장·이름)이 바뀔 때만 보낸다
+ * ({@link #roomChanged}). 베팅·초이스처럼 방 안만 바뀌면 그 방에만 보낸다({@link #handChanged}, 백엔드 점검 2-3).
+ * 세 포커 게임(세븐 포커·홀덤·하이로우)이 이 연결 주소를 함께 쓰므로 로비는 게임을 가리지 않고 받는다.
  * 연결은 서버 1대의 메모리에만 있다. 여러 대로 늘리면 서버 사이 전달이 필요하다(PROJECT.md 미정 사항).
  */
 @Component
@@ -35,23 +37,32 @@ public class SevenPokerNotifier extends TextWebSocketHandler {
 	/** 연결 id → 보내기용 연결. 값의 방 번호는 attributes에 둔다(로비는 없음). */
 	private final Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
 
-	/** 방 상태가 바뀌었음을 그 방과 로비에 알린다(로비의 인원 수도 바뀔 수 있으므로). */
+	/** 로비에 보이는 값(방 생김·닫힘, 인원, 판 시작·끝, 방장·이름)이 바뀌었음을 그 방과 로비에 알린다. */
 	public void roomChanged(long roomId) {
-		if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-			send(Set.of(roomId));
-			return;
-		}
-		Set<Long> pending = pendingRooms();
-		pending.add(roomId);
+		changed(roomId, true);
 	}
 
+	/** 방 안만 바뀌었음(베팅·초이스·선언·자리 비움 등)을 그 방에만 알린다. */
+	public void handChanged(long roomId) {
+		changed(roomId, false);
+	}
+
+	private void changed(long roomId, boolean lobby) {
+		if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+			send(Map.of(roomId, lobby));
+			return;
+		}
+		pendingRooms().merge(roomId, lobby, Boolean::logicalOr);
+	}
+
+	/** 방 번호 → 로비에도 보낼지. */
 	@SuppressWarnings("unchecked")
-	private Set<Long> pendingRooms() {
+	private Map<Long, Boolean> pendingRooms() {
 		Object existing = TransactionSynchronizationManager.getResource(this);
 		if (existing != null) {
-			return (Set<Long>) existing;
+			return (Map<Long, Boolean>) existing;
 		}
-		Set<Long> pending = new LinkedHashSet<>();
+		Map<Long, Boolean> pending = new LinkedHashMap<>();
 		TransactionSynchronizationManager.bindResource(this, pending);
 		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
 			@Override
@@ -75,13 +86,16 @@ public class SevenPokerNotifier extends TextWebSocketHandler {
 		}
 	}
 
-	private void send(Set<Long> roomIds) {
+	private void send(Map<Long, Boolean> rooms) {
+		boolean lobby = rooms.containsValue(true);
 		for (WebSocketSession session : sessions.values()) {
 			Long subscribed = (Long) session.getAttributes().get(ROOM_ATTRIBUTE);
 			if (subscribed == null) {
-				deliver(session, "{\"type\":\"rooms-changed\"}");
+				if (lobby) {
+					deliver(session, "{\"type\":\"rooms-changed\"}");
+				}
 			}
-			else if (roomIds.contains(subscribed)) {
+			else if (rooms.containsKey(subscribed)) {
 				deliver(session, "{\"type\":\"room-changed\",\"roomId\":" + subscribed + "}");
 			}
 		}
