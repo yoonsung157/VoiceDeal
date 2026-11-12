@@ -111,7 +111,7 @@ export function DragonTigerTable() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">LIVE TABLE · 8-DECK · A LOW K HIGH · 모두 같은 판</p>
-        <div className="title-row"><h2 id="dt-title">드래곤 타이거 (Dragon Tiger)</h2><DragonTigerHelp /></div>
+        <div className="title-row"><h1 id="dt-title">드래곤 타이거 (Dragon Tiger)</h1><DragonTigerHelp /></div>
       </div>
     </div>
     <LiveStatus view={view} serverNow={game.serverNow} link={game.link} revealing={phase === 'revealing'} />

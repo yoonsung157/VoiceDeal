@@ -113,7 +113,7 @@ export function RaccoonRaceTable() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">LIVE · 모두 같은 판 · 1등 맞히면 2.9배{view?.roundNo ? ` · #${view.roundNo}` : ''}</p>
-        <div className="title-row"><h2 id="race-title">너구리 경주 (Raccoon Race)</h2><RaccoonRaceHelp /></div>
+        <div className="title-row"><h1 id="race-title">너구리 경주 (Raccoon Race)</h1><RaccoonRaceHelp /></div>
       </div>
       {game.link !== 'live' && <span className="live-link">{game.link === 'down' ? '실시간 연결 끊김 · 다시 연결 중' : '실시간 연결 중'}</span>}
     </div>

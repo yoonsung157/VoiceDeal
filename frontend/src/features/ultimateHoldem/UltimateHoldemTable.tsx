@@ -80,7 +80,7 @@ export function UltimateHoldemTable() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">ULTIMATE TEXAS HOLD'EM · VS DEALER · TRIPS</p>
-        <div className="title-row"><h2 id="uth-title">얼티밋 홀덤 (Ultimate Hold'em)</h2><UltimateHoldemHelp /></div>
+        <div className="title-row"><h1 id="uth-title">얼티밋 홀덤 (Ultimate Hold'em)</h1><UltimateHoldemHelp /></div>
       </div>
     </div>
 

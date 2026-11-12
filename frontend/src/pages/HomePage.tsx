@@ -20,7 +20,7 @@ export function HomePage({ account }: { account?: ReactNode }) {
 
     <section className="lobby-section" aria-labelledby="games-title">
       <p className="eyebrow">GAMES</p>
-      <h2 id="games-title">게임 고르기</h2>
+      <h1 id="games-title">게임 고르기</h1>
       {!account && <RecentGames />}
       {GROUPS.map((group) => <div key={group.key} className="game-group" role="group" aria-labelledby={`games-${group.key}`}>
         <h3 className="game-group-title" id={`games-${group.key}`}>{group.title}</h3>

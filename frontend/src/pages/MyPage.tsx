@@ -8,7 +8,10 @@ export function MyPage() {
   const { me, update, signedOut } = useSession();
   return <>
     <a className="back-link" href={ROUTE_HREF.home}>← 로비</a>
-    <AccountPanel key={me.id} me={me} onChange={update} onSignedOut={signedOut} />
-    <InquiryPanel key={`inquiry-${me.id}`} />
+    {/* 넓은 화면은 계정과 문의를 나란히 둔다(왼쪽 절반만 쓰던 배치, 2026-11-12 화면 점검 ⑩). */}
+    <div className="my-page">
+      <AccountPanel key={me.id} me={me} onChange={update} onSignedOut={signedOut} />
+      <InquiryPanel key={`inquiry-${me.id}`} />
+    </div>
   </>;
 }

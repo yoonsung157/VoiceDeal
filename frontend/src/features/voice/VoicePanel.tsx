@@ -35,7 +35,7 @@ export function VoicePanel() {
       .then(() => setCopied('표를 복사했어요.'), () => setCopied('복사하지 못했어요. 브라우저 권한을 확인해 주세요.'));
   };
   return <section className="voice-panel" aria-labelledby="voice-title">
-    <div className="voice-heading"><div><p className="eyebrow">VOICE LAB</p><h2 id="voice-title">한국어 음성 시험</h2></div><span className="badge">게임 실행 없음</span></div>
+    <div className="voice-heading"><div><p className="eyebrow">VOICE LAB</p><h1 id="voice-title">한국어 음성 시험</h1></div><span className="badge">게임 실행 없음</span></div>
     <p>누르고 말한 뒤 놓아 주세요. 인식 결과는 후보로만 표시하며 칩은 변하지 않아요.</p>
     <label className="field">시험 방식
       <select value={mode} disabled={busy} onChange={(event) => { session.cancel(); setMode(event.target.value as 'mock' | 'browser'); }}>

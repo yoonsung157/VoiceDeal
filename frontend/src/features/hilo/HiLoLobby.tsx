@@ -56,6 +56,7 @@ export function HiLoLobby() {
   const myRoomId = lobby.list?.myRoomId ?? null;
   const dragScroll = useDragScroll();
   const slots = lobby.list ? roomSlots(lobby.list.rooms) : [];
+  const roomCount = lobby.list?.rooms.length ?? 0;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -66,7 +67,7 @@ export function HiLoLobby() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">HI-LO · 2~4 PLAYERS · ANTE {ANTE} · HIGH / LOW / SWING</p>
-        <div className="title-row"><h2 id="poker-lobby-title">하이로우 방 목록</h2><HiLoHelp /></div>
+        <div className="title-row"><h1 id="poker-lobby-title">하이로우 방 목록</h1><HiLoHelp /></div>
       </div>
       <p className={`link-status link-${lobby.link}`} role="status">{LINK_TEXT[lobby.link]}</p>
     </div>
@@ -79,10 +80,13 @@ export function HiLoLobby() {
           <ul className={`room-row${dragScroll.dragging ? ' dragging' : ''}`} aria-label="방 목록" onPointerDown={dragScroll.onPointerDown}
             onPointerMove={dragScroll.onPointerMove} onPointerUp={dragScroll.onPointerUp} onPointerCancel={dragScroll.onPointerUp}>
             {slots.map((room, i) => room === null
-              ? <li key={`empty-${i}`} className="room-empty">
-                <b>빈방</b>
-                <span className="muted">아래에서 새 방을 만들 수 있어요</span>
-              </li>
+              ? i === roomCount
+                // 첫 빈 칸에만 안내를 두고, 나머지는 테두리만 남겨 실제 방처럼 보이지 않게 한다(2026-11-12 점검).
+                ? <li key={`empty-${i}`} className="room-empty">
+                  <b>{roomCount ? '빈자리' : '아직 방이 없어요'}</b>
+                  <span className="muted">아래에서 새 방을 만들 수 있어요</span>
+                </li>
+                : <li key={`empty-${i}`} className="room-empty room-blank" aria-hidden="true" />
               : <li key={room.id}>
                 <div>
                   <b>{room.name}</b>
@@ -93,7 +97,7 @@ export function HiLoLobby() {
                     {room.players >= 4 ? '가득 참' : '들어가기'}</button>}
               </li>)}
           </ul>
-          <p className="room-row-hint muted">방 {lobby.list.rooms.length}개 · 옆으로 끌어서 더 보기</p>
+          <p className="room-row-hint muted">{roomCount ? `방 ${roomCount}개 · 옆으로 끌어서 더 보기` : '방이 생기면 여기에 보여요'}</p>
         </>}
     </div>
 

@@ -138,7 +138,7 @@ export function CrashTable() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">LIVE · 모두 같은 판 · 최대 100배{view?.roundNo ? ` · #${view.roundNo}` : ''}</p>
-        <div className="title-row"><h2 id="crash-title">너구리 크래시 (Crash)</h2><CrashHelp /></div>
+        <div className="title-row"><h1 id="crash-title">너구리 크래시 (Crash)</h1><CrashHelp /></div>
       </div>
       {game.link !== 'live' && <span className="live-link">{game.link === 'down' ? '실시간 연결 끊김 · 다시 연결 중' : '실시간 연결 중'}</span>}
     </div>

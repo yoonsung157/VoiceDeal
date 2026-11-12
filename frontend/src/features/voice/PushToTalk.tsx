@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { ContinuousListener } from './continuous';
 import type { ListenState } from './continuous';
 import type { VoiceSession } from './session';
@@ -9,9 +10,9 @@ import { playSound, sound } from '../../shared/sound/engine';
  * 상시 듣기(onHeard가 있고 canListen일 때)는 들은 문장을 onHeard로 바로 넘긴다. 켜 있는 동안 누르고 말하기는 쉰다(마이크 하나).
  * 받을 수 없는 때(disabled) 들린 문장은 적용하지 않고 무시했다고만 알린다. 화면을 떠나거나 게임 화면을 나가면 꺼진다.
  */
-export function PushToTalk({ session, busy, recording, disabled, onBegin, label = '누르고 말하기', onHeard, onSpeechStart, canListen = false }: {
+export function PushToTalk({ session, busy, recording, disabled, onBegin, label = '누르고 말하기', onHeard, onSpeechStart, canListen = false, onListenChange }: {
   session: VoiceSession; busy: boolean; recording: boolean; disabled: boolean; onBegin: () => void; label?: string;
-  onHeard?: (transcript: string) => void; onSpeechStart?: () => void; canListen?: boolean;
+  onHeard?: (transcript: string) => void; onSpeechStart?: () => void; canListen?: boolean; onListenChange?: (on: boolean) => void;
 }) {
   const [listen, setListen] = useState<ListenState>({ on: false });
   const [ignored, setIgnored] = useState<string | null>(null);
@@ -33,12 +34,33 @@ export function PushToTalk({ session, busy, recording, disabled, onBegin, label 
   useEffect(() => { if (!canListen) listener.stop(); }, [canListen, listener]);
   // 상시 듣기가 켜져 있는 동안 효과음은 절반 크기로(마이크에 덜 들어가게). 켜고 끌 때 신호를 낸다.
   const wasListening = useRef(false);
+  useEffect(() => { onListenChange?.(listen.on); }, [listen.on]);
   useEffect(() => {
     sound.setListening(listen.on);
     if (listen.on !== wasListening.current) playSound(listen.on ? 'listenOn' : 'listenOff');
     wasListening.current = listen.on;
   }, [listen.on]);
   useEffect(() => () => sound.setListening(false), []);
+  const cancel = () => session.cancel();
+  return <div className="voice-actions">
+    <PttButton session={session} busy={busy} recording={recording} disabled={disabled || listen.on} onBegin={onBegin} label={label} />
+    <button type="button" className="cancel" disabled={!busy} onClick={cancel}>취소</button>
+    {onHeard && canListen && <button type="button" className={`listen-toggle${listen.on ? ' on' : ''}`} aria-pressed={listen.on} disabled={busy}
+      onClick={() => { setIgnored(null); if (listen.on) listener.stop(); else { session.cancel(); listener.start(); } }}>
+      {listen.on ? '● 상시 듣기 끄기' : '상시 듣기 켜기'}</button>}
+    {onHeard && listen.on && <p className="voice-help listen-status" role="status">상시 듣는 중 · 말하면 바로 보내요 · 5분 동안 말이 없거나 화면을 떠나면 꺼져요
+      {ignored && <><br />“{ignored}” — 지금은 받을 수 없는 때라 적용하지 않았어요.</>}</p>}
+    {onHeard && !listen.on && listen.message && <p className="voice-help listen-status" role="status">{listen.message}</p>}
+  </div>;
+}
+
+/**
+ * 누르는 동안 녹음하는 버튼 하나. 음성 칸과, 음성 칸이 화면 밖일 때 뜨는 작은 말하기 버튼(GameVoice)이 같이 쓴다.
+ * 누름·뗌·키보드·포인터 놓침·창 이탈 때 취소를 한곳에서 처리한다.
+ */
+export function PttButton({ session, busy, recording, disabled, onBegin, label, className, ariaLabel = '누르는 동안 말하기' }: {
+  session: VoiceSession; busy: boolean; recording: boolean; disabled: boolean; onBegin: () => void; label: ReactNode; className?: string; ariaLabel?: string;
+}) {
   const held = useRef<number | 'keyboard' | null>(null);
   const cancel = () => { held.current = null; session.cancel(); };
   // 바깥에서 세션을 취소해도 다음 누름을 받을 수 있게 한다.
@@ -61,9 +83,8 @@ export function PushToTalk({ session, busy, recording, disabled, onBegin, label 
     };
   }, [session]);
   const release = () => { held.current = null; void session.finish(); };
-  return <div className="voice-actions">
-    <button type="button" className={`ptt ${recording ? 'recording' : ''}`} disabled={disabled || listen.on}
-      aria-label="누르는 동안 말하기" aria-pressed={recording}
+  return <button type="button" className={`ptt${className ? ` ${className}` : ''}${recording ? ' recording' : ''}`} disabled={disabled}
+      aria-label={ariaLabel} aria-pressed={recording}
       onPointerDown={(event) => {
         if (event.button !== 0 || held.current !== null || busy) return;
         event.preventDefault(); event.currentTarget.focus();
@@ -83,13 +104,5 @@ export function PushToTalk({ session, busy, recording, disabled, onBegin, label 
         if ((event.key === ' ' || event.key === 'Enter') && held.current === 'keyboard') { event.preventDefault(); release(); }
       }}
       onBlur={() => { if (held.current !== null) cancel(); }}
-      onContextMenu={(event) => event.preventDefault()}>{label}</button>
-    <button type="button" className="cancel" disabled={!busy} onClick={cancel}>취소</button>
-    {onHeard && canListen && <button type="button" className={`listen-toggle${listen.on ? ' on' : ''}`} aria-pressed={listen.on} disabled={busy}
-      onClick={() => { setIgnored(null); if (listen.on) listener.stop(); else { session.cancel(); listener.start(); } }}>
-      {listen.on ? '● 상시 듣기 끄기' : '상시 듣기 켜기'}</button>}
-    {onHeard && listen.on && <p className="voice-help listen-status" role="status">상시 듣는 중 · 말하면 바로 보내요 · 5분 동안 말이 없거나 화면을 떠나면 꺼져요
-      {ignored && <><br />“{ignored}” — 지금은 받을 수 없는 때라 적용하지 않았어요.</>}</p>}
-    {onHeard && !listen.on && listen.message && <p className="voice-help listen-status" role="status">{listen.message}</p>}
-  </div>;
+      onContextMenu={(event) => event.preventDefault()}>{label}</button>;
 }

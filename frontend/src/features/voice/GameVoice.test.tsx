@@ -151,3 +151,23 @@ it('인식을 지원하면 누르고 말하기를 열고 안내 문구에 인식
     delete browser.SpeechRecognition;
   }
 });
+
+it('음성 칸이 화면 밖이면 작은 말하기 버튼을 띄우고, 칸이 보이면 숨긴다', async () => {
+  let report: (seen: boolean) => void = () => {};
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(callback: (entries: { isIntersecting: boolean }[]) => void) { report = (seen) => callback([{ isIntersecting: seen }]); }
+    observe() {} disconnect() {}
+  });
+  const { container } = render(<GameVoice {...base} ready capture={() => 1} apply={() => ({ message: '', applied: true })} />);
+  // 테스트 브라우저에는 음성 인식이 없어 가짜 응답으로 바꾼다(실제 인식 미지원이면 떠 있는 버튼도 숨긴다).
+  fireEvent.change(screen.getByLabelText('음성 입력 방식'), { target: { value: 'mock' } });
+  const fab = () => container.querySelector<HTMLDivElement>('.voice-fab')!;
+  expect(fab().hidden).toBe(true);
+  const { act } = await import('@testing-library/react');
+  act(() => report(false));
+  expect(fab().hidden).toBe(false);
+  expect(screen.getByRole('button', { name: '누르는 동안 말하기 (VOICE PLAY)' })).toBeTruthy();
+  act(() => report(true));
+  expect(fab().hidden).toBe(true);
+  vi.unstubAllGlobals();
+});

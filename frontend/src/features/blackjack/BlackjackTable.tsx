@@ -133,7 +133,7 @@ export function BlackjackTable() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">LIVE PLAY · 6-DECK · DEALER HITS SOFT 17</p>
-        <div className="title-row"><h2 id="blackjack-title">블랙잭 (Blackjack)</h2><BlackjackHelp /></div>
+        <div className="title-row"><h1 id="blackjack-title">블랙잭 (Blackjack)</h1><BlackjackHelp /></div>
       </div>
     </div>
 

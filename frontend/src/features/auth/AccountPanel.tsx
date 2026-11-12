@@ -41,7 +41,7 @@ export function AccountPanel({ me, onChange, onSignedOut }: Props) {
     <div className="account-heading">
       <div>
         <p className="eyebrow">MY ACCOUNT</p>
-        <h2 id="account-title">{me.nickname}님</h2>
+        <h1 id="account-title">{me.nickname}님</h1>
         <p className="account-meta">@{me.loginId}</p>
       </div>
       <button type="button" className="cancel" disabled={pending} onClick={() => void run('logout', undefined, async () => { await logOut(); onSignedOut(); })}>로그아웃</button>
