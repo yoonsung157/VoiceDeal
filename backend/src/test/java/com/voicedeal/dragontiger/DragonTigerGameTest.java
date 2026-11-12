@@ -115,6 +115,11 @@ class DragonTigerGameTest {
 		// 최대 베팅은 없다(잔액까지). 단위만 맞으면 합계가 10,000칩을 넘어도 받는다.
 		assertThat(DragonTigerGame.validateBets(List.of(new Bet(DragonTigerSpot.DRAGON, 250_000),
 				new Bet(DragonTigerSpot.TIGER, 100)))).isEqualTo(250_100);
+		// 잔액 상한(1조)을 넘는 금액은 합계가 넘치기 전에 거절한다(2026-11-11 점검 ⑬).
+		assertThat(DragonTigerGame.validateBets(List.of(new Bet(DragonTigerSpot.DRAGON, DragonTigerGame.MAX_STAKE))))
+				.isEqualTo(DragonTigerGame.MAX_STAKE);
+		assertThatThrownBy(() -> DragonTigerGame.validateBets(List.of(new Bet(DragonTigerSpot.DRAGON, 9_000_000_000_000_000_000L),
+				new Bet(DragonTigerSpot.TIGER, 9_000_000_000_000_000_000L)))).isInstanceOf(IllegalArgumentException.class);
 	}
 
 	@Test

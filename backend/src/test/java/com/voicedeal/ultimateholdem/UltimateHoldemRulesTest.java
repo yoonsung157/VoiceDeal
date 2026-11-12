@@ -84,7 +84,9 @@ class UltimateHoldemRulesTest {
 		UltimateHoldemRules.validateStakes(100, 0);
 		// 앤티·트립스 최대는 없다(잔액까지).
 		UltimateHoldemRules.validateStakes(100_000, 50_000);
-		for (long[] bad : new long[][] { { 50, 0 }, { 150, 0 }, { 100, 50 }, { 100, 1_150 } }) {
+		// 잔액 상한(1조)을 넘으면 "앤티×3+트립스" 계산이 넘치기 전에 거절한다(2026-11-11 점검 ⑬).
+		for (long[] bad : new long[][] { { 50, 0 }, { 150, 0 }, { 100, 50 }, { 100, 1_150 },
+				{ 4_000_000_000_000_000_000L, 0 }, { 100, 9_000_000_000_000_000_000L } }) {
 			assertThatThrownBy(() -> UltimateHoldemRules.validateStakes(bad[0], bad[1]))
 					.isInstanceOf(IllegalArgumentException.class);
 		}

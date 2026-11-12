@@ -70,7 +70,14 @@ public final class UltimateHoldemRules {
 		if (trips != 0 && (trips < STAKE_UNIT || trips % STAKE_UNIT != 0)) {
 			throw new IllegalArgumentException("trips: " + trips);
 		}
+		// 잔액 상한(1조)보다 큰 금액은 어차피 걸 수 없다. "앤티×3+트립스" 같은 계산이 long을 넘지 않게 막는다(2026-11-11 점검 ⑬).
+		if (ante > MAX_STAKE || trips > MAX_STAKE) {
+			throw new IllegalArgumentException("stake too large");
+		}
 	}
+
+	/** 한 자리에 걸 수 있는 최대 금액. 관리자 잔액 수정 상한(1조)과 같아 실제로는 잔액이 먼저 막는다. */
+	public static final long MAX_STAKE = 1_000_000_000_000L;
 
 	/** 지금 단계에서 할 수 있는 행동. */
 	public static List<Action> allowed(Phase phase) {

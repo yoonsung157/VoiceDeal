@@ -11,6 +11,8 @@ public final class SicBoGame {
 	public static final int DICE = 3;
 	public static final long MIN_STAKE = 100;
 	public static final long STAKE_UNIT = 100;
+	/** 한 자리에 걸 수 있는 최대 금액. 관리자 잔액 수정 상한(1조)과 같아 실제로는 잔액이 먼저 막는다. */
+	public static final long MAX_STAKE = 1_000_000_000_000L;
 
 	public enum Outcome {
 		WIN, LOSE
@@ -43,6 +45,10 @@ public final class SicBoGame {
 			}
 			if (bet.stake() < MIN_STAKE || bet.stake() % STAKE_UNIT != 0) {
 				throw new IllegalArgumentException("stake must be at least " + MIN_STAKE + " in units of " + STAKE_UNIT);
+			}
+			// 잔액 상한(1조)보다 큰 금액은 어차피 걸 수 없다. 합계·지급 계산이 long을 넘지 않게 여기서 막는다(2026-11-11 점검 ⑬).
+			if (bet.stake() > MAX_STAKE) {
+				throw new IllegalArgumentException("stake too large: " + bet.stake());
 			}
 			total += bet.stake();
 		}
