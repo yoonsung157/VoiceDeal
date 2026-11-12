@@ -9,10 +9,11 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import com.voicedeal.livetable.LiveTableNotifier;
+import com.voicedeal.livetable.PhaseClock;
 
 /**
  * 크래시 판을 0.2초마다 진행한다(마감 → 출발 → 터짐 → 다음 판 또는 쉬기). 터지는 순간을 놓치지 않게 공유 테이블(1초)보다 짧게 돈다.
- * 단계와 시각이 DB에 있어 서버를 다시 켜도 이어진다. 통합 테스트는 끄고 서비스를 직접 부른다.
+ * 단계와 시각이 DB에 있어 서버를 다시 켜도 이어진다. 쉬는 중이고 보는 사람이 없거나 지금 단계의 끝 시각 전이면 DB를 보지 않는다({@link PhaseClock}). 통합 테스트는 끄고 서비스를 직접 부른다.
  */
 @Component
 @EnableScheduling
@@ -25,37 +26,18 @@ public class CrashScheduler {
 	private final CrashService service;
 	private final CrashRepository crash;
 	private final LiveTableNotifier notifier;
+	private final PhaseClock clock = new PhaseClock();
+	private final PhaseClock.Step<CrashRepository.Table> step;
 
 	public CrashScheduler(CrashService service, CrashRepository crash, LiveTableNotifier notifier) {
 		this.service = service;
 		this.crash = crash;
 		this.notifier = notifier;
+		this.step = PhaseClock.rounds(service::start, service::crash, service::advance);
 	}
 
 	@Scheduled(fixedDelay = 200)
 	public void tick() {
-		try {
-			CrashRepository.Table table = crash.find();
-			switch (table.phase()) {
-				case "BETTING" -> {
-					if (table.due()) {
-						service.start();
-					}
-				}
-				case "RUNNING" -> {
-					if (table.due()) {
-						service.crash();
-					}
-				}
-				default -> {
-					int watchers = notifier.watchers(CrashService.GAME);
-					if (("SHOWING".equals(table.phase()) && table.due()) || ("IDLE".equals(table.phase()) && watchers > 0)) {
-						service.advance(watchers);
-					}
-				}
-			}
-		} catch (RuntimeException e) {
-			log.error("crash tick failed", e);
-		}
+		clock.tick(CrashService.GAME, notifier.watchers(CrashService.GAME), crash::find, step, log);
 	}
 }
