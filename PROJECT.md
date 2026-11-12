@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 백엔드 점검 마무리(보고서 3-6 알림 클래스 3개 합치기, 3-4 나머지: 포커·공유 테이블·가입·상점·우편·관리자의 칩 이동을 `ChipLedger`로) · `C:/Users/yoons/vd-worktrees/backend-finish` · `codex/backend-finish` · `*Notifier`·`poker/PokerRoomService`·`livetable/LiveTableSupport`·`admin/`·`message/`·`shop/`·`user/UserService`
 
 ## 사용자 지시 작업 — 최우선
 
