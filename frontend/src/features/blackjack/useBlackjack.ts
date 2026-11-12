@@ -11,6 +11,7 @@ import { ACTION_LABELS, isStale } from './voiceCommand';
 import type { VoiceCommand, VoiceTicket } from './voiceCommand';
 import { playSound } from '../../shared/sound/engine';
 import type { SoundName } from '../../shared/sound/recipes';
+import { revealMs } from '../../shared/revealSpeed';
 
 // 행동을 누른 순간의 소리. 받는 카드 소리는 화면(BlackjackTable)이 카드가 보일 때 낸다.
 const ACTION_SOUND: Partial<Record<Action, SoundName>> = { STAND: 'knock', DOUBLE: 'chipStack', INSURE: 'chip', SPLIT: 'cardDeal' };
@@ -76,8 +77,8 @@ export function useBlackjack() {
       timers.current.push(window.setTimeout(() => {
         setDealerShown(shown);
         // 마지막 카드를 본 뒤 RESULT_DELAY_MS가 지나야 결과·정산·잔액을 보여 준다.
-        if (shown === total) timers.current.push(window.setTimeout(() => { setRevealing(false); setTable(settled); releaseHold(); }, RESULT_DELAY_MS));
-      }, (shown - from) * DEALER_DRAW_MS));
+        if (shown === total) timers.current.push(window.setTimeout(() => { setRevealing(false); setTable(settled); releaseHold(); }, revealMs(RESULT_DELAY_MS)));
+      }, (shown - from) * revealMs(DEALER_DRAW_MS)));
     }
   }, []);
 

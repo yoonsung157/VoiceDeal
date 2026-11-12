@@ -5,6 +5,7 @@ import type { Storage } from '../storage';
 import { SoundEngine } from '../sound/engine';
 import { SOUND_KEY } from '../sound/settings';
 
+import { REVEAL_SPEED_KEY, RevealSettings } from '../revealSpeed';
 import { SettingsButton } from './SettingsButton';
 
 afterEach(cleanup);
@@ -84,4 +85,18 @@ it('음성 계속 켜두기를 켜고 끄며, 인식을 지원하지 않으면 �
   fireEvent.click(screen.getByRole('button', { name: /설정/ }));
   expect((screen.getByRole('checkbox', { name: '음성 계속 켜두기' }) as HTMLInputElement).disabled).toBe(true);
   expect(screen.getByText(/지원하지 않아요/)).toBeTruthy();
+});
+
+it('연출 속도를 보통·빠르게·즉시 중에서 고르고 저장한다', () => {
+  const { engine: e } = engine();
+  const data: Record<string, string> = {};
+  const reveal = new RevealSettings({ get: (k) => data[k] ?? null, set: (k, v) => { data[k] = v; }, remove: (k) => { delete data[k]; } });
+  render(<SettingsButton engine={e} reveal={reveal} />);
+  fireEvent.click(screen.getByRole('button', { name: /^설정/ }));
+  expect((screen.getByRole('radio', { name: '보통' }) as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(screen.getByRole('radio', { name: '즉시' }));
+  expect(data[REVEAL_SPEED_KEY]).toBe('instant');
+  expect((screen.getByRole('radio', { name: '즉시' }) as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(screen.getByRole('radio', { name: '보통' }));
+  expect(data[REVEAL_SPEED_KEY]).toBeUndefined();
 });

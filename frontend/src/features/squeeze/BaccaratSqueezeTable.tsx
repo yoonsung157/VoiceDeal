@@ -15,6 +15,7 @@ import { parseOpenCommand } from './openCommand';
 import { SqueezeCard } from './SqueezeCard';
 import { slotKey, useSqueeze } from './useSqueeze';
 import type { Slot } from './useSqueeze';
+import { useRevealSpeed } from '../../shared/revealSpeed';
 
 const SIDES: { side: Side; payout: string }[] = [
   { side: 'PLAYER', payout: '2.00x' }, { side: 'TIE', payout: '9.00x' }, { side: 'BANKER', payout: '1.95x' },
@@ -74,6 +75,7 @@ function BaccaratSqueezeHelp() {
 }
 
 export function BaccaratSqueezeTable() {
+  const revealSpeed = useRevealSpeed();
   const game = useSqueeze<BaccaratSqueezeRequest, BaccaratSqueezeResult>({
     game: 'baccarat', send: playBaccarat, lookup: lookupBaccarat, dealOrder,
     payout: (r) => r.payout, winner: (r) => r.winner,
@@ -108,7 +110,7 @@ export function BaccaratSqueezeTable() {
     : phase === 'dealing' ? '딜러가 카드를 뒤집는 중' : phase === 'squeezing' ? '내 카드를 조여요' : phase === 'offline' ? '서버에 연결할 수 없어요'
     : blocked ?? '딜을 누르면 시작해요';
 
-  return <section className="baccarat squeeze" aria-labelledby="bsq-title">
+  return <section className="baccarat squeeze" aria-labelledby="bsq-title" data-reveal={revealSpeed}>
     <div className="table-hud">
       <div>
         <p className="eyebrow">SOLO · SQUEEZE · 판마다 새 8덱</p>

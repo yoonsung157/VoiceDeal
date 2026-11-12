@@ -138,6 +138,11 @@ button:not(:disabled) { cursor: pointer; }
 .card-flip-inner > .card.back { transform: rotateY(180deg); }
 @keyframes hole-flip { from { transform: rotateY(180deg); } to { transform: rotateY(0); } }
 @media (prefers-reduced-motion: reduce) { .card.face, .card-flip-inner { animation: none; } }
+/* ⚙ 연출 속도(1인 카드 게임 화면의 data-reveal). 빠르게는 뒤집기도 절반, 즉시는 뒤집기 없이 바로 보인다. */
+[data-reveal="fast"] .card.face { animation-duration: .18s; }
+[data-reveal="fast"] .card-flip-inner { animation-duration: .35s; }
+[data-reveal="fast"] .vp-slot .card.vp-flip { animation-duration: .15s; }
+[data-reveal="instant"] .card.face, [data-reveal="instant"] .card-flip-inner, [data-reveal="instant"] .vp-slot .card.vp-flip { animation: none; }
 .outcome { text-align: center; font-weight: 800; margin: 16px 0 0; }
 .outcome-win { color: var(--green-light); }
 .outcome-lose { color: var(--text-secondary); }
@@ -747,6 +752,13 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .settings-title { margin: 4px 0 0; font-size: .72rem; letter-spacing: .08em; color: var(--text-secondary); }
 .settings-title:first-child { margin-top: 0; }
 .settings-action { width: 100%; padding: 8px 12px; font-size: .9rem; }
+/* 연출 속도: 보통·빠르게·즉시 중 하나(라디오를 버튼처럼). */
+.settings-choice { display: flex; gap: 6px; margin: 0; padding: 0; border: none; }
+.settings-option { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; min-height: 40px;
+  border: 1px solid var(--line); border-radius: 8px; font-size: .9rem; color: var(--text); cursor: pointer; }
+.settings-option input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.settings-option:has(input:checked) { border-color: var(--cyan); color: var(--cyan); font-weight: 700; }
+.settings-option:has(input:focus-visible) { outline: 2px solid var(--cyan); outline-offset: 2px; }
 @media (max-width: 560px) {
   .sound-button { width: 36px; height: 36px; }
   .sound { position: static; }

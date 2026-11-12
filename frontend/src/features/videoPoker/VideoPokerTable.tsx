@@ -9,6 +9,7 @@ import { VideoPokerHelp } from './VideoPokerHelp';
 import { VideoPokerVoice } from './VideoPokerVoice';
 import { playSound } from '../../shared/sound/engine';
 import { chipLevel } from '../../shared/sound/recipes';
+import { revealMs, useRevealSpeed } from '../../shared/revealSpeed';
 
 const CHIPS = [100, 1000, 5000, 10_000, 50_000, 100_000];
 const STATUS: Partial<Record<TablePhase, string>> = {
@@ -18,6 +19,7 @@ const STATUS: Partial<Record<TablePhase, string>> = {
 const OUTCOME: Record<Outcome, string> = { WIN: '당첨', PUSH: '원금 반환', LOSE: '잃음' };
 
 export function VideoPokerTable() {
+  const revealSpeed = useRevealSpeed();
   const game = useVideoPoker();
   const { table, round, phase } = game;
   const settled = round?.phase === 'SETTLED' && !game.revealing;
@@ -29,7 +31,7 @@ export function VideoPokerTable() {
   // 뒤집는 중에는 족보를 미리 보여 주지 않는다.
   const shownHand = round && !game.revealing ? round.hand : null;
 
-  return <section className="video-poker" aria-labelledby="vp-title">
+  return <section className="video-poker" aria-labelledby="vp-title" data-reveal={revealSpeed}>
     <div className="table-hud">
       <div>
         <p className="eyebrow">JACKS OR BETTER · 8/5 · 52-CARD DECK</p>
@@ -63,7 +65,7 @@ export function VideoPokerTable() {
               {face
                 ? <span key={order >= 0 ? `${round.roundId}:${round.version}` : 'shown'}
                   className={`card face${face.red ? ' red' : ''}${order >= 0 ? ' vp-flip' : ''}`}
-                  style={order >= 0 ? { '--flip-delay': `${order * FLIP_MS}ms` } as CSSProperties : undefined}>
+                  style={order >= 0 ? { '--flip-delay': `${order * revealMs(FLIP_MS)}ms` } as CSSProperties : undefined}>
                   <span>{face.rank}</span><span>{face.suit}</span></span>
                 : <span className="card back" />}
               <span className="vp-no" aria-hidden="true">{i + 1}</span>

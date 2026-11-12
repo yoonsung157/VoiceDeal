@@ -11,6 +11,7 @@ import { FLIP_MS, useUltimateHoldem } from './useUltimateHoldem';
 import type { ChipSpot, TablePhase } from './useUltimateHoldem';
 import { UltimateHoldemHelp } from './UltimateHoldemHelp';
 import { UltimateHoldemVoice } from './UltimateHoldemVoice';
+import { revealMs, useRevealSpeed } from '../../shared/revealSpeed';
 
 const STATUS: Partial<Record<TablePhase, string>> = {
   loading: '테이블 정보를 불러오는 중', sending: '처리 중', retrying: '응답이 늦어 같은 요청으로 다시 확인하는 중',
@@ -27,11 +28,12 @@ function PlayingCard({ card, order }: { card: Card | undefined; order: number })
   const face = cardFace(card);
   const front = <div className={`card face${face.red ? ' red' : ''}`} aria-label={face.label}><span>{face.rank}</span><span>{face.suit}</span></div>;
   if (order < 0) return front;
-  return <div className="card card-flip"><div className="card-flip-inner" style={{ animationDelay: `${order * FLIP_MS}ms` } as CSSProperties}>
+  return <div className="card card-flip"><div className="card-flip-inner" style={{ animationDelay: `${order * revealMs(FLIP_MS)}ms` } as CSSProperties}>
     {front}<div className="card back" aria-hidden="true" /></div></div>;
 }
 
 export function UltimateHoldemTable() {
+  const revealSpeed = useRevealSpeed();
   const game = useUltimateHoldem();
   const stacks = useRef<Partial<Record<Spot, HTMLElement | null>>>({});
   const { table, round, phase } = game;
@@ -76,7 +78,7 @@ export function UltimateHoldemTable() {
   const phaseActions: Action[] = round?.phase === 'PREFLOP' ? ['PLAY_4X', 'PLAY_3X', 'CHECK']
     : round?.phase === 'FLOP' ? ['PLAY_2X', 'CHECK'] : round?.phase === 'RIVER' ? ['PLAY_1X', 'FOLD'] : [];
 
-  return <section className="ultimate-holdem" aria-labelledby="uth-title">
+  return <section className="ultimate-holdem" aria-labelledby="uth-title" data-reveal={revealSpeed}>
     <div className="table-hud">
       <div>
         <p className="eyebrow">ULTIMATE TEXAS HOLD'EM · VS DEALER · TRIPS</p>
