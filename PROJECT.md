@@ -28,6 +28,7 @@
 
 ### 목록
 
+- 2026-11-12 09:56 · OneDrive 클론 PC · 점검 낮음 서버 설정 묶음(⑲ 보안 헤더·방화벽, ⑳ Git 제외·npm ci·백업 변조 검사·배포 뒤 확인) · `C:/Users/yoons/vd-worktrees/low-infra` · `codex/low-infra` · `infra/lightsail/`·`scripts/deploy-lightsail.ps1`·`.gitignore`·README
 
 
 ## 사용자 지시 작업 — 최우선
