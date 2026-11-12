@@ -27,6 +27,7 @@
 
 ### 목록
 
+- 2026-11-12 10:10 · OneDrive 클론 PC · 점검 ㉑ 기타(GET마다 잔액 다시 읽기·포커 알림 ping·포커 방 보기 잠금·하이로우 선언 중 나가기) · `C:/Users/yoons/vd-worktrees/misc-21` · `codex/misc-21` · `frontend/src/shared/api/client.ts`·`backend/.../sevenpoker/`·`holdem/`·`hilo/`
 
 
 ## 사용자 지시 작업 — 최우선
