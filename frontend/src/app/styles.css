@@ -1821,3 +1821,15 @@ button.danger { background: transparent; color: var(--rose); border-color: var(-
 .notice-bar + .topbar { margin-top: 0; }
 /* 휴대폰 폭 정리와 같은 여백(main 10px). 위 기본 규칙보다 뒤에 둬야 이긴다. */
 @media (max-width: 720px) { .notice-bar { margin-inline: -10px; padding-inline: 12px; } }
+/* 상단 바 음성 버튼(features/voice/VoiceNav): 어느 화면에서나 화면 이동·잔액. 계속 듣는 중이면 점이 켜진다. */
+.voice-nav { position: relative; display: inline-flex; }
+.ptt.voice-nav-button { position: relative; width: 40px; min-width: 0; height: 40px; min-height: 0; flex: none; padding: 0; font-size: 0; letter-spacing: 0; display: grid; place-items: center; border-radius: 12px; background: var(--panel); border: 1px solid var(--line-strong); color: var(--text-soft); box-shadow: none; }
+.ptt.voice-nav-button svg { width: 20px; height: 20px; fill: currentColor; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.ptt.voice-nav-button svg path { fill: none; }
+.ptt.voice-nav-button.recording, .ptt.voice-nav-button.on { color: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 12px rgb(0 242 254 / .35); }
+.ptt.voice-nav-button:disabled.on { opacity: 1; cursor: default; }
+.voice-nav-dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--rose); box-shadow: 0 0 6px var(--rose); }
+.voice-nav-bubble { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: max-content; max-width: min(300px, calc(100vw - 32px)); margin: 0; padding: 8px 12px; border-radius: 10px;
+  background: var(--panel); border: 1px solid rgb(0 242 254 / .5); color: var(--text); font-size: .85rem; line-height: 1.4; box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
+.voice-nav-bubble.rejected { border-color: var(--rose); }
+@media (max-width: 560px) { .topbar .voice-nav { order: 1; margin-left: auto; } .topbar .voice-nav + .sound { margin-left: 0; } }

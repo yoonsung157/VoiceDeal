@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ContinuousListener } from './continuous';
+import { ContinuousListener, IDLE_MS } from './continuous';
 import type { ListenState } from './continuous';
 import type { VoiceSession } from './session';
 import { playSound, sound } from '../../shared/sound/engine';
@@ -9,10 +9,12 @@ import { playSound, sound } from '../../shared/sound/engine';
  * 누르는 동안 녹음하는 버튼과 취소 버튼, 상시 듣기 켜기/끄기. 포인터·키보드 입력과 화면 이탈 시 취소를 한곳에서 처리한다.
  * 상시 듣기(onHeard가 있고 canListen일 때)는 들은 문장을 onHeard로 바로 넘긴다. 켜 있는 동안 누르고 말하기는 쉰다(마이크 하나).
  * 받을 수 없는 때(disabled) 들린 문장은 적용하지 않고 무시했다고만 알린다. 화면을 떠나거나 게임 화면을 나가면 꺼진다.
+ * autoListen(설정 "음성 계속 켜두기")이면 화면에 들어오자마자 켜고, 말이 없어도 끄지 않으며, 다른 탭에 갔다 돌아오면 다시 켠다.
+ * 그 화면에서 직접 끄면 그 화면을 떠날 때까지는 다시 켜지 않는다.
  */
-export function PushToTalk({ session, busy, recording, disabled, onBegin, label = '누르고 말하기', onHeard, onSpeechStart, canListen = false, onListenChange }: {
+export function PushToTalk({ session, busy, recording, disabled, onBegin, label = '누르고 말하기', onHeard, onSpeechStart, canListen = false, onListenChange, autoListen = false }: {
   session: VoiceSession; busy: boolean; recording: boolean; disabled: boolean; onBegin: () => void; label?: string;
-  onHeard?: (transcript: string) => void; onSpeechStart?: () => void; canListen?: boolean; onListenChange?: (on: boolean) => void;
+  onHeard?: (transcript: string) => void; onSpeechStart?: () => void; canListen?: boolean; onListenChange?: (on: boolean) => void; autoListen?: boolean;
 }) {
   const [listen, setListen] = useState<ListenState>({ on: false });
   const [ignored, setIgnored] = useState<string | null>(null);
@@ -32,6 +34,16 @@ export function PushToTalk({ session, busy, recording, disabled, onBegin, label 
     return () => { document.removeEventListener('visibilitychange', hide); window.removeEventListener('pagehide', leave); listener.stop(); };
   }, [listener]);
   useEffect(() => { if (!canListen) listener.stop(); }, [canListen, listener]);
+  // 음성 계속 켜두기: 들어오면 켜고, 탭을 옮겼다 돌아오면 다시 켠다. 직접 끈 화면에서는 다시 켜지 않는다.
+  const userStopped = useRef(false);
+  useEffect(() => {
+    listener.setIdleLimit(autoListen ? null : IDLE_MS);
+    if (!autoListen || !onHeard || !canListen) return;
+    const resume = () => { if (!document.hidden && !userStopped.current && !listener.listening) { session.cancel(); listener.start(); } };
+    resume();
+    document.addEventListener('visibilitychange', resume);
+    return () => document.removeEventListener('visibilitychange', resume);
+  }, [autoListen, canListen, listener, session, onHeard === undefined]);
   // 상시 듣기가 켜져 있는 동안 효과음은 절반 크기로(마이크에 덜 들어가게). 켜고 끌 때 신호를 낸다.
   const wasListening = useRef(false);
   useEffect(() => { onListenChange?.(listen.on); }, [listen.on]);
@@ -46,9 +58,9 @@ export function PushToTalk({ session, busy, recording, disabled, onBegin, label 
     <PttButton session={session} busy={busy} recording={recording} disabled={disabled || listen.on} onBegin={onBegin} label={label} />
     <button type="button" className="cancel" disabled={!busy} onClick={cancel}>취소</button>
     {onHeard && canListen && <button type="button" className={`listen-toggle${listen.on ? ' on' : ''}`} aria-pressed={listen.on} disabled={busy}
-      onClick={() => { setIgnored(null); if (listen.on) listener.stop(); else { session.cancel(); listener.start(); } }}>
+      onClick={() => { setIgnored(null); if (listen.on) { userStopped.current = true; listener.stop(); } else { userStopped.current = false; session.cancel(); listener.start(); } }}>
       {listen.on ? '● 상시 듣기 끄기' : '상시 듣기 켜기'}</button>}
-    {onHeard && listen.on && <p className="voice-help listen-status" role="status">상시 듣는 중 · 말하면 바로 보내요 · 5분 동안 말이 없거나 화면을 떠나면 꺼져요
+    {onHeard && listen.on && <p className="voice-help listen-status" role="status">{autoListen ? '음성 계속 켜두기 중 · 말하면 바로 보내요 · ⚙ 설정에서 끌 수 있어요' : '상시 듣는 중 · 말하면 바로 보내요 · 5분 동안 말이 없거나 화면을 떠나면 꺼져요'}
       {ignored && <><br />“{ignored}” — 지금은 받을 수 없는 때라 적용하지 않았어요.</>}</p>}
     {onHeard && !listen.on && listen.message && <p className="voice-help listen-status" role="status">{listen.message}</p>}
   </div>;

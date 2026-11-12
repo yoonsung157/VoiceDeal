@@ -40,11 +40,17 @@ export class ContinuousListener {
     private readonly onHeard: (transcript: string) => void,
     private readonly onState: (state: ListenState) => void,
     private readonly Constructor: ReturnType<typeof recognitionConstructor> | null = recognitionConstructor(),
-    private readonly idleMs = IDLE_MS,
+    private idleMs: number | null = IDLE_MS,
     private readonly onSpeechStart: () => void = () => {},
   ) {}
 
   get listening() { return this.on; }
+
+  /** 말이 없을 때 끄는 시간. null이면 끄지 않는다("음성 계속 켜두기", 2026-11-12). 켜져 있으면 바로 다시 잰다. */
+  setIdleLimit(ms: number | null) {
+    this.idleMs = ms;
+    if (this.on) this.resetIdle();
+  }
 
   start() {
     if (this.on) return;
@@ -113,6 +119,7 @@ export class ContinuousListener {
 
   private resetIdle() {
     clearTimeout(this.idle);
+    if (this.idleMs === null) return;
     this.idle = setTimeout(() => this.stop('5분 동안 말이 없어 상시 듣기를 껐어요.'), this.idleMs);
   }
 }

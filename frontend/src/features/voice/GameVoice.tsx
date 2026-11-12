@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { PttButton, PushToTalk } from './PushToTalk';
 import { BrowserSpeechInput, RecorderMockInput, recognitionConstructor, unsupportedVoiceText } from './inputs';
 import { VoiceSession } from './session';
 import type { VoiceState } from './session';
 import { playSound, sound } from '../../shared/sound/engine';
+import { SessionContext } from '../auth/session';
+import { voiceSettings } from './alwaysOn';
+import { parseNavCommand } from './navCommand';
+import { performNav } from './navigate';
 
 type Source = 'mock' | 'browser' | 'text';
 type Feedback = { transcript: string; source: Source; message: string; applied: boolean };
@@ -28,6 +32,10 @@ export function GameVoice<T, F = never>({ id, title, talkLabel, mockLabel, help,
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [follow, setFollow] = useState<{ value: F } | null>(null);
   const [typed, setTyped] = useState('');
+  const session_ = useContext(SessionContext);
+  const alwaysOn = useSyncExternalStore((run) => voiceSettings.subscribe(run), () => voiceSettings.alwaysOn);
+  // 이 화면의 마이크 주인은 게임 음성 칸이다. 상단 음성 버튼은 그동안 계속 듣기를 쉰다.
+  useEffect(() => voiceSettings.claimGameVoice(), []);
   // 음성 칸이 화면 밖이면 오른쪽 가장자리에 작은 말하기 버튼을 띄운다(2026-11-12 화면 점검 ④: 칸이 첫 화면 아래에 있었다).
   const panel = useRef<HTMLDivElement>(null);
   const [panelSeen, setPanelSeen] = useState(true);
@@ -47,6 +55,17 @@ export function GameVoice<T, F = never>({ id, title, talkLabel, mockLabel, help,
     ticket.current = null;
     if (!sent) return;
     const result = apply(transcript, sent.value);
+    // 게임 명령이 아니면 화면 이동·잔액 명령인지 본다("로비 가자", "내 잔액 얼마야"). 게임 명령과 헷갈리지 않게 엄격하게 본다.
+    const nav = result.applied ? null : parseNavCommand(transcript, { strict: true });
+    if (nav) {
+      setFollow(null);
+      setFeedback({ transcript, source, message: nav.kind === 'balance' ? '잔액을 확인하고 있어요…' : '', applied: true });
+      void performNav(nav, { isAdmin: session_?.me.role === 'ADMIN', signedIn: Boolean(session_) }).then((outcome) => {
+        setFeedback({ transcript, source, message: outcome.message, applied: outcome.applied });
+        playSound(outcome.applied ? 'voiceOk' : 'voiceFail');
+      });
+      return;
+    }
     setFeedback({ transcript, source, message: result.message, applied: result.applied });
     playSound(result.applied ? 'voiceOk' : 'voiceFail');
     setFollow(result.follow != null ? { value: result.follow } : null);
@@ -111,8 +130,8 @@ export function GameVoice<T, F = never>({ id, title, talkLabel, mockLabel, help,
       </select>}
     </div>
     {mode === 'browser' && !supported && <p className="voice-help" role="status">{unsupportedVoiceText()}</p>}
-    <PushToTalk session={session} busy={busy} recording={state.phase === 'recording'} disabled={blocked} onBegin={begin} label={talkLabel} onHeard={heard} onSpeechStart={speechStart} canListen={mode === 'browser' && supported} onListenChange={setListenOn} />
-    <p className="voice-help">{help} · 음성은 브라우저의 인식 서비스(Chrome은 Google)로 보내져 글자로 바뀌어요</p>
+    <PushToTalk session={session} busy={busy} recording={state.phase === 'recording'} disabled={blocked} onBegin={begin} label={talkLabel} onHeard={heard} onSpeechStart={speechStart} canListen={mode === 'browser' && supported} onListenChange={setListenOn} autoListen={alwaysOn && mode === 'browser'} />
+    <p className="voice-help">{help} · 다른 화면은 “로비 가자”·“상점 열어”, 잔액은 “내 잔액 얼마야” · 음성은 브라우저의 인식 서비스(Chrome은 Google)로 보내져 글자로 바뀌어요</p>
     {busy && <p className="voice-help" role="status">{state.phase === 'recording' ? '듣고 있어요 · 놓으면 종료' : state.phase === 'processing' ? '음성 처리 중' : '마이크 시작을 기다리는 중'}</p>}
     {(state.phase === 'error' || state.phase === 'canceled') && <p className="voice-help" role="status">{state.message}</p>}
 

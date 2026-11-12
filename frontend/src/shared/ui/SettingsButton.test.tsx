@@ -67,3 +67,21 @@ it('로그인 전에는 소리 설정만 보인다', () => {
   expect(screen.getByRole('checkbox', { name: '소리' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: '튜토리얼 다시 보기' })).toBeNull();
 });
+
+it('음성 계속 켜두기를 켜고 끄며, 인식을 지원하지 않으면 막아 둔다', async () => {
+  const { VoiceSettings } = await import('../../features/voice/alwaysOn');
+  const data: Record<string, string> = {};
+  const voice = new VoiceSettings({ get: (k) => data[k] ?? null, set: (k, v) => { data[k] = v; }, remove: (k) => { delete data[k]; } });
+  const { unmount } = render(<SettingsButton engine={engine().engine} voice={voice} voiceSupported />);
+  fireEvent.click(screen.getByRole('button', { name: /설정/ }));
+  const box = screen.getByRole('checkbox', { name: '음성 계속 켜두기' }) as HTMLInputElement;
+  expect(box.checked).toBe(false);
+  fireEvent.click(box);
+  expect(voice.alwaysOn).toBe(true);
+  expect((screen.getByRole('checkbox', { name: '음성 계속 켜두기' }) as HTMLInputElement).checked).toBe(true);
+  unmount();
+  render(<SettingsButton engine={engine().engine} voice={voice} voiceSupported={false} />);
+  fireEvent.click(screen.getByRole('button', { name: /설정/ }));
+  expect((screen.getByRole('checkbox', { name: '음성 계속 켜두기' }) as HTMLInputElement).disabled).toBe(true);
+  expect(screen.getByText(/지원하지 않아요/)).toBeTruthy();
+});

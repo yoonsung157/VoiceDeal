@@ -1,14 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { sound as appSound } from '../sound/engine';
 import type { SoundEngine } from '../sound/engine';
+import { voiceSettings as appVoice } from '../../features/voice/alwaysOn';
+import type { VoiceSettings } from '../../features/voice/alwaysOn';
+import { recognitionConstructor } from '../../features/voice/inputs';
 
 /**
- * 상단 바의 ⚙ 설정 버튼. 누르면 소리(켜기/끄기·볼륨·효과음·알림음·배경음)와 안내(튜토리얼 다시 보기) 칸이 열린다.
+ * 상단 바의 ⚙ 설정 버튼. 누르면 소리(켜기/끄기·볼륨·효과음·알림음·배경음), 음성(계속 켜두기), 안내(튜토리얼 다시 보기) 칸이 열린다.
  * 소리를 꺼 두면 버튼 귀퉁이에 🔇를 붙인다. onTutorial이 없으면(로그인 전) 안내 칸을 숨긴다.
  * 첫 누름·키 입력 때 브라우저 소리 장치를 켜도록 앱이 뜰 때 한 번 연결한다.
  */
-export function SettingsButton({ engine = appSound, onTutorial }: { engine?: SoundEngine; onTutorial?: () => void }) {
+export function SettingsButton({ engine = appSound, onTutorial, voice = appVoice, voiceSupported = Boolean(recognitionConstructor()) }: {
+  engine?: SoundEngine; onTutorial?: () => void; voice?: VoiceSettings; voiceSupported?: boolean;
+}) {
   const [settings, setSettings] = useState(engine.current);
+  const alwaysOn = useSyncExternalStore((cb) => voice.subscribe(cb), () => voice.alwaysOn);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => engine.subscribe(setSettings), [engine]);
@@ -44,6 +50,12 @@ export function SettingsButton({ engine = appSound, onTutorial }: { engine?: Sou
       <label className="sound-row"><input type="checkbox" checked={settings.music} disabled={!settings.on}
         onChange={(e) => engine.update({ music: e.target.checked })} /> 배경음</label>
       <p className="sound-note">음성 인식이 듣는 동안은 효과음이 나지 않아요.</p>
+      <h3 className="settings-title">음성</h3>
+      <label className="sound-row"><input type="checkbox" checked={alwaysOn && voiceSupported} disabled={!voiceSupported}
+        onChange={(e) => voice.setAlwaysOn(e.target.checked)} /> 음성 계속 켜두기</label>
+      <p className="sound-note">{voiceSupported
+        ? '누르지 않아도 계속 들어요. 게임 화면에서는 게임 명령을, 어느 화면에서나 “블랙잭 가자”·“로비”·“내 잔액 얼마야”를 알아들어요. 다른 탭으로 가면 쉬었다가 돌아오면 다시 들어요.'
+        : '이 브라우저는 음성 인식을 지원하지 않아요(아이폰은 Safari, 그 밖에는 Chrome).'}</p>
       {onTutorial && <>
         <h3 className="settings-title">안내</h3>
         <button type="button" className="settings-action" onClick={() => { setOpen(false); onTutorial(); }}>튜토리얼 다시 보기</button>

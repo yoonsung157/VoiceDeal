@@ -146,7 +146,7 @@ it('인식을 지원하면 누르고 말하기를 열고 안내 문구에 인식
     render(<GameVoice {...base} ready capture={() => 1} apply={() => ({ message: '', applied: true })} />);
     expect(screen.queryByText(/지원하지 않아요/)).toBeNull();
     expect((screen.getByRole('button', { name: '누르는 동안 말하기' }) as HTMLButtonElement).disabled).toBe(false);
-    expect(screen.getByText(/예: “시작” · 음성은 브라우저의 인식 서비스/)).toBeTruthy();
+    expect(screen.getByText(/예: “시작” · 다른 화면은 “로비 가자”.* · 음성은 브라우저의 인식 서비스/)).toBeTruthy();
   } finally {
     delete browser.SpeechRecognition;
   }
@@ -170,4 +170,20 @@ it('음성 칸이 화면 밖이면 작은 말하기 버튼을 띄우고, 칸이 
   act(() => report(true));
   expect(fab().hidden).toBe(true);
   vi.unstubAllGlobals();
+});
+
+it('게임 명령이 아니면 화면 이동 명령으로 보고 옮겨 간다', async () => {
+  window.location.hash = '#/blackjack';
+  render(<GameVoice {...base} ready capture={() => 1} apply={() => ({ message: '알아듣지 못했어요.', applied: false })} />);
+  type('로비 가자');
+  expect(await screen.findByText('로비로 갈게요.')).toBeTruthy();
+  expect(window.location.hash).toBe('#/');
+});
+
+it('게임 명령으로 처리되면 화면을 옮기지 않는다', () => {
+  window.location.hash = '#/baccarat';
+  render(<GameVoice {...base} ready capture={() => 1} apply={() => ({ message: '베팅했어요.', applied: true })} />);
+  type('바카라 가자');
+  expect(screen.getByText('베팅했어요.')).toBeTruthy();
+  expect(window.location.hash).toBe('#/baccarat');
 });

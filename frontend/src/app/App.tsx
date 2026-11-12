@@ -17,6 +17,7 @@ import { FriendPulse } from '../features/friends/FriendPulse';
 import { NoticeBar } from '../features/notice/NoticeBar';
 import { NameTag } from '../shared/ui/NameTag';
 import { SettingsButton } from '../shared/ui/SettingsButton';
+import { VoiceNav } from '../features/voice/VoiceNav';
 import { sound } from '../shared/sound/engine';
 import { musicFor } from '../shared/sound/music';
 import { Tutorial, clearTutorialPending, isTutorialPending } from '../features/onboarding/Tutorial';
@@ -111,6 +112,8 @@ export function App() {
         {me && <a className="topbar-link" href={ROUTE_HREF.shop}>상점</a>}
         {me && <FriendPulse userId={me.id} />}
         {me && <a className="topbar-link who" href={ROUTE_HREF.my} title="마이페이지"><NameTag name={me.nickname} frame={me.nameFrame} color={me.nameColor} /></a>}
+        {/* 어느 화면에서나 쓰는 음성: 화면 이동·잔액. 설정 "음성 계속 켜두기"면 누르지 않아도 듣는다. */}
+        <VoiceNav isAdmin={me?.role === 'ADMIN'} signedIn={Boolean(me)} />
         <SettingsButton onTutorial={me ? () => setTutorialOpen(true) : undefined} />
         {me && <InboxButton userId={me.id} />}
         {me && <WalletBadge userId={me.id} />}
