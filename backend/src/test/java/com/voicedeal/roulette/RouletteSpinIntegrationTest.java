@@ -142,6 +142,15 @@ class RouletteSpinIntegrationTest {
 				.isEqualTo("17|2|17|false|3600");
 		assertThat(jdbc.sql("SELECT status || ':' || (rules_snapshot->>'gameType') FROM game_rounds WHERE id = ?")
 				.param(response.roundId()).query(String.class).single()).isEqualTo("SETTLED:ROULETTE");
+		// 판·베팅을 처음부터 정산 상태로 넣어도 남는 값은 넣고 고칠 때와 같다(판 version 1, 정산 시각은 같은 트랜잭션 시각).
+		assertThat(jdbc.sql("""
+				SELECT r.version || ':' || (r.settled_at = r.started_at) || ':' || (b.settled_at = b.created_at)
+				    || ':' || (b.settled_at = r.settled_at) || ':' || (u.updated_at = b.created_at)
+				FROM game_rounds r JOIN bets b ON b.round_id = r.id JOIN session_players sp ON sp.id = b.session_player_id
+				JOIN users u ON u.id = sp.user_id WHERE r.id = ?
+				""").param(response.roundId()).query(String.class).single()).isEqualTo("1:true:true:true:true");
+		assertThat(jdbc.sql("SELECT rules_snapshot->'payoutIncludingStake'->>'STRAIGHT' FROM game_rounds WHERE id = ?")
+				.param(response.roundId()).query(String.class).single()).isEqualTo("36");
 	}
 
 	@Test
