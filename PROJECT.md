@@ -29,6 +29,7 @@
 ### 목록
 
 - 2026-11-11 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 사용자 지시: 검은 배경에 흐릿한 큰 카드 무늬 넣기 · `C:/Users/yoons/vd-worktrees/card-backdrop` · `codex/card-backdrop` · `frontend/src/app/styles.css`(배경)
+- 2026-11-12 09:39 · OneDrive 클론 PC · 점검 낮음 백엔드 묶음(⑪ 관리자 자기 잔액·⑬ 금액 넘침·공통 오류·⑭ 다이사이 해시·⑮ 포커 자리 무료 충전·⑱ 오류 신고 사진) · `C:/Users/yoons/vd-worktrees/low-backend` · `codex/low-backend` · `backend/.../admin/`·`common/`·`sicbo/`·`dragontiger/`·`ultimateholdem/`·`chip/`·`report/`
 
 
 ## 사용자 지시 작업 — 최우선
