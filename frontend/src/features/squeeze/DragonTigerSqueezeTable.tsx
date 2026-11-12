@@ -123,7 +123,7 @@ export function DragonTigerSqueezeTable() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">SOLO · SQUEEZE · 판마다 새 8덱 · A LOW K HIGH</p>
-        <div className="title-row"><h2 id="dtsq-title">드래곤타이거 (스퀴즈)</h2><DragonTigerSqueezeHelp /></div>
+        <div className="title-row"><h1 id="dtsq-title">드래곤타이거 (스퀴즈)</h1><DragonTigerSqueezeHelp /></div>
       </div>
     </div>
 

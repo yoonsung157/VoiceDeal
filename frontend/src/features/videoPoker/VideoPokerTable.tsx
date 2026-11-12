@@ -33,7 +33,7 @@ export function VideoPokerTable() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">JACKS OR BETTER · 8/5 · 52-CARD DECK</p>
-        <div className="title-row"><h2 id="vp-title">비디오 포커 (Video Poker)</h2><VideoPokerHelp /></div>
+        <div className="title-row"><h1 id="vp-title">비디오 포커 (Video Poker)</h1><VideoPokerHelp /></div>
       </div>
     </div>
 

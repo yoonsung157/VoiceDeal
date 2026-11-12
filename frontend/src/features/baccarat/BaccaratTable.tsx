@@ -130,7 +130,7 @@ export function BaccaratTable() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">LIVE TABLE · 8-DECK SHOE · 모두 같은 판</p>
-        <div className="title-row"><h2 id="baccarat-title">바카라 (Baccarat)</h2><BaccaratHelp /></div>
+        <div className="title-row"><h1 id="baccarat-title">바카라 (Baccarat)</h1><BaccaratHelp /></div>
       </div>
     </div>
     <LiveStatus view={view} serverNow={game.serverNow} link={game.link} revealing={phase === 'revealing'} />

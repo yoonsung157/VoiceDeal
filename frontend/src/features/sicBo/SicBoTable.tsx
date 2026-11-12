@@ -58,7 +58,7 @@ export function SicBoTable() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">3 DICE · 52 SPOTS · MACAU TABLE</p>
-        <div className="title-row"><h2 id="sicbo-title">다이사이 (Sic Bo)</h2><SicBoHelp /></div>
+        <div className="title-row"><h1 id="sicbo-title">다이사이 (Sic Bo)</h1><SicBoHelp /></div>
       </div>
     </div>
 

@@ -121,7 +121,7 @@ export function RaccoonHuntTable() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">3 CAVES · ONE BURROW · PAYS 2.9×</p>
-        <div className="title-row"><h2 id="rh-title">너구리 찾기 (Raccoon Hunt)</h2><RaccoonHuntHelp /></div>
+        <div className="title-row"><h1 id="rh-title">너구리 찾기 (Raccoon Hunt)</h1><RaccoonHuntHelp /></div>
       </div>
     </div>
 

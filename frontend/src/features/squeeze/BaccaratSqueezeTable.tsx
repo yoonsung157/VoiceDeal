@@ -112,7 +112,7 @@ export function BaccaratSqueezeTable() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">SOLO · SQUEEZE · 판마다 새 8덱</p>
-        <div className="title-row"><h2 id="bsq-title">바카라 (스퀴즈)</h2><BaccaratSqueezeHelp /></div>
+        <div className="title-row"><h1 id="bsq-title">바카라 (스퀴즈)</h1><BaccaratSqueezeHelp /></div>
       </div>
     </div>
 

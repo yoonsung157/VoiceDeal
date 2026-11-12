@@ -22,7 +22,7 @@ export function HoldemLobby() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">NO-LIMIT · 2~{MAX_SEATS} PLAYERS · BLINDS {SMALL_BLIND}/{BIG_BLIND}</p>
-        <div className="title-row"><h2 id="poker-lobby-title">텍사스 홀덤 방 목록</h2><HoldemHelp /></div>
+        <div className="title-row"><h1 id="poker-lobby-title">텍사스 홀덤 방 목록</h1><HoldemHelp /></div>
       </div>
       <p className={`link-status link-${lobby.link}`} role="status">{LINK_TEXT[lobby.link]}</p>
     </div>

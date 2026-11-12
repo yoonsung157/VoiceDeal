@@ -35,7 +35,7 @@ export function SlotTable() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">3 REELS · 5 LINES · RACCOON WILD</p>
-        <div className="title-row"><h2 id="slot-title">슬롯 (Slot)</h2><SlotHelp /></div>
+        <div className="title-row"><h1 id="slot-title">슬롯 (Slot)</h1><SlotHelp /></div>
       </div>
     </div>
 

@@ -143,7 +143,7 @@ export function SevenPokerRoom({ roomId }: { roomId: number }) {
     <div className="table-hud">
       <div>
         <p className="eyebrow">SEVEN POKER · ROOM #{room.roomId}{hand && ` · ${hand.roundNo}번째 판`}</p>
-        <div className="title-row"><h2 id="poker-room-title">{room.name}</h2><SevenPokerHelp /></div>
+        <div className="title-row"><h1 id="poker-room-title">{room.name}</h1><SevenPokerHelp /></div>
         <p className={`link-status link-${game.link}`}>{LINK_TEXT[game.link]}</p>
       </div>
     </div>

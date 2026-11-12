@@ -67,7 +67,7 @@ export function HiLoLobby() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">HI-LO · 2~4 PLAYERS · ANTE {ANTE} · HIGH / LOW / SWING</p>
-        <div className="title-row"><h2 id="poker-lobby-title">하이로우 방 목록</h2><HiLoHelp /></div>
+        <div className="title-row"><h1 id="poker-lobby-title">하이로우 방 목록</h1><HiLoHelp /></div>
       </div>
       <p className={`link-status link-${lobby.link}`} role="status">{LINK_TEXT[lobby.link]}</p>
     </div>

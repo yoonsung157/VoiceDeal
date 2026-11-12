@@ -53,7 +53,7 @@ export function RouletteTable() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">EUROPEAN · SINGLE ZERO · 37 POCKETS</p>
-        <div className="title-row"><h2 id="roulette-title">룰렛 (Roulette)</h2><RouletteHelp /></div>
+        <div className="title-row"><h1 id="roulette-title">룰렛 (Roulette)</h1><RouletteHelp /></div>
       </div>
     </div>
 

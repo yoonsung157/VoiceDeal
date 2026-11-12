@@ -76,7 +76,7 @@ export function SevenPokerLobby() {
     <div className="table-hud">
       <div>
         <p className="eyebrow">MULTIPLAYER · 2~4 PLAYERS · ANTE {ANTE}</p>
-        <div className="title-row"><h2 id="poker-lobby-title">세븐 포커 방 목록</h2><SevenPokerHelp /></div>
+        <div className="title-row"><h1 id="poker-lobby-title">세븐 포커 방 목록</h1><SevenPokerHelp /></div>
       </div>
       <p className={`link-status link-${lobby.link}`} role="status">{LINK_TEXT[lobby.link]}</p>
     </div>
