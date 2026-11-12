@@ -30,7 +30,6 @@
 
 - 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 백엔드 점검 묶음 B(포커 왕복 줄이기)·D(포커 중복 합치기) · `C:/Users/yoons/vd-worktrees/poker-perf` · `codex/poker-perf` · `backend/.../sevenpoker/`·`holdem/`·`hilo/`와 그 테스트만
 - 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 백엔드 점검 묶음 C(2-1 알림 모아 보내기·2-8 공유 테이블 조회·주기 조회)와 3-5(크래시·경주 중복) · `C:/Users/yoons/vd-worktrees/shared-table-perf` · `codex/shared-table-perf` · `backend/.../livetable/`·`crash/`·`raccoonrace/`·`BaccaratTableRules`·`DragonTigerTableRules`와 그 테스트
-- 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 백엔드 점검 묶음 E(1인 게임 칩 이동 한 곳으로, 2-9 1인 게임 부분) · `C:/Users/yoons/vd-worktrees/chip-moves` · `codex/chip-moves` · `chip/ChipService`·`ChipTransactionRepository`·`IdleRounds`, `roulette/`·`slot/`·`sicbo/`·`raccoonhunt/`·`squeeze/`·`blackjack/`·`videopoker/`·`ultimateholdem/`(포커·공유 테이블·`GameSessionRepository`·DB 마이그레이션은 건드리지 않음)
 - 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 다음에 할 일 2번: 끊긴 테스트가 남긴 임시 스키마 자동 정리 · `C:/Users/yoons/vd-worktrees/stale-test-schemas` · `codex/stale-test-schemas` · `backend/src/test/java/com/voicedeal/support/`(새 도우미)·스키마를 만드는 통합 테스트들의 시작 부분
 
 ## 사용자 지시 작업 — 최우선
@@ -44,7 +43,7 @@
 
 ### 대기·진행 중
 
-- 2026-11-12 지시: "백엔드에서 비효율·중복·속도에 영향 줄 부분 찾아 보고서" → `백엔드점검보고서.md`(속도 11가지·중복 7가지, 묶음 A~F) → "순서대로 전체다 진행해". A 쿼리 고치기 → B 포커 왕복 줄이기 → C 공유 테이블 알림·주기 조회 → D 포커 중복 합치기 → E 칩 이동 한 곳으로 → F 연결 수. 파일이 겹치지 않게 네 줄로 나눠 동시에 진행(사용자 "각각 새 세션으로 시작하자"): A+F는 끝나 main에 있음(진행 기록 2026-11-12), B→D 포커·C 공유 테이블·E 1인 게임 칩 이동은 각 세션이 진행 중(세션 목록). 네 줄이 모두 합쳐진 뒤 남는 일: 알림 클래스 3개 합치기(보고서 3-6), 포커·공유 테이블의 칩 이동을 `ChipService`로 옮기기(3-4 나머지). 상태: 진행 중.
+- 2026-11-12 지시: "백엔드에서 비효율·중복·속도에 영향 줄 부분 찾아 보고서" → `백엔드점검보고서.md`(속도 11가지·중복 7가지, 묶음 A~F) → "순서대로 전체다 진행해". A 쿼리 고치기 → B 포커 왕복 줄이기 → C 공유 테이블 알림·주기 조회 → D 포커 중복 합치기 → E 칩 이동 한 곳으로 → F 연결 수. 파일이 겹치지 않게 네 줄로 나눠 동시에 진행(사용자 "각각 새 세션으로 시작하자"): A+F는 끝나 main에 있음(진행 기록 2026-11-12), E 1인 게임 칩 이동도 끝나 main에 있음(진행 기록 2026-11-12), B→D 포커·C 공유 테이블은 각 세션이 진행 중(세션 목록). 네 줄이 모두 합쳐진 뒤 남는 일: 알림 클래스 3개 합치기(보고서 3-6), 포커·공유 테이블의 칩 이동을 `ChipService`로 옮기기(3-4 나머지). 상태: 진행 중.
 
 ## 다음에 할 일 — 항상 3개 유지
 
@@ -748,6 +747,8 @@ VoiceDeal/
 최신 날짜를 위에 추가한다. 각 항목의 "운영 미배포"는 그 항목을 쓸 때의 상태다. 지금 배포 상태는 "현재 상황 요약"을 본다.
 
 ### 2026-11-12
+
+- 백엔드 점검 묶음 E(보고서 3-4와 2-9의 1인 게임 부분, `codex/chip-moves`): 칩 이동을 `chip/ChipLedger` 한 곳으로 모았다. `debit`·`credit`·`apply`는 호출하는 쪽이 잠근 잔액을 받아 새 잔액을 돌려주고(잠금 순서 그대로), 잔액 쓰기와 `chip_transactions` 줄을 DB 명령 하나(`WITH ... UPDATE users` + `INSERT`)로 보낸다. 지급 0은 아무것도 쓰지 않는다. 한 요청에서 끝나는 판(룰렛·슬롯·다이사이·너구리 찾기·스퀴즈 바카라·스퀴즈 드래곤 타이거)은 공통 틀 `game/InstantRounds`(회원 잠금 → 재전송 → 포커 앉음 → 자리·세션 잠금·판 번호·잔액 → 요청 기록 → 결과 → 판·베팅 → 칩 이동 → 요청 완료)로 옮기고 게임은 결과 계산·결과 표 저장·응답만 넘긴다. 판·베팅은 처음부터 정산 상태로 넣고(`InstantRoundRepository`, 판 version 1·settled_at 같은 트랜잭션 시각으로 남는 값은 전과 같음), 잔액은 마지막 값으로 한 번만 쓰며 거래 줄과 각 줄의 balance_after는 그대로다. 룰렛 한 판 DB 명령은 이길 때 약 17개→12개(쓰기 9→4), 질 때 쓰기 7→4, 다이사이 세 자리 중 하나 이길 때 쓰기 17→6. 블랙잭·비디오 포커·얼티밋 홀덤(여러 요청에 걸친 판)은 틀에 넣지 않고 `ChipLedger`만 쓰게 했다(정산 지급 여러 줄은 잔액 쓰기 한 번, 얼티밋 홀덤은 이긴 자리마다 다시 잠가 읽던 것을 한 번으로). 무료 충전도 `ChipLedger`. 위 8개 서비스의 규칙 묶음(`rules_snapshot`)은 서비스가 뜰 때 한 번 만든다(내용 같음). 각 게임의 `insertBet`·`settleBet`은 지웠고, 공유 테이블이 함께 쓰는 바카라·드래곤 타이거 저장소는 그대로 두었다. 테스트: 룰렛에 판 version·정산 시각 확인, 스퀴즈에 드래곤 타이거 절반 반환의 베팅 줄·거래 순서 확인을 더함. 백엔드 테스트 507개 통과. API 응답·오류·재전송·DB 마이그레이션 변경 없음, 운영 미배포. 일부러 남긴 것: 포커·공유 테이블·관리자·메시지·상점의 `updateBalance`+`transactions.insert`(네 줄이 합쳐진 뒤 따로), 결과 계산 시점이 베팅 넣기 앞으로 옮겨졌지만 같은 트랜잭션 안이라 남는 값은 같음.
 
 - 다음 할 일 1번(사용자 "1번 ㄱㄱ"): 테스트 DB `voicedeal_test`의 안 쓰는 스키마 9개를 지웠다. 끊긴 테스트가 남긴 임시 스키마 6개(`vd_it_` 3·`vd_7p_` 2·`vd_uth_` 1, 마지막 마이그레이션 11-04~11-11)와 끝난 세션의 점검용 스키마 3개(`vd_rh_check`·`vd_rh_check2`·`vd_tutorial_check`)다. 실행 설정이 쓰고 오늘도 쓰인 `vd_local_check`와, 정리하는 사이 다른 세션 테스트가 새로 만든 임시 스키마는 남겼다. 지울 때 다른 접속은 그 테스트 하나였고 지운 스키마와 무관했다. DB 크기 57MB → 40MB. 점검용 스키마 이름(`vd_chk_<작업 이름>`)과 끝나면 지우는 규칙을 "커밋 및 브랜치 규칙"에 적었다.
 - 사용자 지시("다음에 할 일 1번 2번은 나중에 할일에 넣고 다음에 할일 갱신한뒤 다시 알려줘봐"): 마이크 시험 두 항목을 "나중에 할 일"로 옮기고(남은 내용은 그대로 적음), 다음에 할 일을 1 테스트 DB 스키마 정리·2 PROJECT.md 줄이기·3 아키텍처 문서로 갱신했다.
