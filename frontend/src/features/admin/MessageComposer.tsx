@@ -1,9 +1,26 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ApiError } from '../../shared/api/client';
 import { messageError, sendMessage } from './api';
 import type { MessageCommand } from './api';
 
 const chips = (value: number) => value.toLocaleString('ko-KR');
+/**
+ * 결과를 모르는 보내기 요청은 이 탭이 닫힐 때까지 기억한다. 예전에는 화면 상태에만 있어 새로고침하면 사라지고,
+ * 다시 보내면 새 요청 ID라 "전체에게 칩 보내기"가 두 번 갈 수 있었다(2026-11-11 점검 ⑫).
+ */
+const PENDING_KEY = 'voicedeal.admin.pendingMessage';
+function loadPending(): MessageCommand | undefined {
+  try {
+    const raw = sessionStorage.getItem(PENDING_KEY);
+    return raw ? JSON.parse(raw) as MessageCommand : undefined;
+  } catch { return undefined; }
+}
+function savePending(command: MessageCommand | undefined) {
+  try {
+    if (command) sessionStorage.setItem(PENDING_KEY, JSON.stringify(command));
+    else sessionStorage.removeItem(PENDING_KEY);
+  } catch { /* 저장 못 해도 이 화면에서는 기억한다. */ }
+}
 /** 회원 한 명 또는 활성 회원 전체에게 메시지(와 칩)를 보낸다. 결과가 불명확하면 같은 요청 ID로만 재시도한다. */
 export function MessageComposer({ initialUserId, onSent }: { initialUserId?: number; onSent: () => void }) {
   const [everyone, setEveryone] = useState(false);
@@ -12,8 +29,10 @@ export function MessageComposer({ initialUserId, onSent }: { initialUserId?: num
   const [body, setBody] = useState('');
   const [amount, setAmount] = useState('0');
   const [pending, setPending] = useState(false);
-  const [uncertain, setUncertain] = useState<MessageCommand>();
-  const [message, setMessage] = useState('');
+  const [uncertain, setUncertain] = useState<MessageCommand | undefined>(loadPending);
+  const [message, setMessage] = useState(() => loadPending()
+    ? '새로고침 전에 보낸 요청의 결과를 아직 확인하지 못했어요. 같은 요청 확인·재시도를 눌러 주세요(두 번 가지 않아요).' : '');
+  useEffect(() => { savePending(uncertain); }, [uncertain]);
   const [sent, setSent] = useState(false);
   const locked = pending || Boolean(uncertain);
   const run = async (command: MessageCommand) => {

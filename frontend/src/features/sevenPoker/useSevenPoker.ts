@@ -44,6 +44,21 @@ export function useWatchedLoad(roomId: number | null, load: () => Promise<void>)
   return link;
 }
 
+/**
+ * 결과를 모르는 채 끝난 요청(연결 끊김·시간 초과)을 기억했다가, 같은 일(같은 이름의 방 만들기·같은 방 들어가기)을 다시 누르면
+ * 같은 요청 ID로 보낸다. 예전에는 새 ID를 만들어, 실제로는 성공했던 방 만들기가 한 번 더 될 수 있었다(2026-11-11 점검 ⑫).
+ * 서버가 거절했거나 성공하면 잊는다. 세 포커 로비가 함께 쓴다.
+ */
+export function useSameRequestId() {
+  const pending = useRef<{ key: string; id: string } | null>(null);
+  return {
+    idFor: (key: string) => pending.current?.key === key ? pending.current.id : crypto.randomUUID(),
+    settle: (key: string, id: string, error?: unknown) => {
+      pending.current = error !== undefined && !(error instanceof ApiError) ? { key, id } : null;
+    },
+  };
+}
+
 /** 로비의 방 목록. 방이 생기거나 인원이 바뀌면 알림을 받아 다시 읽는다. */
 export function useSevenPokerLobby() {
   const { signedOut } = useSession();
@@ -60,15 +75,18 @@ export function useSevenPokerLobby() {
     }
   }, [signedOut]);
   const link = useWatchedLoad(null, load);
+  const same = useSameRequestId();
 
   /** 요청 하나를 보내고 성공하면 그 방으로 간다. 같은 요청 ID로만 다시 보낸다. */
-  const enter = async (run: (signal: AbortSignal) => Promise<RoomView>) => {
+  const enter = async (key: string, id: string, run: (signal: AbortSignal) => Promise<RoomView>) => {
     if (busy) return;
     setBusy(true); setMessage('');
     try {
       const room = await sendSame(deps, run);
+      same.settle(key, id);
       window.location.hash = roomHref(room.roomId);
     } catch (error) {
+      same.settle(key, id, error);
       if (error instanceof ApiError && error.status === 401) { signedOut(); return; }
       setMessage(errorText(error));
       void load();
@@ -76,12 +94,14 @@ export function useSevenPokerLobby() {
   };
 
   const create = (name: string) => {
-    const request = { requestId: crypto.randomUUID(), name: name.trim() };
-    void enter((signal) => createRoom(request, signal));
+    const key = `create:${name.trim()}`;
+    const request = { requestId: same.idFor(key), name: name.trim() };
+    void enter(key, request.requestId, (signal) => createRoom(request, signal));
   };
   const join = (roomId: number) => {
-    const requestId = crypto.randomUUID();
-    void enter((signal) => roomCommand(roomId, 'join', requestId, signal));
+    const key = `join:${roomId}`;
+    const requestId = same.idFor(key);
+    void enter(key, requestId, (signal) => roomCommand(roomId, 'join', requestId, signal));
   };
 
   return { list, message, busy, link, create, join };

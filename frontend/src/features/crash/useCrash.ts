@@ -42,6 +42,8 @@ export function useCrash() {
   // 예전에는 멈추기 뒤 옛 응답이 늦게 와 "멈추기" 버튼이 다시 켜지고 배수가 계속 오르는 것처럼 보일 수 있었다.
   const seq = useRef(0);
   const applied = useRef(0);
+  // 보내는 중이면 음성·스페이스 키로 같은 동작을 또 보내지 않는다(새 요청 ID로 두 번 나가던 것, 2026-11-11 점검 ⑫).
+  const sending = useRef(false);
   // 판 번호와 금액이 바뀔 때마다 오른다. 말하는 동안 바뀐 상태에 늦게 온 음성 결과를 적용하지 않는다.
   const version = useRef(0);
 
@@ -121,6 +123,7 @@ export function useCrash() {
 
   /** 같은 요청을 한 번 더 보내도 서버는 한 번만 처리한다(requestId). 연결 문제면 한 번 다시 보낸다. */
   const send = async <T,>(run: () => Promise<T>, done: (value: T) => string) => {
+    sending.current = true;
     setBusy(true); setMessage('');
     try {
       let value: T;
@@ -135,12 +138,14 @@ export function useCrash() {
       setMessage(errorText(error));
       return false;
     } finally {
+      sending.current = false;
       setBusy(false);
       void refresh();
     }
   };
 
   const place = (amount = state.current.stake) => {
+    if (sending.current) return false;
     const { view: v, screen: s } = state.current;
     if (!v || v.roundId === null || s !== 'betting') return false;
     const reason = stakeProblem(amount, v.balance);
@@ -153,6 +158,7 @@ export function useCrash() {
   };
 
   const cancel = () => {
+    if (sending.current) return false;
     const v = state.current.view;
     if (!v || v.roundId === null || state.current.screen !== 'placed') return false;
     const requestId = crypto.randomUUID();
@@ -162,6 +168,7 @@ export function useCrash() {
   };
 
   const cashout = () => {
+    if (sending.current) return false;
     const v = state.current.view;
     if (!v || v.roundId === null || state.current.screen !== 'running' || !state.current.live) return false;
     const requestId = crypto.randomUUID();

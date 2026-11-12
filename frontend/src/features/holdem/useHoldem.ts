@@ -3,7 +3,7 @@ import { ApiError } from '../../shared/api/client';
 import { sendSame } from '../../shared/api/retry';
 import type { SendDeps } from '../../shared/api/retry';
 import { useSession } from '../auth/session';
-import { useWatchedLoad } from '../sevenPoker/useSevenPoker';
+import { useSameRequestId, useWatchedLoad } from '../sevenPoker/useSevenPoker';
 import { act, createRoom, getRoom, getRooms, roomCommand } from './api';
 import type { Action, RoomCommand, RoomList, RoomView } from './api';
 import { isNewer } from './flow';
@@ -32,15 +32,18 @@ export function useHoldemLobby() {
     }
   }, [signedOut]);
   const link = useWatchedLoad(null, load);
+  const same = useSameRequestId();
 
   /** 요청 하나를 보내고 성공하면 그 방으로 간다. 같은 요청 ID로만 다시 보낸다. */
-  const enter = async (run: (signal: AbortSignal) => Promise<RoomView>) => {
+  const enter = async (key: string, id: string, run: (signal: AbortSignal) => Promise<RoomView>) => {
     if (busy) return;
     setBusy(true); setMessage('');
     try {
       const room = await sendSame(deps, run);
+      same.settle(key, id);
       window.location.hash = roomHref(room.roomId);
     } catch (error) {
+      same.settle(key, id, error);
       if (error instanceof ApiError && error.status === 401) { signedOut(); return; }
       setMessage(errorText(error));
       void load();
@@ -48,12 +51,14 @@ export function useHoldemLobby() {
   };
 
   const create = (name: string) => {
-    const request = { requestId: crypto.randomUUID(), name: name.trim() };
-    void enter((signal) => createRoom(request, signal));
+    const key = `create:${name.trim()}`;
+    const request = { requestId: same.idFor(key), name: name.trim() };
+    void enter(key, request.requestId, (signal) => createRoom(request, signal));
   };
   const join = (roomId: number) => {
-    const requestId = crypto.randomUUID();
-    void enter((signal) => roomCommand(roomId, 'join', requestId, signal));
+    const key = `join:${roomId}`;
+    const requestId = same.idFor(key);
+    void enter(key, requestId, (signal) => roomCommand(roomId, 'join', requestId, signal));
   };
 
   return { list, message, busy, link, create, join };

@@ -40,6 +40,8 @@ export function useRaccoonRace() {
   // 다시 읽기 순번. 알림·시계·베팅 뒤 읽기가 겹치면 늦게 도착한 옛 응답이 새 상태를 덮지 않게 이미 반영한 것보다 먼저 보낸 요청의 응답은 버린다(2026-11-11 점검 ⑨).
   const seq = useRef(0);
   const applied = useRef(0);
+  // 보내는 중이면 음성·스페이스 키로 같은 동작을 또 보내지 않는다(새 요청 ID로 두 번 나가던 것, 2026-11-11 점검 ⑫).
+  const sending = useRef(false);
   // 판 번호·너구리·금액이 바뀔 때마다 오른다. 말하는 동안 바뀐 상태에 늦게 온 음성 결과를 적용하지 않는다.
   const version = useRef(0);
 
@@ -112,6 +114,7 @@ export function useRaccoonRace() {
 
   /** 같은 요청을 한 번 더 보내도 서버는 한 번만 처리한다(requestId). 연결 문제면 한 번 다시 보낸다. */
   const send = async <T,>(run: () => Promise<T>, done: (value: T) => string) => {
+    sending.current = true;
     setBusy(true); setMessage('');
     try {
       let value: T;
@@ -126,12 +129,14 @@ export function useRaccoonRace() {
       setMessage(errorText(error));
       return false;
     } finally {
+      sending.current = false;
       setBusy(false);
       void refresh();
     }
   };
 
   const place = (pick = state.current.lane, amount = state.current.stake) => {
+    if (sending.current) return false;
     const { view: v, screen: s } = state.current;
     if (!v || v.roundId === null || s !== 'betting') return false;
     if (pick === null) { setMessage('먼저 1등할 너구리를 골라 주세요.'); return false; }
@@ -145,6 +150,7 @@ export function useRaccoonRace() {
   };
 
   const cancel = () => {
+    if (sending.current) return false;
     const v = state.current.view;
     if (!v || v.roundId === null || state.current.screen !== 'placed') return false;
     const requestId = crypto.randomUUID();

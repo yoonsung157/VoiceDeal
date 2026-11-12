@@ -32,6 +32,8 @@ export function useLiveTable<R>(game: LiveGame, isResult: (r: unknown) => r is R
   // 다시 읽기 순번. 알림·시계·베팅 뒤 읽기가 겹치면 늦게 도착한 옛 응답이 새 상태를 덮지 않게 이미 반영한 것보다 먼저 보낸 요청의 응답은 버린다(2026-11-11 점검 ⑨).
   const seq = useRef(0);
   const applied = useRef(0);
+  // 보내는 중이면 음성·스페이스 키로 같은 동작을 또 보내지 않는다(새 요청 ID로 두 번 나가던 것, 2026-11-11 점검 ⑫).
+  const sending = useRef(false);
   const check = useRef(isResult);
   check.current = isResult;
 
@@ -85,6 +87,7 @@ export function useLiveTable<R>(game: LiveGame, isResult: (r: unknown) => r is R
 
   /** 같은 요청을 한 번 더 보내도 서버는 한 번만 처리한다(requestId). 연결 문제면 한 번 다시 보낸다. */
   const send = async <T,>(run: () => Promise<T>, done: (value: T) => string) => {
+    sending.current = true;
     setBusy(true); setMessage('');
     try {
       let value: T;
@@ -99,12 +102,14 @@ export function useLiveTable<R>(game: LiveGame, isResult: (r: unknown) => r is R
       setMessage(errorText(error));
       return false;
     } finally {
+      sending.current = false;
       setBusy(false);
       void refresh();
     }
   };
 
   const place = (bets: { spot: string; stake: number }[], done: string) => {
+    if (sending.current) return false;
     const roundId = latest.current?.roundId;
     if (roundId == null) return Promise.resolve(false);
     const requestId = crypto.randomUUID();
@@ -112,6 +117,7 @@ export function useLiveTable<R>(game: LiveGame, isResult: (r: unknown) => r is R
   };
 
   const cancel = () => {
+    if (sending.current) return false;
     const roundId = latest.current?.roundId;
     if (roundId == null) return Promise.resolve(false);
     const requestId = crypto.randomUUID();
