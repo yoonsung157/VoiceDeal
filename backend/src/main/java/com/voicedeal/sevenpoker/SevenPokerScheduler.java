@@ -22,10 +22,18 @@ public class SevenPokerScheduler {
 
 	private final SevenPokerRepository poker;
 	private final SevenPokerService service;
+	private final SevenPokerNotifier notifier;
 
-	public SevenPokerScheduler(SevenPokerRepository poker, SevenPokerService service) {
+	public SevenPokerScheduler(SevenPokerRepository poker, SevenPokerService service, SevenPokerNotifier notifier) {
 		this.poker = poker;
 		this.service = service;
+		this.notifier = notifier;
+	}
+
+	/** 30초마다 포커 알림 연결(세븐 포커·홀덤·하이로우 함께)에 ping을 보내 끊긴 연결을 뺀다. */
+	@Scheduled(fixedDelay = 30_000)
+	public void ping() {
+		notifier.ping();
 	}
 
 	@Scheduled(fixedDelay = 1000)

@@ -65,6 +65,16 @@ public class SevenPokerNotifier extends TextWebSocketHandler {
 		return pending;
 	}
 
+	/**
+	 * 살아 있는지 확인한다. 보내지 못한 연결은 빼고 닫는다. 공유 테이블·채팅 알림처럼 30초마다 부른다(2026-11-11 점검 ㉑:
+	 * 예전에는 반쯤 끊긴 연결이 다음 방 변경 알림을 보낼 때까지 남았다). 화면은 "ping"을 방 변경으로 보지 않는다.
+	 */
+	public void ping() {
+		for (WebSocketSession session : sessions.values()) {
+			deliver(session, "{\"type\":\"ping\"}");
+		}
+	}
+
 	private void send(Set<Long> roomIds) {
 		for (WebSocketSession session : sessions.values()) {
 			Long subscribed = (Long) session.getAttributes().get(ROOM_ATTRIBUTE);
