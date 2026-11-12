@@ -27,7 +27,7 @@
 - 배포는 한 번에 한 세션만 한다(배포 스크립트의 서버 잠금이 막는다). 배포하는 동안 자기 줄에 "배포 중"을 적는다.
 
 ### 목록
-
+- 2026-11-12 · 기본 클론(`C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal`) · 다음에 할 일 1번: PROJECT.md의 진행 기록·코드 작성 과정을 새 MD 파일로 옮기기 · `C:/Users/yoons/vd-worktrees/split-records` · `codex/split-records` · `PROJECT.md`(진행 기록·코드 작성 과정·문서 관리 원칙)·새 `docs/진행기록.md`·`docs/코드작성과정.md` · **끝날 때까지 다른 세션은 진행 기록·코드 작성 과정을 PROJECT.md에 쓰지 말고 잠시 기다려 주세요**
 
 ## 사용자 지시 작업 — 최우선
 
