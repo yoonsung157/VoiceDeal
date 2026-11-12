@@ -11,6 +11,7 @@
 -- 2026-11-11 사용자 지시 "상품들 가격들도 최소 30000원으로 올리고 조금씩 상향조정하자": 유료 상품을 모두 약 25% 올려 5,000 단위로 맞추고 최소 30,000으로 했다(기본 무료 상품은 그대로).
 --   카드 뒷면 30,000(골드 40,000), 딜러 색 30,000·펭귄 65,000·원숭이 100,000, 캐릭터 후드 100,000·왕 250,000·누더기 원숭이 65,000·모자 원숭이 100,000·왕 원숭이 250,000,
 --   테두리 은빛 40,000·금빛 65,000·네온 100,000·무지개 190,000, 바닥 그린·퍼플 30,000·벨벳·미드나잇 40,000·마블 65,000, 색깔 시안·라임 30,000·핑크 40,000·골드 65,000·무지개 125,000.
+-- 2026-11-12 연보라·청보라 계열(V47): 테두리 라벤더 40,000·페리윙클 65,000·트와일라잇 100,000, 색깔 라벤더·페리윙클 30,000·트와일라잇 65,000(사용자가 가격을 정하지 않아 같은 종류의 기존 가격대에 맞춤).
 -- 위 날짜별 줄의 가격은 그때 정한 값이다.
 -- 상점 표(V16) 전 버전까지만 올리는 시험(target)에서도 반복 마이그레이션은 돌므로, 표가 없으면 건너뛴다.
 DO $$
@@ -39,6 +40,9 @@ BEGIN
             WHEN 'FRAME_GOLD'    THEN 65000
             WHEN 'FRAME_NEON'    THEN 100000
             WHEN 'FRAME_RAINBOW' THEN 190000
+            WHEN 'FRAME_LAVENDER'   THEN 40000
+            WHEN 'FRAME_PERIWINKLE' THEN 65000
+            WHEN 'FRAME_TWILIGHT'   THEN 100000
             WHEN 'FELT_NEON'     THEN 0
             WHEN 'FELT_GREEN'    THEN 30000
             WHEN 'FELT_PURPLE'   THEN 30000
@@ -51,6 +55,9 @@ BEGIN
             WHEN 'COLOR_PINK'    THEN 40000
             WHEN 'COLOR_GOLD'    THEN 65000
             WHEN 'COLOR_RAINBOW' THEN 125000
+            WHEN 'COLOR_LAVENDER'   THEN 30000
+            WHEN 'COLOR_PERIWINKLE' THEN 30000
+            WHEN 'COLOR_TWILIGHT'   THEN 65000
             ELSE price END;
     END IF;
 END $$;
