@@ -24,8 +24,8 @@ import com.voicedeal.common.ApiException;
 import com.voicedeal.common.IdempotentRequests;
 import com.voicedeal.common.RequestHash;
 import com.voicedeal.game.GameSessionRepository;
-import com.voicedeal.sevenpoker.SevenPokerRepository.Room;
-import com.voicedeal.sevenpoker.SevenPokerRepository.SeatRow;
+import com.voicedeal.poker.PokerTableRepository.Room;
+import com.voicedeal.poker.PokerTableRepository.SeatRow;
 import com.voicedeal.user.UserRepository;
 
 import tools.jackson.databind.ObjectMapper;
@@ -640,7 +640,7 @@ public class SevenPokerService {
 					.min((a, b) -> Long.compare(a.sessionPlayerId(), b.sessionPlayerId()))
 					.orElseThrow();
 			poker.setHost(room.id(), earliest.userId());
-			room = new Room(room.id(), room.name(), earliest.userId(), room.nextHandAt());
+			room = room.withHost(earliest.userId());
 		}
 		if (seats.size() < SevenPokerRules.MIN_SEATS) {
 			poker.scheduleNextHand(room.id(), null);

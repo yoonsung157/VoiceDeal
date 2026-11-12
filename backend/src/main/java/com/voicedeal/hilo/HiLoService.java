@@ -28,8 +28,8 @@ import com.voicedeal.sevenpoker.PokerHand;
 import com.voicedeal.sevenpoker.SevenPokerAction;
 import com.voicedeal.sevenpoker.SevenPokerNotifier;
 import com.voicedeal.sevenpoker.SevenPokerRules;
-import com.voicedeal.hilo.HiLoRepository.Room;
-import com.voicedeal.hilo.HiLoRepository.SeatRow;
+import com.voicedeal.poker.PokerTableRepository.Room;
+import com.voicedeal.poker.PokerTableRepository.SeatRow;
 import com.voicedeal.user.UserRepository;
 
 import tools.jackson.databind.ObjectMapper;
@@ -723,7 +723,7 @@ public class HiLoService {
 					.min((a, b) -> Long.compare(a.sessionPlayerId(), b.sessionPlayerId()))
 					.orElseThrow();
 			poker.setHost(room.id(), earliest.userId());
-			room = new Room(room.id(), room.name(), earliest.userId(), room.nextHandAt());
+			room = room.withHost(earliest.userId());
 		}
 		if (seats.size() < SevenPokerRules.MIN_SEATS) {
 			poker.scheduleNextHand(room.id(), null);

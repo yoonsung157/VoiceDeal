@@ -24,8 +24,8 @@ import com.voicedeal.common.ApiException;
 import com.voicedeal.common.IdempotentRequests;
 import com.voicedeal.common.RequestHash;
 import com.voicedeal.game.GameSessionRepository;
-import com.voicedeal.holdem.HoldemRepository.Room;
-import com.voicedeal.holdem.HoldemRepository.SeatRow;
+import com.voicedeal.poker.PokerTableRepository.Room;
+import com.voicedeal.poker.PokerTableRepository.SeatRow;
 import com.voicedeal.poker.StandardHand;
 import com.voicedeal.sevenpoker.SevenPokerNotifier;
 import com.voicedeal.sevenpoker.SevenPokerRules;
@@ -623,7 +623,7 @@ public class HoldemService {
 					.min((a, b) -> Long.compare(a.sessionPlayerId(), b.sessionPlayerId()))
 					.orElseThrow();
 			holdem.setHost(room.id(), earliest.userId());
-			room = new Room(room.id(), room.name(), earliest.userId(), room.nextHandAt(), room.buttonSeatNo());
+			room = room.withHost(earliest.userId());
 		}
 		if (seats.size() < HoldemRules.MIN_SEATS) {
 			holdem.scheduleNextHand(room.id(), null);
