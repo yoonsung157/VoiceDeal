@@ -166,6 +166,19 @@ class HiLoIntegrationTest {
 	}
 
 	@Test
+	void leavingDuringDeclareDeclaresHighRightAway() {
+		// 2026-11-11 점검 ㉑: 예전에는 선언 단계에 나가면 다른 사람이 선언하거나 시간이 끝날 때까지 모두 기다렸다.
+		long host = newUser();
+		long guest = newUser();
+		long roomId = toDeclare(host, guest);
+		declare(guest, roomId, Declaration.LOW);
+		hilo.leave(host, roomId, new RoomRequest(UUID.randomUUID()));
+		HandView settled = hilo.room(guest, roomId).hand();
+		assertThat(settled.phase()).isEqualTo(HiLoRound.Phase.SETTLED);
+		assertThat(player(settled, 1).declaration()).isEqualTo(Declaration.HIGH);
+	}
+
+	@Test
 	void declareRulesAndTimeoutCountsAsHigh() throws Exception {
 		long host = newUser();
 		long guest = newUser();

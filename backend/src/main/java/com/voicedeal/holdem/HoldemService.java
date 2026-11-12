@@ -169,12 +169,17 @@ public class HoldemService {
 	public RoomView room(long userId, long roomId) {
 		Room room = holdem.findRoom(roomId).orElseThrow(HoldemService::roomNotFound);
 		List<SeatRow> seats = holdem.seats(roomId);
-		seats.stream()
-				.filter(seat -> seat.userId() == userId && seat.away())
-				.forEach(seat -> {
-					holdem.setAway(seat.sessionPlayerId(), false);
-					notifier.roomChanged(roomId);
-				});
+		// 자리 비움을 풀 때만 방을 잠그고 다시 확인한다(다음 판 시작과 겹치지 않게, 2026-11-11 점검 ㉑).
+		if (seats.stream().anyMatch(seat -> seat.userId() == userId && seat.away())) {
+			room = holdem.lockRoom(roomId).orElseThrow(HoldemService::roomNotFound);
+			seats = holdem.seats(roomId);
+			seats.stream()
+					.filter(seat -> seat.userId() == userId && seat.away())
+					.forEach(seat -> {
+						holdem.setAway(seat.sessionPlayerId(), false);
+						notifier.roomChanged(roomId);
+					});
+		}
 		// 앉은 사람이 방 화면을 열면 활동으로 센다(오래 활동 없는 방 정리 기준).
 		if (seats.stream().anyMatch(seat -> seat.userId() == userId)) {
 			holdem.touch(roomId);

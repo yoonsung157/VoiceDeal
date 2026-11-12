@@ -186,12 +186,17 @@ public class HiLoService {
 	public RoomView room(long userId, long roomId) {
 		Room room = poker.findRoom(roomId).orElseThrow(HiLoService::roomNotFound);
 		List<SeatRow> seats = poker.seats(roomId);
-		seats.stream()
-				.filter(seat -> seat.userId() == userId && seat.away())
-				.forEach(seat -> {
-					poker.setAway(seat.sessionPlayerId(), false);
-					notifier.roomChanged(roomId);
-				});
+		// 자리 비움을 풀 때만 방을 잠그고 다시 확인한다(다음 판 시작과 겹치지 않게, 2026-11-11 점검 ㉑).
+		if (seats.stream().anyMatch(seat -> seat.userId() == userId && seat.away())) {
+			room = poker.lockRoom(roomId).orElseThrow(HiLoService::roomNotFound);
+			seats = poker.seats(roomId);
+			seats.stream()
+					.filter(seat -> seat.userId() == userId && seat.away())
+					.forEach(seat -> {
+						poker.setAway(seat.sessionPlayerId(), false);
+						notifier.roomChanged(roomId);
+					});
+		}
 		// 앉은 사람이 방 화면을 열면 활동으로 센다(오래 활동 없는 방 정리 기준).
 		if (seats.stream().anyMatch(seat -> seat.userId() == userId)) {
 			poker.touch(roomId);
@@ -285,6 +290,11 @@ public class HiLoService {
 			poker.markLeaveAfterHand(mine.sessionPlayerId());
 			if (!hand.round.folded(seat) && hand.round.phase() == HiLoRound.Phase.BETTING && hand.round.actor() == seat) {
 				afterChange(room, hand, SevenPokerRules.BET_SECONDS);
+			}
+			// 선언 단계에 나가면 바로 하이로 선언해 둔다. 예전에는 다른 사람이 선언하거나 시간이 끝날 때까지
+			// 모두가 기다렸다(2026-11-11 점검 ㉑). 마지막 선언이면 판이 바로 정산된다.
+			else if (!hand.round.folded(seat) && hand.round.phase() == HiLoRound.Phase.DECLARE && !hand.round.hasDeclared(seat)) {
+				afterChange(room, hand, null);
 			}
 		}
 		else {

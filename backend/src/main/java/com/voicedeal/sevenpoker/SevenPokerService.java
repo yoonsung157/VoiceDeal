@@ -168,12 +168,18 @@ public class SevenPokerService {
 	public RoomView room(long userId, long roomId) {
 		Room room = poker.findRoom(roomId).orElseThrow(SevenPokerService::roomNotFound);
 		List<SeatRow> seats = poker.seats(roomId);
-		seats.stream()
-				.filter(seat -> seat.userId() == userId && seat.away())
-				.forEach(seat -> {
-					poker.setAway(seat.sessionPlayerId(), false);
-					notifier.roomChanged(roomId);
-				});
+		// 자리 비움을 풀 때만 방을 잠그고 다시 확인한다. 잠그지 않으면 다음 판 시작(자리 비운 사람 내보내기)과 겹쳐
+		// 돌아온 사람이 남을지 나갈지가 그때그때 달랐다(2026-11-11 점검 ㉑). 보기만 할 때는 잠그지 않는다.
+		if (seats.stream().anyMatch(seat -> seat.userId() == userId && seat.away())) {
+			room = poker.lockRoom(roomId).orElseThrow(SevenPokerService::roomNotFound);
+			seats = poker.seats(roomId);
+			seats.stream()
+					.filter(seat -> seat.userId() == userId && seat.away())
+					.forEach(seat -> {
+						poker.setAway(seat.sessionPlayerId(), false);
+						notifier.roomChanged(roomId);
+					});
+		}
 		// 앉은 사람이 방 화면을 열면 활동으로 센다(오래 활동 없는 방 정리 기준).
 		if (seats.stream().anyMatch(seat -> seat.userId() == userId)) {
 			poker.touch(roomId);
