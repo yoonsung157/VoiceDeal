@@ -70,7 +70,7 @@
 ### 3. 이전 전 옛 로컬 DB 복사본 정리
 
 - 상태: 미착수(2026-11-12 "미정 사항"에서 옮김). 사용자 확인이 있어야 지운다.
-- 목적: 로컬 PostgreSQL을 지금 위치(`%USERPROFILE%/.voicedeal/postgresql-18`)로 옮기기 전 복사본이 `%LOCALAPPDATA%/Packages/OpenAI.Codex_2p2nqsd0c76g0/LocalCache/Local/VoiceDeal/postgresql-18`에 그대로 있다(커서 크기 확인에 2분 넘게 걸림). 새 위치는 계속 쓰고 있고 2026-11-12 기본 `voicedeal` DB를 새로 만들어 정상 동작도 확인했다.
+- 목적: 로컬 PostgreSQL을 지금 위치(`%USERPROFILE%/.voicedeal/postgresql-18`)로 옮기기 전 복사본이 `%LOCALAPPDATA%/Packages/OpenAI.Codex_2p2nqsd0c76g0/LocalCache/Local/VoiceDeal/postgresql-18`에 그대로 있다(파일이 많아 크기 확인에 2분 넘게 걸림). 새 위치는 계속 쓰고 있고 2026-11-12 기본 `voicedeal` DB를 새로 만들어 정상 동작도 확인했다.
 - 수행 내용: 옛 복사본 크기와 안에 새 위치에 없는 것(따로 쓰던 DB·설정)이 있는지 확인해 사용자에게 보여 주고, 사용자 확인 뒤 지운다(필요하면 먼저 압축 백업).
 - 산출물: 확인 결과, 정리 기록.
 - 완료 기준: 옛 복사본이 없거나 사용자가 남기기로 정했고, 그 결정이 기록돼 있다.
