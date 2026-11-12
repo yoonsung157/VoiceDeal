@@ -14,30 +14,9 @@ public class RaccoonHuntRepository {
 		this.jdbc = jdbc;
 	}
 
-	/** bets.target은 RH_CAVE_<번호>다. */
-	public long insertBet(long roundId, long sessionPlayerId, int cave, long stake) {
-		return jdbc.sql("""
-				INSERT INTO bets (round_id, session_player_id, target, stake_amount, status)
-				VALUES (:roundId, :sessionPlayerId, :target, :stake, 'ACCEPTED')
-				RETURNING id
-				""")
-				.param("roundId", roundId)
-				.param("sessionPlayerId", sessionPlayerId)
-				.param("target", "RH_CAVE_" + cave)
-				.param("stake", stake)
-				.query(Long.class)
-				.single();
-	}
-
-	public void settleBet(long betId, RaccoonHuntGame.Outcome outcome, long payout) {
-		jdbc.sql("""
-				UPDATE bets SET status = 'SETTLED', outcome = :outcome, payout_amount = :payout, settled_at = now()
-				WHERE id = :id AND status = 'ACCEPTED'
-				""")
-				.param("outcome", outcome.name())
-				.param("payout", payout)
-				.param("id", betId)
-				.update();
+	/** bets.target 값. 고른 동굴 번호를 담는다. */
+	static String target(int cave) {
+		return "RH_CAVE_" + cave;
 	}
 
 	public void insertResult(long roundId, RaccoonHuntGame.Round round) {
