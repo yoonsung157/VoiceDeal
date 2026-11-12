@@ -182,6 +182,19 @@ class SicBoRollIntegrationTest {
 	}
 
 	@Test
+	void retryWithTheSameBetsInAnotherOrderIsTheSameRequest() {
+		// 2026-11-11 점검 ⑭: 순서만 다른 같은 베팅은 충돌이 아니라 저장된 결과를 돌려준다.
+		long userId = newUser();
+		dice.next.add(new int[] { 1, 2, 4 });
+		UUID requestId = UUID.randomUUID();
+		var first = rolls.roll(userId, new SicBoRollService.RollRequest(requestId, List.of(bet("BIG", 100), bet("SMALL", 200)), 0));
+		var second = rolls.roll(userId, new SicBoRollService.RollRequest(requestId, List.of(bet("SMALL", 200), bet("BIG", 100)), 0));
+		assertThat(second).isEqualTo(first);
+		assertThat(count("SELECT count(*) FROM chip_transactions WHERE user_id = ? AND type = 'BET_DEBIT'", userId))
+				.isEqualTo(2);
+	}
+
+	@Test
 	void staleStateAndInsufficientBalanceChangeNothing() {
 		long userId = newUser();
 		dice.next.add(new int[] { 1, 2, 4 });
@@ -219,7 +232,9 @@ class SicBoRollIntegrationTest {
 		mvc.perform(post("/api/sic-bo/rolls").contentType(MediaType.APPLICATION_JSON)
 				.content(body(UUID.randomUUID(), 0, "BIG", 100)))
 				.andExpect(status().isUnauthorized());
+		// 1조를 넘는 금액은 넘침 전에 400으로 거절한다(2026-11-11 점검 ⑬, 예전에는 DB 제약에 걸려 500).
 		for (String bad : new String[] { body(UUID.randomUUID(), 0, "BIG", 150), body(UUID.randomUUID(), 0, "TOTAL_3", 100),
+				body(UUID.randomUUID(), 0, "BIG", 9_000_000_000_000_000_000L),
 				"{\"requestId\":\"" + UUID.randomUUID() + "\",\"expectedRoundNo\":0,\"bets\":[]}",
 				"{\"requestId\":\"" + UUID.randomUUID() + "\",\"expectedRoundNo\":0,\"bets\":["
 						+ "{\"spot\":\"BIG\",\"stake\":100},{\"spot\":\"BIG\",\"stake\":100}]}" }) {

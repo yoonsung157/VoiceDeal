@@ -89,8 +89,9 @@ public class SicBoRollService {
 	public RollResponse roll(long userId, RollRequest request) {
 		List<SicBoGame.Bet> bets = validate(request);
 		long totalStake = bets.stream().mapToLong(SicBoGame.Bet::stake).sum();
+		// 같은 베팅을 순서만 바꿔 다시 보내도 같은 요청으로 보도록 자리 순으로 정렬해 해시한다(룰렛과 같음, 2026-11-11 점검 ⑭).
 		String hash = RequestHash.of(ACTION_ROLL, "game=" + GAME_TYPE,
-				"bets=" + bets.stream().map(bet -> bet.spot() + ":" + bet.stake()).collect(Collectors.joining(",")),
+				"bets=" + bets.stream().map(bet -> bet.spot() + ":" + bet.stake()).sorted().collect(Collectors.joining(",")),
 				"expectedRoundNo=" + request.expectedRoundNo());
 
 		// 1. 사용자 잠금 후 동일 요청 확인. 성공한 요청의 재전송은 버전과 무관하게 저장된 결과를 돌려준다.
