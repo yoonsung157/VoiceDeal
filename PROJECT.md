@@ -37,6 +37,7 @@
 
 - 2026-11-12 KST, OneDrive 기본 클론: 기능 B 하루 출석 보상 → 기능 C 오늘의 미션(차례로). 폴더 `C:/Users/yoons/vd-worktrees/daily-rewards`, 브랜치 `codex/daily-rewards`. 마이그레이션 V48(B)·V49(C) 예약. 고칠 곳: `chip/`(새 거래 종류·출석·미션), 새 마이그레이션, `CoreSchemaMigrationTest`, 로비 화면(출석·미션 칸). ⚙ 설정 화면은 건드리지 않음.
 - 2026-11-18 12:10 KST, OneDrive 기본 클론: 사용자 지시 전체 점검(프론트·백엔드 문제점·고칠 점·추가하면 좋을 것 찾기, 읽기 전용 — 코드는 고치지 않음). 폴더 `C:/Users/yoons/vd-worktrees/full-review`, 브랜치 `codex/full-review`. 고칠 곳: 없음(결과 보고 뒤 사용자 확인을 받아 PROJECT.md·`docs/진행기록.md`만). 상태(12:40): 점검 끝, 사용자에게 보고함(높음 3·중간 24·낮음 여럿, 프론트 테스트 693·백엔드 517 통과). 남은 일: 사용자 확인 뒤 목록을 "사용자 지시 작업"·진행 기록에 적고 이 줄·작업 폴더 정리.
+- 2026-12-11 13:00 KST, OneDrive 기본 클론: 사용자 지시 "README를 실행 설명이 아니라 프로젝트를 어떻게 진행했는지 보여 주는 느낌으로". 폴더 `C:/Users/yoons/vd-worktrees/readme-story`, 브랜치 `codex/readme-story`. 고칠 곳: `README.md`, 새 `docs/개발가이드.md`(옛 README 실행·API·배포 절 옮김), 그 절을 가리키는 코드 주석·스크립트 문구와 PROJECT.md의 "README" 언급.
 
 ## 사용자 지시 작업 — 최우선
 
