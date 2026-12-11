@@ -1,8 +1,108 @@
 # VoiceDeal
 
-한국어 음성과 버튼으로 즐기는 가상 칩 카지노 웹 프로젝트. 열여섯 게임 — 혼자 하는 블랙잭·슬롯·룰렛·다이사이·비디오 포커·너구리 찾기·얼티밋 홀덤·바카라(스퀴즈)·드래곤타이거(스퀴즈), 모두가 보는 공유 판 바카라·드래곤 타이거·너구리 크래시·너구리 경주, 멀티 세븐 포커·텍사스 홀덤·하이로우(WebSocket 실시간 알림) — 과 모든 게임의 한국어 음성 명령, 서버 규칙·정산 엔진과 칩 트랜잭션, 아이디·비밀번호 회원 기능, 관리자 페이지, 메시지함·문의·상점·게임 채팅·오류 신고가 구현되어 운영 중입니다(https://13-54-18-102.sslip.io). 화면 색은 Figma Cyber Neon 테마를 따릅니다.
+> 한국어 음성과 버튼으로 즐기는 **가상 칩** 카지노 웹 게임입니다. 실제 돈은 오가지 않는 개인 포트폴리오 프로젝트이고, 운영 중입니다(https://15-165-249-211.sslip.io).
 
-설계, 작업 규칙, 다음 작업 3개는 [PROJECT.md](PROJECT.md)를 먼저 읽습니다.
+"블랙잭 가자", "뱅커에 오천", "콜", "내 잔액 얼마야"처럼 말하면 화면 이동·베팅·게임 행동이 실행됩니다. 음성은 브라우저 내장 인식(Web Speech API, `ko-KR`)이 글자로 받아 적고, 화면이 그 문장을 명령으로 해석합니다. 승패·배당·칩 정산은 모두 서버가 합니다.
+
+## 한눈에 보기
+
+게임은 16개이고, 진행 방식에 따라 세 종류로 나뉩니다. 모든 게임을 버튼과 음성으로 할 수 있습니다.
+
+| 종류 | 게임 | 진행 방식 |
+| --- | --- | --- |
+| 혼자 하는 판 (9) | 블랙잭, 슬롯, 룰렛, 다이사이, 비디오 포커, 너구리 찾기, 얼티밋 홀덤, 바카라(스퀴즈), 드래곤타이거(스퀴즈) | 요청을 보내면 서버가 결과를 정하고, 화면은 그 결과를 연출합니다. |
+| 모두가 보는 공유 판 (4) | 바카라, 드래곤 타이거, 너구리 크래시, 너구리 경주 | 서버가 판을 쉬지 않고 돌리고, 접속한 모든 사람이 같은 판에 겁니다. |
+| 멀티 포커 (3) | 세븐 포커(2~4명), 텍사스 홀덤(2~6명), 하이로우(2~4명) | 방을 만들어 다른 회원과 칩을 걸고 겨룹니다. 차례·시간 초과는 서버가 관리합니다. |
+
+그 밖의 기능은 회원(가입 때 10,000칩, 하루 무료 충전), 상점(카드 뒷면·딜러·테이블·캐릭터·닉네임 꾸미기), 친구와 게임 초대, 게임 채팅, 메시지함, 문의·오류 신고, 랭킹, 공지 띠, 관리자 화면, 첫 로그인 튜토리얼, 소리·연출 속도 설정입니다. 화면 목록은 `frontend/src/app/routes.ts`에 있습니다.
+
+## 전체 구조
+
+서버 한 대(AWS EC2 서울)에 웹 서버·앱 서버·DB를 함께 올립니다. Docker는 쓰지 않습니다.
+
+```mermaid
+flowchart LR
+  B["브라우저<br/>React 화면 + 음성 인식"] -- HTTPS --> C["Caddy<br/>HTTPS 인증서 · 화면 파일"]
+  C -- "/api (REST · WebSocket)" --> S["Spring Boot<br/>게임 규칙 · 칩 정산 · 회원"]
+  S --> D[("PostgreSQL<br/>Flyway 마이그레이션")]
+  S -. "예약 작업(1초 주기)<br/>공유 판 · 포커 시간" .-> S
+  D -. "매일 백업" .-> G["Google Drive"]
+```
+
+## 코드를 읽기 전에 알아 두면 좋은 설계
+
+1. **판정은 서버가 합니다.** 화면은 상태를 보여 주고 요청만 보냅니다. 카드 섞기·난수(`SecureRandom`)·배당·정산은 모두 백엔드에 있고, 공개 전의 카드는 응답에 싣지 않습니다.
+2. **칩은 장부로만 움직입니다.** 잔액이 바뀔 때마다 `chip_transactions`에 한 줄을 남깁니다. 칩 이동은 회원 줄을 잠근 뒤 `chip/ChipLedger` 한 곳에서 합니다.
+3. **같은 요청은 한 번만 처리합니다.** 칩이 움직이는 요청에는 화면이 만든 `requestId`를 붙입니다. 서버는 결과를 `action_requests`에 저장해 두고, 같은 ID가 다시 오면 다시 처리하지 않고 저장한 응답을 돌려줍니다(`common/IdempotentRequests`). 응답이 끊기면 화면이 같은 ID로 결과를 다시 묻습니다.
+4. **실시간 알림은 "바뀜" 신호만 보냅니다.** WebSocket으로는 무엇이 바뀌었다는 신호만 오고, 화면은 HTTP로 상태를 다시 읽습니다(`common/ChangeSocket`).
+5. **시간이 걸린 진행은 서버 예약 작업이 맡습니다.** 공유 판의 단계 넘기기와 포커의 시간 초과는 DB 시각을 기준으로 서버가 처리합니다.
+6. **음성은 문장 해석입니다.** 받아 적은 문장을 게임마다 있는 `voiceCommand.ts`가 명령으로 바꿉니다. 부정하거나 모호한 말은 실행하지 않는 것이 원칙입니다. 게임 화면의 공통 음성 칸은 `features/voice/GameVoice.tsx`입니다.
+
+## 기술 스택
+
+| 영역 | 사용 기술 |
+| --- | --- |
+| 프론트엔드 | React 19, TypeScript, Vite, Vitest(화면 테스트는 jsdom·Testing Library). UI·상태 라이브러리 없이 HTML/CSS/SVG로 그림 |
+| 백엔드 | Java 21, Spring Boot 4.1, Spring JDBC(ORM 없음), Spring Security·Spring Session(JDBC), WebSocket |
+| 데이터베이스 | PostgreSQL 18, Flyway(`backend/src/main/resources/db/migration`) |
+| 운영 | AWS EC2 t4g.small(ARM), Ubuntu 24.04, Caddy, systemd, Google Drive 백업(rclone) |
+| 디자인 | Figma Cyber Neon 테마의 색(`frontend/src/app/styles.css` 맨 위 변수) |
+
+## 폴더 구조
+
+```text
+VoiceDeal/
+├─ frontend/src/
+│  ├─ app/          # 앱 시작, 화면 경로(routes.ts), 공통 스타일
+│  ├─ pages/        # 로비·상점·마이페이지·관리자 같은 화면
+│  ├─ features/     # 게임·기능별 폴더(blackjack, holdem, crash, voice, shop …)
+│  └─ shared/       # 공통 API 호출(api/client.ts), UI, 한국어 숫자 해석, 소리
+├─ backend/src/main/java/com/voicedeal/
+│  ├─ <게임 이름>/   # 게임마다 Controller·Service·Repository·규칙
+│  ├─ chip/ game/ card/   # 칩 장부, 공통 게임 세션, 카드·슈
+│  ├─ poker/ livetable/   # 멀티 포커 공통, 공유 판 공통
+│  ├─ user/ admin/ …      # 회원, 관리자, 메시지, 친구, 상점 등
+│  └─ common/       # 보안 설정, 오류 처리, 같은 요청 처리, WebSocket 알림
+├─ infra/lightsail/  # 서버 설치·배포·백업 스크립트와 Caddy 설정(이름의 lightsail은 옛 이름)
+├─ scripts/          # 로컬 DB, 배포, 작업 폴더 정리 스크립트(Windows PowerShell)
+└─ docs/             # 진행 기록, 코드 작성 과정
+```
+
+## 빠르게 실행해 보기
+
+필요한 것: Java 21, Node 22.12 이상, PostgreSQL 18(Windows에서는 `scripts/local-db.ps1`이 관리). 처음 한 번은 아래 ["백엔드 — PostgreSQL 연결"](#백엔드--postgresql-연결) 절대로 DB를 준비합니다.
+
+```powershell
+# 1) DB 켜기와 접속 정보 넣기(같은 PowerShell 창에서 이어서 실행)
+./scripts/local-db.ps1 start
+./scripts/local-db.ps1 env
+
+# 2) 백엔드(http://127.0.0.1:8080)
+cd backend
+./mvnw.cmd spring-boot:run
+
+# 3) 프론트엔드(다른 창에서, http://127.0.0.1:5173)
+cd frontend
+npm ci
+npm run dev
+```
+
+DB 없이 서버가 뜨는지만 보려면 `skeleton` 프로필을 씁니다(["백엔드 — DB 없는 골격 확인"](#백엔드--db-없는-골격-확인)). 테스트는 프론트 `npm test`, 백엔드 `./mvnw.cmd verify`입니다(["검증 명령"](#검증-명령)).
+
+## 문서 안내
+
+| 문서 | 내용 |
+| --- | --- |
+| [PROJECT.md](PROJECT.md) | 확정된 설계, 게임별 규칙, 작업·커밋 규칙, 지금 할 일. 모든 작업의 기준 문서 |
+| [docs/진행기록.md](docs/진행기록.md) | 날짜별로 무엇을 했는지 |
+| [docs/코드작성과정.md](docs/코드작성과정.md) | 작업마다 고친 파일, 고른 방법과 이유, 테스트 결과 |
+| 이 README 아래 | 기능별 실행 방법, API 목록, 관리자 화면, 검증, 배포 절차 |
+
+이 프로젝트는 여러 AI 코딩 세션이 함께 만듭니다. 세션마다 자기 git worktree와 `codex/` 브랜치에서 작업한 뒤 `main`에 합치며, 자세한 규칙은 PROJECT.md "커밋 및 브랜치 규칙"에 있습니다.
+
+---
+
+아래부터는 기능별 실행 방법·API·운영 절차를 자세히 적은 참고 문서입니다.
 
 ## 개발 환경
 
