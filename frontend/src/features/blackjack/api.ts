@@ -1,4 +1,4 @@
-// 블랙잭 API 클라이언트(README "개발용 게임 API"). 공통 호출·오류 구분은 shared/api/client에 있다.
+// 블랙잭 API 클라이언트(docs/개발가이드.md "개발용 게임 API"). 공통 호출·오류 구분은 shared/api/client에 있다.
 import { call, isCard, isNumber, isObject, json } from '../../shared/api/client';
 import type { Card } from '../../shared/api/client';
 

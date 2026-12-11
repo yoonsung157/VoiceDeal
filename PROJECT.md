@@ -19,7 +19,7 @@
 - 브랜치·원격: 기준은 `main`, 비공개 GitHub `https://github.com/yoonsung157/VoiceDeal`(origin). 여러 세션·두 PC가 함께 작업하므로 **시작 전 `git fetch`로 `origin/main`을 확인하고, 세션 전용 작업 폴더(git worktree)의 새 `codex/` 브랜치에서 작업한 뒤 `main`에 합치고 폴더·브랜치를 지운다**("커밋 및 브랜치 규칙", 2026-11-02 사용자 결정).
 - 작업 위치: 기본 클론은 PC마다 다르다(`C:/Users/yoons/code/VoiceDeal`, OneDrive 안의 `C:/Users/yoons/OneDrive/문서/ChatGPT/VoiceDeal` — OneDrive가 `backend/target`을 잠가 `mvnw clean`이 실패할 수 있음). 작업 폴더는 `C:/Users/yoons/vd-worktrees/<작업 이름>`. Java 21은 기본 클론 `.tools/jdk21`(Git 제외)에 있어 작업 폴더에서는 `JAVA_HOME`을 그쪽으로 지정한다(배포 스크립트는 자동). 로컬 DB는 PC마다 따로다.
 - 운영 서버: https://15-165-249-211.sslip.io (AWS EC2 서울 `ap-northeast-2` t4g.small 2GB ARM, 탄력적 IP 15.165.249.211, Ubuntu 24.04, 계정 VoiceDeal2, 2026-11-07부터). `yoonsung157`(id 1)이 ADMIN. 옛 Lightsail 주소는 새 주소로 넘기는 중이고 삭제는 "나중에 할 일".
-- 배포: 사용자 요청 때만, 커밋 안 된 변경이 없는 최신 `main`에서 `scripts/deploy-lightsail.ps1 deploy`(README 배포 절, 이름의 "lightsail"은 옛 이름). 마이그레이션이 든 배포는 먼저 서버에서 `sudo /usr/local/bin/voicedeal-backup`. 설정은 Git 제외 `.env.deploy`, SSH 키는 `%USERPROFILE%/.ssh/voicedeal-ec2-seoul.pem`.
+- 배포: 사용자 요청 때만, 커밋 안 된 변경이 없는 최신 `main`에서 `scripts/deploy-lightsail.ps1 deploy`(`docs/개발가이드.md` 배포 절, 이름의 "lightsail"은 옛 이름). 마이그레이션이 든 배포는 먼저 서버에서 `sudo /usr/local/bin/voicedeal-backup`. 설정은 Git 제외 `.env.deploy`, SSH 키는 `%USERPROFILE%/.ssh/voicedeal-ec2-seoul.pem`.
 - 검증: 프론트 `npm --prefix frontend run build`·`test`. 백엔드는 `JAVA_HOME`을 Java 21로 두고 `local-db.ps1 start`·`test-env` 뒤 `backend/mvnw.cmd verify`(TEST_DB_URL 없으면 DB 테스트는 건너뜀). 새 마이그레이션을 더하면 `CoreSchemaMigrationTest`의 `LATEST_VERSION`도 올린다.
 - 디자인: 프론트 색은 Figma `https://www.figma.com/design/XuRns38cZ3eJ1r00q3O6JQ`의 Cyber Neon 테마와 같게(구조는 달라도 됨). 색 값은 `frontend/src/app/styles.css` 상단 변수.
 
@@ -679,7 +679,7 @@ AI 도구의 대화 컨텍스트(특히 도구 출력이 쌓이는 Messages)를 
 ```text
 VoiceDeal/
 ├─ PROJECT.md                  # 결정·진행 기록·코드 작성 과정
-├─ README.md                   # 소개·실행 방법
+├─ README.md                   # 소개·진행 과정(실행·API·배포는 docs/개발가이드.md)
 ├─ frontend/
 │  └─ src/
 │     ├─ app/                  # 앱 초기화·라우팅·Provider
@@ -721,7 +721,7 @@ VoiceDeal/
 - React 컴포넌트는 `PascalCase.tsx`, 훅은 `use이름.ts`, Java 클래스는 `PascalCase.java`, 기능 폴더는 소문자로 작성한다.
 - 실제 `.env`, 비밀번호, API 키, 인증서 개인키는 Git에 포함하지 않는다. 비밀값을 제거한 예시 설정만 제공한다.
 - `node_modules`, 빌드 결과, 로그, 테스트 보고서는 Git에서 제외한다.
-- 결정 사항·진행 기록·코드 작성 과정은 `PROJECT.md`에서 관리하고, 소개와 실행 방법은 `README.md`에 작성한다.
+- 결정 사항·진행 기록·코드 작성 과정은 `PROJECT.md`에서 관리하고, 소개와 진행 과정은 `README.md`, 실행·API·배포 방법은 `docs/개발가이드.md`에 작성한다(2026-12-11 사용자 지시로 나눔).
 
 ## 커밋 및 브랜치 규칙
 
@@ -750,7 +750,7 @@ VoiceDeal/
 - `main`은 실행 가능한 상태로 유지한다. 2026-10-31에 만들었으며 기준 브랜치다.
 - **새 작업은 항상 새 브랜치에서 시작하고, 모두 끝나면 `main`에 합친 뒤 그 브랜치를 지운다(2026-11-02 사용자 결정).** 작업 브랜치는 `codex/baccarat-betting`, `codex/voice-input`처럼 `codex/` 접두사와 목적을 표현하는 이름으로 `git fetch` 후 최신 `main`에서 생성한다. 문서만 고치는 작은 작업도 같다.
 - **세션마다 자기 작업 폴더(git worktree)에서 작업한다.** 여러 AI 세션이 같은 폴더를 함께 쓰면 한 세션의 브랜치 전환이 다른 세션의 작업 중 파일·배포에 섞인다(2026-11-02에 바카라 배포 중 다른 세션이 같은 폴더를 `codex/blackjack-dealer`로 바꾸고 커밋 안 된 변경을 남겨, 깨끗한 `main` 사본을 따로 꺼내 배포했다). 시작할 때 `git worktree add -b codex/<목적> <세션 전용 경로> origin/main`으로 새 폴더를 만들고, 끝나면 `main`에 합친 뒤 `./scripts/remove-worktree.ps1 <폴더 이름>`(또는 경로)으로 정리한다. 공유 폴더(PC별 기본 클론)의 브랜치는 바꾸지 않는다. Git 제외 파일(`.env.deploy`, `.tools/`, `node_modules`)은 새 폴더에 없으므로 필요하면 복사·설치하거나 `JAVA_HOME`을 기본 클론의 `.tools/jdk21`로 지정한다.
-- 배포는 커밋 안 된 변경이 없는 `main` 상태에서만 한다. 작업 폴더에 다른 변경이 있으면 `main`을 따로 꺼낸 깨끗한 폴더에서 배포한다. 2026-11-02부터 배포 스크립트가 커밋 안 된 변경·`origin/main`과 다른 커밋·다른 세션의 진행 중 배포(서버 잠금)를 스스로 막는다(README 배포 절).
+- 배포는 커밋 안 된 변경이 없는 `main` 상태에서만 한다. 작업 폴더에 다른 변경이 있으면 `main`을 따로 꺼낸 깨끗한 폴더에서 배포한다. 2026-11-02부터 배포 스크립트가 커밋 안 된 변경·`origin/main`과 다른 커밋·다른 세션의 진행 중 배포(서버 잠금)를 스스로 막는다(`docs/개발가이드.md` 배포 절).
 - 작업 브랜치의 빌드·테스트(프론트 `build`·`test`, 백엔드 `test-env` 후 `mvnw verify`)가 통과하고 문서가 갱신된 뒤 `main`에 합친다. 먼저 `git fetch` 후 `origin/main`을 작업 브랜치에 합쳐(충돌은 대개 PROJECT.md 진행 기록이며 양쪽 항목을 모두 남긴다) 다시 검증하고, `git push origin HEAD:main`(fast-forward만)으로 합친다. 공유 폴더의 `main`은 다른 세션이 쓰고 있을 수 있어 그 폴더에서 merge하지 않는다. 작업 내용을 `main`에 직접 커밋하지 않는다(예외: "작업 중인 세션" 등록·삭제 줄).
 - 여러 세션이 `origin/main`으로 작업을 주고받으므로, 검증을 마친 작업을 `main`에 합치는 푸시와 "작업 중인 세션" 줄 푸시는 따로 묻지 않는다(2026-11-02 사용자 결정 "완료되면 main에 합친다"에 따름). 작업 브랜치 자체는 origin에 올리지 않는다. 운영 배포는 사용자 요청 시에만 한다. `main`에 합친 작업 브랜치와 작업 폴더는 따로 묻지 않고 지운다(2026-10-31·2026-11-02 사용자 결정). 단, GitHub 기본 브랜치로 지정된 브랜치는 origin에서 지우지 않는다.
 - 화면·브라우저 확인용으로 로컬 백엔드를 따로 띄울 때는 `voicedeal_test` DB에 `vd_chk_<작업 이름>` 스키마를 만들어 쓰고, "작업 중인 세션" 줄에 적은 뒤 작업이 끝나면 지운다(`DROP SCHEMA … CASCADE`, 관리 계정). 여러 작업이 같이 쓰는 `vd_local_check`(실행 설정 `backend-scratch`)만 남겨 둔다. 지우기 전 `pg_stat_activity`로 접속을 확인한다(2026-11-12 정리 때 끝난 세션의 점검 스키마 3개가 남아 있었음).

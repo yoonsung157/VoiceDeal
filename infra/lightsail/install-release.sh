@@ -36,7 +36,7 @@ rollback_note() {
 	local last=${predeploy:-$(ls -1t "$backups"/predeploy-*.dump 2>/dev/null | head -n 1 || true)}
 	echo "주의: 앱만 되돌렸고 DB는 그대로다. 새 버전에 DB 마이그레이션이 있었다면 옛 앱과 맞지 않을 수 있다." >&2
 	if [[ -n $last ]]; then
-		echo "배포 직전 DB 덤프: $last (README '복원' 절의 pg_restore로 되돌릴 수 있음, 그 뒤 기록은 사라짐)" >&2
+		echo "배포 직전 DB 덤프: $last (docs/개발가이드.md '복원' 절의 pg_restore로 되돌릴 수 있음, 그 뒤 기록은 사라짐)" >&2
 	fi
 }
 

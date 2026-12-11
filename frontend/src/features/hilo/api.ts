@@ -1,4 +1,4 @@
-// 하이로우 API 클라이언트(README "하이로우 API"). 방·베팅 형식은 세븐 포커와 같고 선언·하이/로우 몫이 더해졌다. 공통 호출·오류 구분은 shared/api/client에 있다.
+// 하이로우 API 클라이언트(docs/개발가이드.md "하이로우 API"). 방·베팅 형식은 세븐 포커와 같고 선언·하이/로우 몫이 더해졌다. 공통 호출·오류 구분은 shared/api/client에 있다.
 import { call, isCard, isNumber, isObject, json } from '../../shared/api/client';
 import type { Card } from '../../shared/api/client';
 

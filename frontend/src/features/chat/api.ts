@@ -1,4 +1,4 @@
-// 게임 화면 채팅 API(README "채팅 API"). 알림은 "바뀜"만 오고 화면은 최근 메시지를 다시 읽는다.
+// 게임 화면 채팅 API(docs/개발가이드.md "채팅 API"). 알림은 "바뀜"만 오고 화면은 최근 메시지를 다시 읽는다.
 import { call, isNumber, isObject, json } from '../../shared/api/client';
 import { parseRoomId } from '../../app/routes';
 import type { Route } from '../../app/routes';

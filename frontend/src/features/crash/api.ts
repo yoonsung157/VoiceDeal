@@ -1,4 +1,4 @@
-// 크래시 공유 테이블 API(README "크래시 API"). 서버가 판을 계속 진행하고, 화면은 상태를 읽어 배수를 직접 그린다.
+// 크래시 공유 테이블 API(docs/개발가이드.md "크래시 API"). 서버가 판을 계속 진행하고, 화면은 상태를 읽어 배수를 직접 그린다.
 import { call, isNumber, isObject, json } from '../../shared/api/client';
 
 export type CrashPhase = 'IDLE' | 'BETTING' | 'RUNNING' | 'SHOWING';

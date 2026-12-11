@@ -42,7 +42,7 @@ function Invoke-AdminSql([string]$Sql) {
     } finally { $env:PGPASSWORD = $previous }
 }
 
-if (!(Test-Path $ctl)) { throw "PostgreSQL 18 ZIP runtime is required at $bin. See README.md." }
+if (!(Test-Path $ctl)) { throw "PostgreSQL 18 ZIP runtime is required at $bin. See the development guide in docs/." }
 switch ($Action) {
     'init' {
         # Limit local data/credential access to this Windows account and SYSTEM.

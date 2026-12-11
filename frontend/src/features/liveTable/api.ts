@@ -1,4 +1,4 @@
-// 바카라·드래곤 타이거 공유 테이블 API(README "공유 테이블 API"). 서버가 판을 계속 진행하고, 화면은 상태를 읽어 따라간다.
+// 바카라·드래곤 타이거 공유 테이블 API(docs/개발가이드.md "공유 테이블 API"). 서버가 판을 계속 진행하고, 화면은 상태를 읽어 따라간다.
 import { call, isNumber, isObject, json } from '../../shared/api/client';
 
 export type LiveGame = 'baccarat' | 'dragon-tiger';

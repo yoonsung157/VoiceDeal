@@ -1,4 +1,4 @@
-// 텍사스 홀덤 API 클라이언트(README "홀덤 API"). 공통 호출·오류 구분은 shared/api/client에 있다.
+// 텍사스 홀덤 API 클라이언트(docs/개발가이드.md "홀덤 API"). 공통 호출·오류 구분은 shared/api/client에 있다.
 // 방 목록 응답과 좌석 형식은 세븐 포커와 같다.
 import { call, isCard, isNumber, isObject, json } from '../../shared/api/client';
 import type { Card } from '../../shared/api/client';

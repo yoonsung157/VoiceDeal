@@ -83,7 +83,7 @@ install -o root -g root -m 755 "$here/install-release.sh" /usr/local/bin/voicede
 install -o root -g root -m 755 "$here/backup.sh" /usr/local/bin/voicedeal-backup
 install -o root -g root -m 755 "$here/restore-test.sh" /usr/local/bin/voicedeal-restore-test
 # Drive에 올리는 백업의 암호화 비밀문구. 한 번 만들면 바꾸지 않는다(바꾸면 예전 백업을 풀 수 없음).
-# 서버를 잃어도 복원할 수 있게 사본을 서버 밖(비밀번호 관리자 등)에 따로 보관한다(README "서버 밖 백업").
+# 서버를 잃어도 복원할 수 있게 사본을 서버 밖(비밀번호 관리자 등)에 따로 보관한다(docs/개발가이드.md "서버 밖 백업").
 [[ -s /etc/voicedeal/backup.pass ]] || (umask 077 && openssl rand -base64 48 | tr -d '
 ' > /etc/voicedeal/backup.pass)
 # 매일 03:00 KST(18:00 UTC) DB 덤프.

@@ -1,4 +1,4 @@
-// 너구리 경주 공유 테이블 API(README "너구리 경주 API"). 서버가 판을 계속 진행하고, 화면은 구간 시각으로 너구리 자리를 직접 그린다.
+// 너구리 경주 공유 테이블 API(docs/개발가이드.md "너구리 경주 API"). 서버가 판을 계속 진행하고, 화면은 구간 시각으로 너구리 자리를 직접 그린다.
 import { call, isNumber, isObject, json } from '../../shared/api/client';
 
 export type RacePhase = 'IDLE' | 'BETTING' | 'RUNNING' | 'SHOWING';
